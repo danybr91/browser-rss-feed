@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lector RSS</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+  <header><button id="panel-back" aria-label="Volver" hidden>←</button><h1 id="app-title">RSS</h1><div id="reader-actions" class="toolbar"><button id="refresh" title="Actualizar">↻</button><button id="settings" title="Fuentes">⚙</button></div></header>
+  <main id="reader"><nav id="feed-nav" aria-label="Fuentes"></nav><section id="entries"></section><section id="entry-detail" hidden>
+    <button id="detail-back" class="detail-back">← Lista</button>
+    <h2 id="detail-title"></h2>
+    <p id="detail-description"></p>
+    <a id="detail-link" class="detail-link" target="_blank" rel="noopener noreferrer">Ir al enlace</a>
+  </section></main>
+  <div id="feed-context-menu" class="context-menu" role="menu" hidden><button id="mark-feed-read" role="menuitem">Marcar todo como leído</button></div>
+  <section id="manager" hidden>
+    <section id="source-list-page" class="manager-page">
+      <div class="section-heading"><h3>Fuentes</h3><button id="add-feed">Añadir fuente</button></div>
+      <ul id="feed-list"></ul>
+      <section class="options-section">
+        <h3>Opciones de etiquetas</h3>
+        <label>Vista <select id="view-mode"><option value="tabs">Pestañas</option><option value="cloud">Nube de etiquetas</option></select></label>
+        <label><span id="layout-order-label">Orden de las pestañas</span> <select id="cloud-size"><option value="updates">Según novedades</option><option value="visits">Según visitas</option></select></label>
+      </section>
+      <section class="options-section">
+        <h3>Importar y exportar</h3>
+        <div class="form-actions import-actions"><button id="export-json">Exportar JSON</button><button id="export-csv">Exportar CSV</button><label class="import">Importar<input id="import-file" type="file" accept=".json,.csv,application/json,text/csv"></label></div>
+      </section>
+    </section>
+    <section id="source-form-page" class="manager-page" hidden>
+      <form id="feed-form">
+        <input id="feed-id" type="hidden">
+        <label>Nombre<input id="feed-title" required></label>
+        <label>URL del feed<input id="feed-url" type="url" placeholder="https://ejemplo.com/rss" required></label>
+        <label class="check"><input id="feed-notify" type="checkbox"> Mostrar notificación con el número de entradas nuevas</label>
+        <p id="feed-status" class="form-status" role="status" aria-live="polite" hidden></p>
+        <p id="feed-error" class="form-error" role="alert" hidden></p>
+        <div class="form-actions"><button type="submit">Guardar fuente</button><button type="button" id="login">Configurar login</button></div>
+      </form>
+      <p class="hint">Para fuentes protegidas, inicia sesión en la página del sitio. Firefox conserva la sesión y la extensión no guarda la contraseña.</p>
+    </section>
+  </section>
+  <script src="popup.js"></script>
+</body></html>

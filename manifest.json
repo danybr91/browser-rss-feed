@@ -1,0 +1,18 @@
+{
+  "manifest_version": 2,
+  "name": "Lector RSS mínimo",
+  "version": "1.0.0",
+  "description": "Lector RSS sencillo con notificaciones.",
+  "permissions": ["storage", "alarms", "notifications", "http://*/*", "https://*/*"],
+  "browser_action": {
+    "default_title": "Lector RSS",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "scripts": ["background.js"],
+    "persistent": true
+  },
+  "browser_specific_settings": {
+    "gecko": { "id": "lector-rss-minimo@example.local", "strict_min_version": "109.0" }
+  }
+}
