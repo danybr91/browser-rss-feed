@@ -1,10 +1,36 @@
 const $ = (id) => document.getElementById(id);
+function setIcon(element, name) {
+  element.style.setProperty("--icon-url", `url("icons/lucide/${name}.svg")`);
+}
+
+function createIcon(name) {
+  const icon = document.createElement("span");
+  icon.className = "icon";
+  icon.setAttribute("aria-hidden", "true");
+  setIcon(icon, name);
+  return icon;
+}
+
+function replaceIcon(button, name) {
+  button.replaceChildren(createIcon(name));
+}
+
+function setIconLabel(button, name, label) {
+  const text = document.createElement("span");
+  text.textContent = label;
+  button.replaceChildren(createIcon(name), text);
+}
+
+document.querySelectorAll("[data-icon]").forEach((icon) => setIcon(icon, icon.dataset.icon));
+
 let feeds = [];
 let preferences = {};
 let currentManagerPage = "source-list";
 let selectedEntryId = "";
 let selectedEntryFeedId = "";
 let selectedTags = [];
+let categoryClickTimer = null;
+let pendingCategoryTag = "";
 let contextCategoryTag = "";
 let contextFeedAdd = false;
 let contextEntry = null;
@@ -32,11 +58,23 @@ function closeEntryContextMenu() {
   contextEntry = null;
 }
 
+async function applyCategorySelection(tag, selectOnly = false) {
+  await clearSelectedEntry();
+  selectedTags = selectOnly
+    ? [tag]
+    : selectedTags.includes(tag)
+      ? selectedTags.filter((selectedTag) => selectedTag !== tag)
+      : [...selectedTags, tag];
+  preferences.selectedTags = selectedTags;
+  await save();
+  render();
+}
+
 function showEntryContextMenu(event, feed, item) {
   event.preventDefault();
   closeCategoryContextMenu();
   contextEntry = { feedId: feed.id, itemId: item.id };
-  $("toggle-entry-read").textContent = item.unread ? "Marcar como leída" : "Marcar como no leída";
+  setIconLabel($("toggle-entry-read"), item.unread ? "mail-check" : "mail", item.unread ? "Marcar como leída" : "Marcar como no leída");
   const menu = $("entry-context-menu");
   menu.hidden = false;
   const rect = menu.getBoundingClientRect();
@@ -158,7 +196,9 @@ async function load() {
   const savedEntry = state.selectedEntry;
   const savedFeed = feeds.find((feed) => feed.id === savedEntry?.feedId);
   const savedItem = savedFeed?.items?.find((item) => item.id === savedEntry?.itemId);
-  if (savedItem && (savedFeed.tags || []).some((tag) => selectedTags.includes(tag))) {
+  const savedFeedMatches = (savedFeed?.tags || []).some((tag) => selectedTags.includes(tag));
+  const savedFeedVisible = savedFeedMatches;
+  if (savedItem && savedFeedVisible) {
     selectedEntryId = savedItem.id;
     selectedEntryFeedId = savedFeed.id;
   } else {
@@ -168,6 +208,7 @@ async function load() {
   }
   delete preferences.view;
   delete preferences.size;
+  delete preferences.invertCategoryFilter;
   if (migrateBadgeTags || migrateSelectedTags || storedFeeds.some((feed) => !feed.tags?.length || "notify" in feed) || "view" in storedPreferences || "size" in storedPreferences) {
     await browser.storage.local.set({ feeds, preferences });
   }
@@ -206,13 +247,17 @@ function render() {
   const entries = $("entries");
   entries.replaceChildren();
   $("toggle-unread-only").setAttribute("aria-pressed", String(preferences.unreadOnly));
-  $("toggle-unread-only").textContent = preferences.unreadOnly ? "●" : "○";
+  replaceIcon($("toggle-unread-only"), preferences.unreadOnly ? "inbox" : "funnel");
   $("toggle-unread-only").title = preferences.unreadOnly ? "Mostrar todas las entradas" : "Filtrar solo entradas sin leer";
   $("toggle-unread-only").setAttribute("aria-label", $("toggle-unread-only").title);
   const descending = preferences.entryOrder !== "asc";
-  $("toggle-entry-order").textContent = descending ? "↓" : "↑";
+  replaceIcon($("toggle-entry-order"), descending ? "arrow-down-wide-narrow" : "arrow-up-wide-narrow");
   $("toggle-entry-order").title = `Ordenar por fecha ${descending ? "descendente" : "ascendente"}`;
   $("toggle-entry-order").setAttribute("aria-label", $("toggle-entry-order").title);
+  $("select-all-categories").title = "Seleccionar todas las categorías";
+  $("select-all-categories").setAttribute("aria-label", "Seleccionar todas las categorías");
+  $("clear-categories").title = "Quitar selección de categorías";
+  $("clear-categories").setAttribute("aria-label", "Quitar selección de categorías");
   if (!feeds.length) {
     void clearSelectedEntry();
     closeCategoryContextMenu();
@@ -255,35 +300,60 @@ function render() {
   const sizes = getCategorySizes(categories);
   categories.forEach((category, index) => {
     const pill = document.createElement("button");
+    const notificationsEnabled = preferences.badgeTags.includes(category.tag);
     pill.type = "button";
-    pill.className = `pill size-${sizes[index]}${preferences.badgeTags.includes(category.tag) ? " pill-notify" : ""}`;
+    pill.className = `pill size-${sizes[index]}${notificationsEnabled ? " pill-notify" : ""}`;
     const label = document.createElement("span");
     label.className = "pill-label";
     label.textContent = category.tag;
     pill.append(label);
+    if (notificationsEnabled) {
+      const notificationIcon = createIcon("bell");
+      notificationIcon.classList.add("pill-notification-icon");
+      pill.append(notificationIcon);
+    }
     if (category.unread) {
       const badge = document.createElement("span");
       badge.className = "pill-badge";
       badge.textContent = String(category.unread);
       pill.append(badge);
     }
-    pill.setAttribute("aria-pressed", String(selectedTags.includes(category.tag)));
-    pill.setAttribute("aria-label", `${category.tag}, ${category.unread} entradas sin leer`);
-    pill.title = "Clic para filtrar · clic derecho para opciones";
-    pill.onclick = async () => {
-      await clearSelectedEntry();
-      selectedTags = selectedTags.includes(category.tag)
-        ? selectedTags.filter((tag) => tag !== category.tag)
-        : [...selectedTags, category.tag];
-      preferences.selectedTags = selectedTags;
-      await save();
-      render();
+    const categorySelected = selectedTags.includes(category.tag);
+    pill.setAttribute("aria-pressed", String(categorySelected));
+    pill.setAttribute("aria-label", `${category.tag}, ${categorySelected ? "seleccionada" : "no seleccionada"}, ${category.unread} entradas sin leer${notificationsEnabled ? ", notificaciones activadas en el icono" : ""}`);
+    pill.title = `Clic para ${categorySelected ? "quitar la selección" : "seleccionar"} · clic derecho para opciones${notificationsEnabled ? " · notificaciones activadas" : ""}`;
+    pill.onclick = () => {
+      if (categoryClickTimer) {
+        clearTimeout(categoryClickTimer);
+        categoryClickTimer = null;
+        if (pendingCategoryTag !== category.tag) {
+          void applyCategorySelection(pendingCategoryTag);
+        } else {
+          pendingCategoryTag = "";
+          return;
+        }
+      }
+      pendingCategoryTag = category.tag;
+      categoryClickTimer = setTimeout(() => {
+        categoryClickTimer = null;
+        pendingCategoryTag = "";
+        void applyCategorySelection(category.tag);
+      }, 250);
+    };
+    pill.ondblclick = () => {
+      if (categoryClickTimer) clearTimeout(categoryClickTimer);
+      categoryClickTimer = null;
+      pendingCategoryTag = "";
+      void applyCategorySelection(category.tag, true);
     };
     pill.addEventListener("contextmenu", (event) => showCategoryContextMenu(event, category.tag));
     nav.append(pill);
   });
   updateReaderHeader();
-  const visibleFeeds = feeds.filter((feed) => (feed.tags || []).some((tag) => selectedTags.includes(tag)));
+  const visibleFeeds = feeds.filter((feed) => {
+    const matchesSelection = (feed.tags || []).some((tag) => selectedTags.includes(tag));
+    return matchesSelection;
+  });
   renderAllEntries(visibleFeeds);
 }
 
@@ -346,9 +416,11 @@ function renderAllEntries(visibleFeeds = feeds) {
   if (!items.length && !visibleFeeds.some((feed) => feed.error)) {
     const message = document.createElement("p");
     message.className = "empty-message";
-    message.textContent = selectedTags.length
-      ? (preferences.unreadOnly ? "No hay entradas sin leer en las categorías seleccionadas." : "No hay entradas en las categorías seleccionadas.")
-      : "No hay categorías seleccionadas.";
+    if (!selectedTags.length) {
+      message.textContent = "No hay categorías seleccionadas.";
+    } else {
+      message.textContent = preferences.unreadOnly ? "No hay entradas sin leer." : "No hay entradas.";
+    }
     box.classList.add("empty-list");
     box.append(message);
   }
@@ -437,10 +509,6 @@ $("refresh").onclick = async () => { $("refresh").disabled = true; await browser
 $("detail-back").onclick = async () => { await clearSelectedEntry(); render(); };
 $("select-all-categories").onclick = () => updateCategorySelection(getAvailableTags());
 $("clear-categories").onclick = () => updateCategorySelection([]);
-$("invert-categories").onclick = () => {
-  const availableTags = getAvailableTags();
-  updateCategorySelection(availableTags.filter((tag) => !selectedTags.includes(tag)));
-};
 $("toggle-unread-only").onclick = async () => {
   preferences.unreadOnly = !preferences.unreadOnly;
   await clearSelectedEntry();
@@ -591,12 +659,8 @@ $("login").onclick = () => {
   if (!url) return alert("Escribe primero la URL del feed.");
   browser.tabs.create({ url });
 };
-function appendButtonIcon(button, glyph, label) {
-  const icon = document.createElement("span");
-  icon.className = "button-icon";
-  icon.setAttribute("aria-hidden", "true");
-  icon.textContent = glyph;
-  button.append(icon, document.createTextNode(label));
+function appendButtonIcon(button, iconName, label) {
+  button.append(createIcon(iconName), document.createTextNode(label));
 }
 
 function renderFeedList() {
@@ -604,8 +668,8 @@ function renderFeedList() {
   for (const feed of feeds) {
     const row = document.createElement("li"); row.className = "feed-row";
     const name = document.createElement("span"); name.className = "feed-name"; name.textContent = feed.title; row.append(name);
-    const edit = document.createElement("button"); appendButtonIcon(edit, "✎", "Editar"); edit.onclick = () => editFeed(feed.id); row.append(edit);
-    const remove = document.createElement("button"); appendButtonIcon(remove, "×", "Borrar"); remove.onclick = () => deleteFeed(feed.id); row.append(remove); list.append(row);
+    const edit = document.createElement("button"); appendButtonIcon(edit, "pencil", "Editar"); edit.onclick = () => editFeed(feed.id); row.append(edit);
+    const remove = document.createElement("button"); appendButtonIcon(remove, "trash", "Borrar"); remove.onclick = () => deleteFeed(feed.id); row.append(remove); list.append(row);
   }
 }
 

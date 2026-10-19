@@ -44,6 +44,17 @@ button:focus-visible, .import:focus-within, a:focus-visible, input:focus-visible
 }
 button:disabled { cursor: wait; opacity: .65; }
 
+.icon {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  -webkit-mask: var(--icon-url) center / contain no-repeat;
+  mask: var(--icon-url) center / contain no-repeat;
+  vertical-align: middle;
+}
+
 header {
   z-index: 1;
   display: flex;
@@ -59,6 +70,7 @@ header {
 h1 { margin: 0; font-size: 17px; line-height: 1.2; }
 .toolbar { display: flex; gap: 6px; margin-left: auto; }
 .toolbar button { width: 36px; min-height: 36px; padding: 0; font-size: 17px; }
+.toolbar .icon, #panel-back .icon { width: 18px; height: 18px; }
 #panel-back { width: 34px; min-height: 34px; padding: 0; font-size: 20px; }
 
 #reader, #manager {
@@ -116,6 +128,7 @@ h1 { margin: 0; font-size: 17px; line-height: 1.2; }
   line-height: 1;
 }
 .category-controls button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.category-controls .icon { width: 12px; height: 12px; }
 
 .pill {
   display: inline-flex;
@@ -135,6 +148,7 @@ h1 { margin: 0; font-size: 17px; line-height: 1.2; }
 }
 
 .pill-label { min-width: 0; overflow-wrap: anywhere; }
+.pill-notification-icon { width: 13px; height: 13px; color: #a66d00; }
 .pill-badge {
   display: inline-flex;
   flex: none;
@@ -165,7 +179,6 @@ h1 { margin: 0; font-size: 17px; line-height: 1.2; }
   color: #614500;
 }
 .pill-notify[aria-pressed="true"] .pill-badge { background: #c18a00; color: #fff; }
-
 #entries {
   min-height: 0;
   flex: 1;
@@ -220,7 +233,7 @@ h1 { margin: 0; font-size: 17px; line-height: 1.2; }
 .options-section:first-child { margin-top: 4px; padding-top: 4px; border-top: 0; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
 .form-actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 7px; margin: 12px 0; }
 .import-actions button, .import-actions .import { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; line-height: 1.2; }
-.button-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 16px; margin-right: 6px; font-size: 15px; line-height: 1; }
+.import-actions .icon { margin-right: 6px; }
 .import input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .import { position: relative; overflow: hidden; }
 
@@ -233,14 +246,16 @@ input:not([type="checkbox"]), select, textarea { display: block; width: 100%; mi
 .form-status { border-left: 3px solid var(--accent); background: var(--accent-soft); color: #104d73; }
 
 .tag-input-wrap { position: relative; display: block; }
-.autocomplete-list { position: absolute; z-index: 5; top: calc(100% + 2px); right: 0; left: 0; max-height: 150px; overflow: auto; border: 1px solid var(--border); border-radius: 5px; padding: 4px; background: var(--surface); box-shadow: 0 3px 10px #0002; }
+.autocomplete-list { display: block; max-height: 150px; overflow: auto; border: 1px solid var(--border); border-radius: 5px; padding: 4px; background: var(--surface); box-shadow: 0 3px 10px #0002; }
+.autocomplete-list[hidden] { display: none; }
+.autocomplete-list:not([hidden]) { margin: 4px 0 6px; }
 .autocomplete-list button { display: block; width: 100%; border: 0; text-align: left; }
 .autocomplete-list button:hover, .autocomplete-list button:focus-visible { background: var(--accent-soft); }
 
 .context-menu { position: fixed; z-index: 10; min-width: 210px; border: 1px solid var(--border); border-radius: 6px; padding: 4px; background: var(--surface); box-shadow: 0 3px 12px #0003; }
-.context-menu button { display: block; width: 100%; border: 0; text-align: left; }
+.context-menu button { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; text-align: left; }
 .context-menu button:hover { background: var(--surface-muted); }
 
-.menu-checkbox { display: flex; align-items: flex-start; gap: 8px; min-height: 36px; padding: 7px 8px; cursor: pointer; }
+.menu-checkbox { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 8px; cursor: pointer; }
 .menu-checkbox input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--accent); }
 .menu-checkbox:hover { background: var(--surface-muted); }
