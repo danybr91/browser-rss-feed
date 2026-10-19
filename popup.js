@@ -107,6 +107,20 @@ function updateReaderHeader() {
   $("reader-actions").hidden = false;
 }
 
+function updateLastUpdated(timestamp) {
+  const label = $("last-updated");
+  if (!Number.isFinite(timestamp) || timestamp <= 0) {
+    label.textContent = "Sin actualizar";
+    label.removeAttribute("datetime");
+    label.removeAttribute("title");
+    return;
+  }
+  const date = new Date(timestamp);
+  label.dateTime = date.toISOString();
+  label.textContent = `Actualizado ${new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit" }).format(date)}`;
+  label.title = `Última actualización: ${new Intl.DateTimeFormat("es-ES", { dateStyle: "short", timeStyle: "short" }).format(date)}`;
+}
+
 async function updateCategorySelection(nextSelection) {
   const availableTags = getAvailableTags();
   selectedTags = [...new Set(nextSelection.filter((tag) => availableTags.includes(tag)))];
@@ -171,7 +185,8 @@ function resizeTagInput() {
 }
 
 async function load() {
-  const state = await browser.storage.local.get(["feeds", "preferences", "feedDraft", "pendingFeedLink", "selectedEntry"]);
+  const state = await browser.storage.local.get(["feeds", "preferences", "feedDraft", "pendingFeedLink", "selectedEntry", "lastUpdated"]);
+  updateLastUpdated(state.lastUpdated);
   const storedFeeds = state.feeds || [];
   const storedPreferences = state.preferences || {};
   const migrateBadgeTags = !Array.isArray(storedPreferences.badgeTags);
@@ -185,6 +200,7 @@ async function load() {
     ...storedPreferences,
     unreadOnly: storedPreferences.unreadOnly === true,
     entryOrder: storedPreferences.entryOrder === "asc" ? "asc" : "desc",
+    entrySearch: typeof storedPreferences.entrySearch === "string" ? storedPreferences.entrySearch : "",
     badgeTags: migrateBadgeTags
       ? [...new Set(storedFeeds.filter((feed) => feed.notify).flatMap((feed) => feed.tags?.length ? feed.tags : ["General"]))]
       : storedPreferences.badgeTags.filter((tag) => typeof tag === "string")
@@ -193,6 +209,8 @@ async function load() {
     ? getAvailableTags()
     : [...new Set(storedPreferences.selectedTags.filter((tag) => typeof tag === "string"))];
   preferences.selectedTags = selectedTags;
+  $("entry-search").value = preferences.entrySearch;
+  $("clear-entry-search").hidden = !preferences.entrySearch;
   const savedEntry = state.selectedEntry;
   const savedFeed = feeds.find((feed) => feed.id === savedEntry?.feedId);
   const savedItem = savedFeed?.items?.find((item) => item.id === savedEntry?.itemId);
@@ -381,6 +399,13 @@ function renderAllEntries(visibleFeeds = feeds) {
   }
   let items = visibleFeeds.flatMap((feed) => (feed.items || []).map((item) => ({ feed, item })));
   if (preferences.unreadOnly) items = items.filter(({ item }) => item.unread);
+  const searchQuery = $("entry-search").value.trim().toLocaleLowerCase();
+  if (searchQuery) {
+    items = items.filter(({ feed, item }) => {
+      const searchableText = `${item.title || ""} ${getEntryBodyText(item.description)} ${feed.title || ""}`;
+      return searchableText.toLocaleLowerCase().includes(searchQuery);
+    });
+  }
   const order = preferences.entryOrder === "asc" ? 1 : -1;
   items.sort((a, b) => order * ((Date.parse(a.item.date) || 0) - (Date.parse(b.item.date) || 0)));
   for (const { feed, item } of items) {
@@ -418,6 +443,8 @@ function renderAllEntries(visibleFeeds = feeds) {
     message.className = "empty-message";
     if (!selectedTags.length) {
       message.textContent = "No hay categorías seleccionadas.";
+    } else if (searchQuery) {
+      message.textContent = "No hay entradas que coincidan con la búsqueda.";
     } else {
       message.textContent = preferences.unreadOnly ? "No hay entradas sin leer." : "No hay entradas.";
     }
@@ -430,9 +457,12 @@ function renderEntryDetail(item) {
   $("entries").hidden = true;
   $("entry-detail").hidden = false;
   $("detail-title").textContent = item.title;
-  const description = item.description || "Esta entrada no tiene descripción.";
-  $("detail-description").textContent = new DOMParser().parseFromString(description, "text/html").body.textContent.trim() || "Esta entrada no tiene descripción.";
+  $("detail-description").textContent = getEntryBodyText(item.description) || "Esta entrada no tiene descripción.";
   $("detail-link").href = item.url;
+}
+
+function getEntryBodyText(description = "") {
+  return new DOMParser().parseFromString(description, "text/html").body.textContent.trim();
 }
 
 function parseCsvRow(row) {
@@ -519,6 +549,17 @@ $("toggle-entry-order").onclick = async () => {
   preferences.entryOrder = preferences.entryOrder === "asc" ? "desc" : "asc";
   await save();
   render();
+};
+$("entry-search").oninput = () => {
+  preferences.entrySearch = $("entry-search").value;
+  $("clear-entry-search").hidden = !preferences.entrySearch;
+  void save();
+  render();
+};
+$("clear-entry-search").onclick = () => {
+  $("entry-search").value = "";
+  $("entry-search").dispatchEvent(new Event("input", { bubbles: true }));
+  $("entry-search").focus();
 };
 $("toggle-category-badge").onchange = async () => {
   const enabled = $("toggle-category-badge").checked;

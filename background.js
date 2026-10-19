@@ -63,7 +63,7 @@ async function refreshFeeds() {
       feed.error = error.message;
     }
   }
-  await browser.storage.local.set({ feeds });
+  await browser.storage.local.set({ feeds, lastUpdated: Date.now() });
   browser.runtime.sendMessage({ type: "updated" }).catch(() => {});
 }
 
