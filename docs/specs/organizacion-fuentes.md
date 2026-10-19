@@ -8,48 +8,41 @@ Ayudar a una persona a localizar rápidamente sus fuentes favoritas y las notici
 
 ### Fuentes y etiquetas
 
-- Al crear o editar una fuente, permitir asignarle cero o más etiquetas.
-- Las etiquetas se introducen manualmente y se reutilizan cuando ya existen.
+- Al crear o editar una fuente, exigir al menos una categoría.
+- El campo de categorías sugiere etiquetas existentes y permite crear nuevas; se pueden asignar varias.
 - Una fuente puede pertenecer a varias etiquetas.
 - Las etiquetas no generan copias de una fuente.
 - Eliminar una etiqueta de una fuente no elimina la fuente ni sus entradas.
 
-### Vista de pestañas
+### Lista global y categorías
 
-- Sustituir el orden automático actual por el orden manual de fuentes.
-- Permitir reordenar fuentes arrastrando sus pestañas.
-- Persistir el orden entre aperturas del popup.
-- Permitir seleccionar varias etiquetas como filtros simultáneos.
-- Mostrar cada fuente una sola vez, conservando el orden manual entre las fuentes visibles.
-- Sin filtros seleccionados, mostrar todas las fuentes.
-- Al quitar filtros, recuperar todas las fuentes sin alterar el orden guardado.
-
-### Vista de nube
-
-- No mostrar filtros ni agrupaciones por etiquetas.
-- Ofrecer dos criterios configurables:
-  1. Cantidad de entradas sin leer.
-  2. Fecha de la entrada más reciente.
-- Reflejar el criterio seleccionado mediante el tamaño de las pastillas; las fuentes con mayor valor se muestran más grandes.
-- Mantener el clic de una pastilla para abrir las entradas de esa fuente.
+- Mostrar siempre la nube de categorías y la lista global de entradas; no ofrecer pestañas por fuente ni una preferencia para alternar vistas.
+- Mostrar una pastilla por etiqueta/categoría; su tamaño representa el total de entradas sin leer de las fuentes que la tienen.
+- Hacer que pulsar una categoría filtre la lista global; se pueden combinar varias con semántica OR y pulsar otra vez para quitarla.
+- Ocultar el conteo cuando sea cero; mostrarlo en categorías si es mayor que cero.
+- Configurar desde el menú contextual de cada categoría si sus entradas cuentan para el icono de Firefox.
+- El contador del icono suma las entradas sin leer de las categorías activadas; actualizarlo al marcar entradas como leídas.
+- El menú contextual permite marcar como leídas todas las entradas de esa categoría.
+- Mostrar el nombre de la fuente en texto secundario debajo de cada entrada.
+- Al abrir una entrada, marcarla como leída y mostrar su descripción; ofrecer el enlace web.
 
 ### Persistencia y compatibilidad
 
-- Guardar etiquetas, orden y preferencias en el almacenamiento local existente.
-- Las fuentes existentes sin etiquetas deben seguir funcionando y mostrarse sin etiqueta.
+- Guardar etiquetas y categorías incluidas en el contador en el almacenamiento local existente.
+- Migrar fuentes antiguas sin categorías a «General» y convertir avisos por fuente anteriores en categorías incluidas en el contador.
 - La importación/exportación JSON debe conservar los nuevos campos cuando estén presentes.
-- La exportación CSV debe conservarse compatible o ampliarse de forma que las etiquetas no se pierdan al exportar e importar. El formato definitivo queda como pregunta abierta.
+- Exportar CSV con columnas title, url y tags; importar también archivos anteriores con notify y sin tags.
 
 ## Criterios de aceptación
 
 1. Se puede asignar más de una etiqueta a una fuente y editar sus etiquetas.
-2. Reordenar pestañas cambia el orden visible y este se conserva al cerrar y abrir el popup.
-3. Seleccionar varias etiquetas filtra las fuentes y ninguna aparece duplicada.
-4. Limpiar los filtros vuelve a mostrar todas las fuentes en el orden manual guardado.
-5. En la nube, cambiar de criterio actualiza el tamaño relativo según entradas sin leer o fecha más reciente.
-6. Las etiquetas no afectan el contenido ni el orden de la nube.
-7. Fuentes y preferencias anteriores cargan sin errores.
-8. JSON preserva etiquetas y orden; el comportamiento CSV queda definido antes de implementar.
+2. Cada categoría filtra la lista global y se pueden combinar varias sin duplicar entradas.
+3. Quitar los filtros vuelve a mostrar todas las entradas.
+4. La portada muestra todas las entradas con el nombre de su fuente.
+5. Abrir una entrada la marca como leída y permite acceder a su descripción y enlace.
+6. El menú contextual activa/desactiva una categoría para el contador y permite marcar sus entradas como leídas.
+7. Fuentes antiguas reciben «General» y convierten sus avisos previos en categorías del contador.
+8. JSON y CSV preservan las categorías y permiten importar archivos anteriores.
 
 ## Proyecto y convenciones
 
@@ -62,17 +55,11 @@ Ayudar a una persona a localizar rápidamente sus fuentes favoritas y las notici
 
 - Comprobar sintaxis: `node --check popup.js`.
 - Empaquetar desde PowerShell: `Compress-Archive -Path manifest.json,popup.html,popup.css,popup.js,background.js,README.md,icons -DestinationPath dist\lector-rss.xpi -Force`.
-- Verificación manual en Firefox: cargar la extensión desde `about:debugging` y revisar asignación de etiquetas, reordenación, filtros combinados, persistencia, ambos criterios de nube e importación/exportación.
+- Verificación manual en Firefox: cargar la extensión desde about:debugging y revisar autocompletado, filtros combinados, menú contextual, contador, portada e importación/exportación.
 - No crear pruebas automatizadas salvo petición explícita.
 
 ## Límites
 
 - Sin etiquetado ni priorización automáticos.
-- Sin cambios al mecanismo de lectura, notificaciones o autenticación de fuentes.
+- Sin cambios al mecanismo de autenticación de fuentes.
 - Sin categorías jerárquicas: las categorías son etiquetas planas.
-
-## Preguntas abiertas
-
-- Al combinar etiquetas, ¿mostrar fuentes que coincidan con cualquiera de ellas (OR) o que tengan todas las seleccionadas (AND)?
-- Para la nube, si varias fuentes empatan en fecha de última noticia, ¿cómo se resuelve el empate? El orden manual existente puede servir como desempate.
-- ¿CSV incluirá etiquetas en una columna separada por un delimitador fijo? JSON no tiene esta limitación.

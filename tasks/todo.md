@@ -1,48 +1,32 @@
 # Tareas: organización de fuentes RSS
 
-## Fase 1: Etiquetas
+Implementación de navegación por categorías completada; falta la revisión manual en Firefox.
 
-### Tarea 1: Editar y persistir etiquetas por fuente
-- [ ] Criterios de aceptación satisfechos según `tasks/plan.md`.
-- [ ] Verificación manual en Firefox.
-- Dependencias: ninguna.
-- Archivos: `popup.html`, `popup.css`, `popup.js`.
+## Filtros y entradas
 
-### Tarea 2: Preservar etiquetas en importación y exportación
-- [ ] JSON y CSV restauran varias etiquetas.
-- [ ] Se importa CSV legado sin columna `tags`.
-- [ ] Verificación manual de exportación e importación.
-- Dependencias: tarea 1; formato CSV pendiente de confirmar.
-- Archivos: `popup.js`.
+- [x] Mostrar siempre categorías y lista global de entradas.
+- [x] Permitir seleccionar varias categorías y filtrar con semántica OR.
+- [x] Mostrar fuente y conteo de no leídas en cada categoría; ocultar el cero.
+- [x] Marcar una entrada como leída al abrirla.
+- [ ] Revisar filtros, conteos y lectura manualmente en Firefox.
 
-## Fase 2: Orden y filtros de pestañas
+## Contador del icono
 
-### Tarea 3: Reordenar pestañas arrastrando
-- [ ] Orden persistente después de soltar.
-- [ ] Verificación manual en Firefox.
-- Dependencias: tarea 1.
-- Archivos: `popup.js`, `popup.css`.
+- [x] Configurar desde el menú contextual qué categorías aportan al contador.
+- [x] Sumar no leídas sin duplicar fuentes con varias categorías seleccionadas.
+- [x] Actualizar el contador al leer noticias y al cambiar la selección.
+- [ ] Revisar el contador manualmente en Firefox.
 
-### Tarea 4: Filtrar pestañas con etiquetas combinables
-- [ ] Filtros múltiples sin duplicar fuentes.
-- [ ] El orden manual no cambia al filtrar.
-- [ ] Verificación manual en Firefox.
-- Dependencias: tareas 1 y 3; semántica OR/AND pendiente.
-- Archivos: `popup.html`, `popup.css`, `popup.js`.
+## Fuentes y compatibilidad
 
-### Punto de control: etiquetas y pestañas
-- [ ] Flujos de alta, edición, importación, exportación, orden y filtros coherentes.
+- [x] Exigir categoría y sugerir las existentes al crear o editar.
+- [x] Eliminar la opción del contador de cada fuente.
+- [x] Migrar fuentes antiguas sin categoría a «General» y trasladar sus avisos al contador por categoría.
+- [x] Mantener importación y exportación JSON y CSV compatibles con archivos anteriores.
+- [ ] Revisar alta, edición e importación/exportación manualmente en Firefox.
 
-## Fase 3: Criterios de la nube
+## Verificación
 
-### Tarea 5: Dimensionar la nube por fecha de noticia reciente
-- [ ] Selección persistente entre no leídas y noticia más reciente.
-- [ ] Fechas inválidas o ausentes controladas; empate estable.
-- [ ] Verificación manual en Firefox.
-- Dependencias: desempate pendiente.
-- Archivos: `popup.html`, `popup.js`, `popup.css`.
-
-### Punto de control final
-- [ ] Criterios de aceptación de la especificación satisfechos.
-- [ ] Sintaxis y paquete XPI comprobados.
+- [x] Sintaxis de JavaScript y manifiesto comprobados.
+- [x] XPI regenerado.
 - [ ] Revisión manual en Firefox.

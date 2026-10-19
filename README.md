@@ -4,11 +4,14 @@ Extensión Firefox sin dependencias. Carga temporal: `about:debugging` → «Est
 
 ## Uso
 
-- Botón de la barra de extensiones: entradas organizadas por fuente; las no leídas aparecen en negrita.
-- ⚙: añadir, editar y borrar fuentes; activar aviso por fuente; elegir pestañas o nube y el criterio de tamaño.
+- La portada muestra las categorías y la lista global de entradas, con la fuente debajo de cada título; las no leídas aparecen en negrita.
+- Al abrir una entrada se marca como leída; «Ir al enlace» abre la página web.
+- Las pastillas de categoría filtran la lista; se pueden combinar varias y volver a la lista completa desmarcándolas.
+- El menú contextual de una categoría permite incluir sus entradas sin leer en el contador del icono o marcarlas como leídas.
+- ⚙: añadir, editar y borrar fuentes; cada fuente debe tener al menos una categoría. El campo sugiere categorías existentes y permite crear otras.
+- El contador del icono suma las entradas sin leer de las categorías activadas. Las pastillas muestran su conteo cuando es mayor que cero.
 - Importación y exportación de fuentes en JSON o CSV. Los estados de lectura y las entradas quedan en el almacenamiento local del perfil.
 - Actualización automática cada 15 minutos y actualización manual con ↻.
-- Al añadir o importar fuentes, Firefox solicita acceso solo a los orígenes indicados.
 
 ## AMAP y credenciales
 
@@ -20,4 +23,4 @@ En «Configurar login», se abre la URL del feed en una pestaña normal. Firefox
 
 ## Permisos
 
-Permisos: almacenamiento local, alarmas, notificaciones y acceso a sitios HTTP(S), solicitado por Firefox durante la instalación. No hay detección automática de RSS.
+Permisos: almacenamiento local, alarmas y acceso a sitios HTTP(S), solicitado por Firefox durante la instalación. El acceso global evita solicitudes por fuente y permite gestionar todo desde el popup. No hay detección automática de RSS.
