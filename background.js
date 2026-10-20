@@ -72,7 +72,14 @@ async function refreshFeeds() {
       const known = new Set(old.map((item) => item.id));
       const added = items.filter((item) => !known.has(item.id)).map((item) => ({ ...item, unread: true }));
       const refreshedItems = new Map(items.map((item) => [item.id, item]));
-      const refreshedOld = old.map((item) => ({ ...item, media: refreshedItems.get(item.id)?.media || item.media || [] }));
+      const refreshedOld = old.map((item) => {
+        const refreshedItem = refreshedItems.get(item.id);
+        return {
+          ...item,
+          date: refreshedItem?.date || item.date || "",
+          media: refreshedItem?.media || item.media || []
+        };
+      });
       feed.items = [...added, ...refreshedOld].slice(0, 150);
       newEntriesCount += feed.items.filter((item) => !known.has(item.id)).length;
       feed.initialized = true;

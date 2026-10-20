@@ -52,7 +52,8 @@ function parseFeedItem(node, fallbackTitle = "", baseUrl = "") {
     id,
     title: text("title") || fallbackTitle,
     url: link,
-    date: text("pubDate") || text("published") || text("updated"),
+    date: text("pubDate") || text("published") || text("updated") ||
+      node.getElementsByTagNameNS("*", "date")[0]?.textContent?.trim() || "",
     description,
     media
   };

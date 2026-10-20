@@ -22,6 +22,13 @@ function setIconLabel(button, name, label) {
   button.replaceChildren(createIcon(name), text);
 }
 
+function normalizeEntryDateRange(value) {
+  const range = String(value ?? "");
+  if (["12h", "1d", "3d", "7d", "all"].includes(range)) return range;
+  if (range === "1") return "1d";
+  return "7d";
+}
+
 document.querySelectorAll("[data-icon]").forEach((icon) => setIcon(icon, icon.dataset.icon));
 if (standaloneImport) {
   document.body.classList.add("standalone-import");
@@ -103,6 +110,9 @@ function showEntryContextMenu(event, feed, item) {
   favoriteButton.disabled = !isSafeFavoriteUrl(item.url);
   $("toggle-entry-read").hidden = feed.id === FAVORITES_FEED_ID;
   setIconLabel($("toggle-entry-read"), item.unread ? "mail-check" : "mail", item.unread ? "Marcar como leída" : "Marcar como no leída");
+  const markOlderButton = $("mark-older-entries-read");
+  markOlderButton.hidden = feed.id === FAVORITES_FEED_ID;
+  setIconLabel(markOlderButton, "mail-check", "Marcar como leídas las entradas siguientes");
   const menu = $("entry-context-menu");
   menu.hidden = false;
   const rect = menu.getBoundingClientRect();
@@ -305,7 +315,9 @@ async function load() {
     unreadOnly: storedPreferences.unreadOnly === true,
     entryOrder: storedPreferences.entryOrder === "asc" ? "asc" : "desc",
     entrySearch: typeof storedPreferences.entrySearch === "string" ? storedPreferences.entrySearch : "",
+    entryDateRange: normalizeEntryDateRange(storedPreferences.entryDateRange),
     mediaDisplay: storedPreferences.mediaDisplay === "text" ? "text" : "media",
+    entryDateFormat: ["short", "long", "iso"].includes(storedPreferences.entryDateFormat) ? storedPreferences.entryDateFormat : "short",
     refreshIntervalMinutes: hasRefreshInterval ? storedPreferences.refreshIntervalMinutes : 60,
     badgeTags: migrateBadgeTags
       ? [...new Set(storedFeeds.filter((feed) => feed.notify).flatMap((feed) => feed.tags?.length ? feed.tags : ["General"]))]
@@ -317,8 +329,10 @@ async function load() {
   preferences.selectedTags = selectedTags;
   $("entry-search").value = preferences.entrySearch;
   $("clear-entry-search").hidden = !preferences.entrySearch;
+  renderEntryDateRangeFilter();
   $("refresh-interval").value = String(preferences.refreshIntervalMinutes);
   $("media-display").value = preferences.mediaDisplay;
+  $("entry-date-format").value = preferences.entryDateFormat;
   const savedEntry = state.selectedEntry;
   const savedFeed = findDisplayFeed(savedEntry?.feedId);
   const savedItem = savedFeed?.items?.find((item) => item.id === savedEntry?.itemId);
@@ -452,7 +466,16 @@ function render() {
     add.className = "primary-button";
     add.textContent = showingFavorites ? "Volver a las entradas" : "Añadir fuente";
     add.onclick = () => showingFavorites ? $("show-favorites").click() : $("add-feed").click();
-    empty.append(title, message, add);
+    const actions = document.createElement("div");
+    actions.className = "empty-actions";
+    actions.append(add);
+    if (!showingFavorites) {
+      const importButton = document.createElement("button");
+      setIconLabel(importButton, "upload", "Abrir importador");
+      importButton.onclick = openImporter;
+      actions.append(importButton);
+    }
+    empty.append(title, message, actions);
     entries.append(empty);
     return;
   }
@@ -540,8 +563,12 @@ function renderAllEntries(visibleFeeds = feeds) {
   box.classList.remove("empty-list");
   detail.hidden = true;
   box.hidden = false;
+  const searchQuery = $("entry-search").value.trim();
   const selectedFeed = visibleFeeds.find((feed) => feed.id === selectedEntryFeedId);
   const selected = selectedFeed?.items?.find((item) => item.id === selectedEntryId);
+  const detailOpen = Boolean(selected);
+  document.querySelector(".category-area").hidden = showingFavorites || detailOpen;
+  document.querySelector(".entry-filter-area").hidden = detailOpen;
   if (selected) {
     renderEntryDetail(selected);
     return;
@@ -549,17 +576,7 @@ function renderAllEntries(visibleFeeds = feeds) {
   if (selectedEntryId) void browser.storage.local.remove("selectedEntry");
   selectedEntryId = "";
   selectedEntryFeedId = "";
-  let items = visibleFeeds.flatMap((feed) => (feed.items || []).map((item) => ({ feed, item })));
-  if (preferences.unreadOnly && !showingFavorites) items = items.filter(({ item }) => item.unread);
-  const searchQuery = $("entry-search").value.trim().toLocaleLowerCase();
-  if (searchQuery) {
-    items = items.filter(({ feed, item }) => {
-      const searchableText = `${item.title || ""} ${getEntryBodyText(item.description)} ${item.sourceTitle || feed.title || ""}`;
-      return searchableText.toLocaleLowerCase().includes(searchQuery);
-    });
-  }
-  const order = preferences.entryOrder === "asc" ? 1 : -1;
-  items.sort((a, b) => order * ((Date.parse(a.item.date) || 0) - (Date.parse(b.item.date) || 0)));
+  const items = getFilteredEntries(visibleFeeds);
   for (const { feed, item } of items) {
     const entry = document.createElement("button");
     entry.type = "button";
@@ -602,7 +619,7 @@ function renderAllEntries(visibleFeeds = feeds) {
     if (item.date) {
       const date = document.createElement("span");
       date.className = "date";
-      date.textContent = item.date;
+      date.textContent = formatEntryDate(item.date);
       content.append(date);
     }
     entry.append(content);
@@ -623,6 +640,67 @@ function renderAllEntries(visibleFeeds = feeds) {
     box.classList.add("empty-list");
     box.append(message);
   }
+}
+
+function getFilteredEntries(visibleFeeds) {
+  let items = visibleFeeds.flatMap((feed) => (feed.items || []).map((item) => ({ feed, item })));
+  const getTimestamp = (date) => {
+    if (typeof date === "number") return date < 1e12 ? date * 1000 : date;
+    const value = String(date || "").trim();
+    if (/^\d{10,13}$/.test(value)) {
+      const numericDate = Number(value);
+      return value.length === 10 ? numericDate * 1000 : numericDate;
+    }
+    const timestamp = Date.parse(value);
+    return Number.isFinite(timestamp) ? timestamp : NaN;
+  };
+  if (preferences.entryDateRange === "12h") {
+    const cutoff = Date.now() - 12 * 60 * 60 * 1000;
+    items = items.filter(({ item }) => {
+      const timestamp = getTimestamp(item.date);
+      return Number.isFinite(timestamp) && timestamp >= cutoff;
+    });
+  } else if (preferences.entryDateRange !== "all") {
+    const days = Number(preferences.entryDateRange.slice(0, -1));
+    const cutoff = new Date();
+    cutoff.setHours(0, 0, 0, 0);
+    cutoff.setDate(cutoff.getDate() - days + 1);
+    items = items.filter(({ item }) => {
+      const timestamp = getTimestamp(item.date);
+      return Number.isFinite(timestamp) && timestamp >= cutoff.getTime();
+    });
+  }
+  if (preferences.unreadOnly && !showingFavorites) items = items.filter(({ item }) => item.unread);
+  const searchQuery = $("entry-search").value.trim().toLocaleLowerCase();
+  if (searchQuery) {
+    items = items.filter(({ feed, item }) => {
+      const searchableText = `${item.title || ""} ${getEntryBodyText(item.description)} ${item.sourceTitle || feed.title || ""}`;
+      return searchableText.toLocaleLowerCase().includes(searchQuery);
+    });
+  }
+  const order = preferences.entryOrder === "asc" ? 1 : -1;
+  items.sort((a, b) => order * ((getTimestamp(a.item.date) || 0) - (getTimestamp(b.item.date) || 0)));
+  return items;
+}
+
+function formatEntryDate(value) {
+  const date = new Date(value);
+  if (!value || !Number.isFinite(date.getTime())) return value;
+  if (preferences.entryDateFormat === "long") {
+    return new Intl.DateTimeFormat("es-ES", { dateStyle: "medium", timeStyle: "short" }).format(date);
+  }
+  const parts = new Intl.DateTimeFormat("es-ES", {
+    day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(date).reduce((result, part) => ({ ...result, [part.type]: part.value }), {});
+  return preferences.entryDateFormat === "iso"
+    ? `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`
+    : `${parts.day}/${parts.month}/${parts.year} ${parts.hour}:${parts.minute}`;
+}
+
+function renderEntryDateRangeFilter() {
+  $("entry-date-range").querySelectorAll("[data-date-range]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.dateRange === preferences.entryDateRange));
+  });
 }
 
 function renderEntryDetail(item) {
@@ -806,10 +884,25 @@ $("media-display").onchange = async () => {
   await save();
   render();
 };
+$("entry-date-format").onchange = async () => {
+  preferences.entryDateFormat = ["short", "long", "iso"].includes($("entry-date-format").value)
+    ? $("entry-date-format").value
+    : "short";
+  await save();
+  render();
+};
 $("entry-search").oninput = () => {
   preferences.entrySearch = $("entry-search").value;
   $("clear-entry-search").hidden = !preferences.entrySearch;
   void save();
+  render();
+};
+$("entry-date-range").onclick = async (event) => {
+  const button = event.target.closest("[data-date-range]");
+  if (!button) return;
+  preferences.entryDateRange = normalizeEntryDateRange(button.dataset.dateRange);
+  renderEntryDateRangeFilter();
+  await save();
   render();
 };
 $("clear-entry-search").onclick = () => {
@@ -848,6 +941,37 @@ $("toggle-entry-read").onclick = async () => {
     : feed);
   closeEntryContextMenu();
   await save();
+  render();
+};
+$("mark-older-entries-read").onclick = async () => {
+  if (!contextEntry || contextEntry.feedId === FAVORITES_FEED_ID) return closeEntryContextMenu();
+  const selectedFeed = feeds.find((feed) => feed.id === contextEntry.feedId);
+  const selectedItem = selectedFeed?.items?.find((item) => item.id === contextEntry.itemId);
+  closeEntryContextMenu();
+  if (!selectedFeed || !selectedItem) {
+    showNotification("La entrada ya no está disponible.");
+    return;
+  }
+  const visibleFeeds = feeds.filter((feed) => (feed.tags || []).some((tag) => selectedTags.includes(tag)));
+  const visibleItems = getFilteredEntries(visibleFeeds);
+  const selectedIndex = visibleItems.findIndex(({ feed, item }) => feed.id === selectedFeed.id && item.id === selectedItem.id);
+  if (selectedIndex < 0) {
+    showNotification("La entrada ya no está en la lista filtrada.");
+    return;
+  }
+  const followingUnreadItems = new Set(visibleItems.slice(selectedIndex + 1)
+    .filter(({ item }) => item.unread)
+    .map(({ feed, item }) => `${feed.id}:${item.id}`));
+  if (!followingUnreadItems.size) {
+    showNotification("No hay entradas siguientes sin leer que coincidan con los filtros.");
+    return;
+  }
+  feeds = feeds.map((feed) => ({
+    ...feed,
+    items: (feed.items || []).map((item) => followingUnreadItems.has(`${feed.id}:${item.id}`) ? { ...item, unread: false } : item)
+  }));
+  await save();
+  showNotification(`Se marcaron ${followingUnreadItems.size} ${followingUnreadItems.size === 1 ? "entrada" : "entradas"} como leídas.`);
   render();
 };
 $("toggle-entry-favorite").onclick = async () => {
@@ -1034,9 +1158,10 @@ async function deleteFeed(feedId) {
   render();
 }
 
-$("import-file-button").onclick = () => {
+function openImporter() {
   browser.windows.create({ type: "popup", url: `${browser.runtime.getURL("popup.html")}?import=1`, width: 460, height: 470 }).catch((error) => showNotification(`No se pudo abrir el importador: ${error.message}`));
-};
+}
+$("import-file-button").onclick = openImporter;
 $("select-import-file").onclick = () => {
   $("import-error").hidden = true;
   $("import-result").hidden = true;
@@ -1052,10 +1177,11 @@ $("export-json").onclick = () => {
   const feedSettings = feeds.map(({ id, title, url, tags }) => ({ id, title, url, tags }));
   const preferenceSettings = {
     ...preferences,
-    badgeTags: Array.isArray(preferences.badgeTags) ? [...preferences.badgeTags] : []
+    badgeTags: Array.isArray(preferences.badgeTags) ? [...preferences.badgeTags] : [],
+    entryDateFormat: ["short", "long", "iso"].includes(preferences.entryDateFormat) ? preferences.entryDateFormat : "short"
   };
   const filters = {};
-  for (const key of ["selectedTags", "unreadOnly", "entryOrder", "entrySearch"]) {
+  for (const key of ["selectedTags", "unreadOnly", "entryOrder", "entrySearch", "entryDateRange"]) {
     if (key in preferenceSettings) {
       filters[key] = preferenceSettings[key];
       delete preferenceSettings[key];
@@ -1105,6 +1231,9 @@ $("import-file").onchange = async (event) => {
     if (incomingPreferences) {
       preferences = { ...preferences, ...incomingPreferences };
       preferences.mediaDisplay = incomingPreferences.mediaDisplay === "text" ? "text" : "media";
+      preferences.entryDateFormat = ["short", "long", "iso"].includes(incomingPreferences.entryDateFormat)
+        ? incomingPreferences.entryDateFormat
+        : preferences.entryDateFormat;
       preferences.refreshIntervalMinutes = Number.isSafeInteger(incomingPreferences.refreshIntervalMinutes) && incomingPreferences.refreshIntervalMinutes >= 1
         ? incomingPreferences.refreshIntervalMinutes
         : preferences.refreshIntervalMinutes;
@@ -1116,6 +1245,7 @@ $("import-file").onchange = async (event) => {
       preferences.unreadOnly = incomingFilters.unreadOnly === true;
       preferences.entryOrder = incomingFilters.entryOrder === "asc" ? "asc" : "desc";
       preferences.entrySearch = typeof incomingFilters.entrySearch === "string" ? incomingFilters.entrySearch : "";
+      preferences.entryDateRange = normalizeEntryDateRange(incomingFilters.entryDateRange);
       selectedTags = Array.isArray(incomingFilters.selectedTags)
         ? [...new Set(incomingFilters.selectedTags.filter((tag) => typeof tag === "string" && availableTags.has(tag)))]
         : [...new Set([...selectedTags.filter((tag) => availableTags.has(tag)), ...newTags])];
@@ -1125,8 +1255,10 @@ $("import-file").onchange = async (event) => {
     preferences.selectedTags = selectedTags;
     $("entry-search").value = preferences.entrySearch;
     $("clear-entry-search").hidden = !preferences.entrySearch;
+    renderEntryDateRangeFilter();
     $("refresh-interval").value = String(preferences.refreshIntervalMinutes);
     $("media-display").value = preferences.mediaDisplay;
+    $("entry-date-format").value = preferences.entryDateFormat;
     renderTagSuggestions();
     status.textContent = "Guardando la configuración…";
     await save();
