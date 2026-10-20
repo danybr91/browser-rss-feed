@@ -6,8 +6,20 @@
   const MIN_TITLE_LENGTH = 18;
   const STOP_WORDS = new Set([
     'about', 'after', 'amid', 'and', 'are', 'before', 'but', 'for', 'from', 'has', 'have', 'into', 'its', 'not', 'over', 'says', 'the', 'their', 'there', 'they', 'this', 'was', 'were', 'who', 'with',
-    'como', 'con', 'contra', 'desde', 'donde', 'entre', 'hasta', 'para', 'pero', 'porque', 'sobre', 'tras', 'unos', 'unas'
+    'a', 'al', 'algo', 'ante', 'bajo', 'cada', 'casi', 'como', 'con', 'contra', 'cual', 'cuando', 'de', 'del', 'desde', 'donde', 'durante', 'e', 'el', 'ella', 'ellas', 'ellos', 'en', 'entre', 'era', 'es', 'esa', 'esas', 'ese', 'eso', 'esos', 'esta', 'estaba', 'estaban', 'este', 'esto', 'estos', 'fue', 'fueron', 'ha', 'han', 'hasta', 'hay', 'la', 'las', 'le', 'les', 'lo', 'los', 'mas', 'más', 'me', 'mi', 'mis', 'ni', 'nos', 'o', 'otra', 'otras', 'otro', 'otros', 'para', 'pero', 'por', 'porque', 'que', 'quien', 'se', 'sin', 'sobre', 'su', 'sus', 'te', 'tras', 'tu', 'tus', 'un', 'una', 'unas', 'uno', 'unos', 'y', 'ya'
   ]);
+
+  function normalizeThreshold(value, fallback) {
+    const threshold = Number(value);
+    return Number.isFinite(threshold) ? Math.min(1, Math.max(0, threshold)) : fallback;
+  }
+
+  function getWordSimilarityThreshold(similarityThreshold) {
+    if (similarityThreshold <= SIMILARITY_THRESHOLD) {
+      return 0.45 + ((similarityThreshold - 0.65) / (SIMILARITY_THRESHOLD - 0.65)) * (WORD_SIMILARITY_THRESHOLD - 0.45);
+    }
+    return WORD_SIMILARITY_THRESHOLD + ((similarityThreshold - SIMILARITY_THRESHOLD) / (0.98 - SIMILARITY_THRESHOLD)) * (0.98 - WORD_SIMILARITY_THRESHOLD);
+  }
 
   function normalizeUrl(value) {
     try {
@@ -67,48 +79,6 @@
     return new Set(title.split(' ').filter((word) => word.length >= 4 && !STOP_WORDS.has(word)));
   }
 
-  function getEntryWords(entry) {
-    const description = String(entry.item.description || '').replace(/<[^>]*>/g, ' ');
-    const title = normalizeTitle(entry.item.title);
-    return { title: getMeaningfulWords(title), all: getMeaningfulWords(`${title} ${normalizeTitle(description)}`) };
-  }
-
-  function findRelatedEntries(reference, entries) {
-    const duplicateGroup = groupEntries(entries).find((group) => group.some((entry) =>
-      entry.feed.id === reference.feed.id && entry.item.id === reference.item.id)) || [];
-    const duplicateKeys = new Set(duplicateGroup.map(({ feed, item }) => `${feed.id}:${item.id}`));
-    const documents = entries.map((entry) => getEntryWords(entry));
-    const documentFrequency = new Map();
-    for (const document of documents) {
-      for (const word of document.all) documentFrequency.set(word, (documentFrequency.get(word) || 0) + 1);
-    }
-    const referenceIndex = entries.findIndex((entry) =>
-      entry.feed.id === reference.feed.id && entry.item.id === reference.item.id);
-    if (referenceIndex < 0) return [];
-    const referenceWords = documents[referenceIndex];
-    const idf = (word) => Math.log((entries.length + 1) / ((documentFrequency.get(word) || 0) + 1)) + 1;
-    const weight = (word, document) => idf(word) * (document.title.has(word) ? 2 : 1);
-    const referenceWeight = [...referenceWords.all].reduce((sum, word) => sum + weight(word, referenceWords), 0);
-
-    return entries.map((entry, index) => {
-      const key = `${entry.feed.id}:${entry.item.id}`;
-      if (index === referenceIndex || duplicateKeys.has(key)) return null;
-      const words = documents[index];
-      const shared = [...referenceWords.all].filter((word) => words.all.has(word));
-      if (shared.length < 2 || !shared.some((word) => referenceWords.title.has(word) || words.title.has(word))) return null;
-      const sharedWeight = shared.reduce((sum, word) => sum + Math.min(weight(word, referenceWords), weight(word, words)), 0);
-      const candidateWeight = [...words.all].reduce((sum, word) => sum + weight(word, words), 0);
-      const similarity = (2 * sharedWeight) / (referenceWeight + candidateWeight);
-      return similarity >= 0.16 ? { entry, similarity, index } : null;
-    }).filter(Boolean).sort((left, right) => {
-      if (right.similarity !== left.similarity) return right.similarity - left.similarity;
-      const leftDate = getTimestamp(left.entry.item.date);
-      const rightDate = getTimestamp(right.entry.item.date);
-      if (Number.isFinite(leftDate) && Number.isFinite(rightDate) && leftDate !== rightDate) return rightDate - leftDate;
-      return left.index - right.index;
-    }).map(({ entry }) => entry);
-  }
-
   function getTimestamp(value) {
     if (typeof value === 'number') return value < 1e12 ? value * 1000 : value;
     const date = String(value || '').trim();
@@ -120,7 +90,9 @@
     return Number.isFinite(timestamp) ? timestamp : NaN;
   }
 
-  function groupEntries(entries) {
+  function groupEntries(entries, options = {}) {
+    const titleSimilarityThreshold = normalizeThreshold(options.similarityThreshold, SIMILARITY_THRESHOLD);
+    const wordSimilarityThreshold = getWordSimilarityThreshold(titleSimilarityThreshold);
     const parent = entries.map((_, index) => index);
     const find = (index) => {
       while (parent[index] !== index) {
@@ -183,8 +155,8 @@
         similarity: Math.max(characterSimilarity, wordSimilarity)
       };
     }).filter(({ characterSimilarity, wordSimilarity, sharedWords }) =>
-      characterSimilarity >= SIMILARITY_THRESHOLD ||
-      (wordSimilarity >= WORD_SIMILARITY_THRESHOLD && sharedWords >= MIN_SHARED_WORDS))
+      characterSimilarity >= titleSimilarityThreshold ||
+      (wordSimilarity >= wordSimilarityThreshold && sharedWords >= MIN_SHARED_WORDS))
       .sort((left, right) => right.similarity - left.similarity);
     for (const { left, right } of similarPairs) union(left, right);
 
@@ -203,5 +175,5 @@
     }));
   }
 
-  global.RssDuplicateDetector = { groupEntries, findRelatedEntries, getTitleSimilarity };
+  global.RssDuplicateDetector = { groupEntries, getTitleSimilarity };
 })(globalThis);

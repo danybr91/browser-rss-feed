@@ -1,5 +1,7 @@
 const $ = (id) => document.getElementById(id);
 let standaloneImport = new URLSearchParams(location.search).get("import") === "1";
+const pageParameters = new URLSearchParams(location.search);
+const standaloneReader = pageParameters.get("reader") === "1";
 function setIcon(element, name) {
   element.style.setProperty("--icon-url", `url("icons/lucide/${name}.svg")`);
 }
@@ -29,6 +31,11 @@ function normalizeEntryDateRange(value) {
   return "7d";
 }
 
+function normalizeThresholdPercent(value, fallback, min, max) {
+  const threshold = Number(value);
+  return Number.isInteger(threshold) && threshold >= min && threshold <= max ? threshold : fallback;
+}
+
 document.querySelectorAll("[data-icon]").forEach((icon) => setIcon(icon, icon.dataset.icon));
 if (standaloneImport) {
   document.body.classList.add("standalone-import");
@@ -36,11 +43,13 @@ if (standaloneImport) {
   $("app-title").textContent = "Importar configuración";
   $("importer").hidden = false;
 }
+if (standaloneReader) document.body.classList.add("standalone-reader");
 
 let feeds = [];
 let favorites = [];
-let showingFavorites = false;
+let showingFavorites = pageParameters.get("favorites") === "1";
 const FAVORITES_FEED_ID = "extension-favorites";
+const DEFAULT_SIMILARITY_THRESHOLD = 35;
 let preferences = {};
 let currentManagerPage = "source-list";
 let selectedEntryId = "";
@@ -112,9 +121,6 @@ function showEntryContextMenu(event, feed, item) {
   favoriteButton.disabled = !isSafeFavoriteUrl(item.url);
   $("toggle-entry-read").hidden = feed.id === FAVORITES_FEED_ID;
   setIconLabel($("toggle-entry-read"), item.unread ? "mail-check" : "mail", item.unread ? "Marcar como leída" : "Marcar como no leída");
-  const relatedButton = $("show-entry-related");
-  relatedButton.hidden = feed.id === FAVORITES_FEED_ID;
-  setIconLabel(relatedButton, "repeat-2", "Ver entradas relacionadas");
   const markOlderButton = $("mark-older-entries-read");
   markOlderButton.hidden = feed.id === FAVORITES_FEED_ID;
   setIconLabel(markOlderButton, "mail-check", "Marcar como leídas las entradas siguientes");
@@ -154,7 +160,6 @@ function getCategorySizes(categories) {
 
 function updateReaderHeader() {
   if (!$("manager").hidden) return;
-  if (!$("related-view").hidden) return;
   $("last-updated").hidden = false;
   $("app-title").textContent = showingFavorites ? "Favoritos" : "RSS";
   $("panel-back").hidden = true;
@@ -312,6 +317,8 @@ async function load() {
   const migrateBadgeTags = !Array.isArray(storedPreferences.badgeTags);
   const migrateSelectedTags = !Array.isArray(storedPreferences.selectedTags);
   const migrateSimilarGrouping = typeof storedPreferences.groupSimilarEntries !== "boolean";
+  const similarityThresholdPercent = normalizeThresholdPercent(storedPreferences.similarityThresholdPercent, DEFAULT_SIMILARITY_THRESHOLD, 0, 100);
+  const migrateSimilarityThreshold = storedPreferences.similarityThresholdPercent !== similarityThresholdPercent || "relatedThresholdPercent" in storedPreferences;
   const hasRefreshInterval = Number.isSafeInteger(storedPreferences.refreshIntervalMinutes) && storedPreferences.refreshIntervalMinutes >= 1;
   feeds = storedFeeds.map((feed) => {
     const source = { ...feed };
@@ -321,17 +328,20 @@ async function load() {
   preferences = {
     ...storedPreferences,
     unreadOnly: storedPreferences.unreadOnly === true,
+    similarOnly: storedPreferences.similarOnly === true,
     entryOrder: storedPreferences.entryOrder === "asc" ? "asc" : "desc",
     entrySearch: typeof storedPreferences.entrySearch === "string" ? storedPreferences.entrySearch : "",
     entryDateRange: normalizeEntryDateRange(storedPreferences.entryDateRange),
     mediaDisplay: storedPreferences.mediaDisplay === "text" ? "text" : "media",
     groupSimilarEntries: storedPreferences.groupSimilarEntries !== false,
+    similarityThresholdPercent,
     entryDateFormat: ["short", "long", "iso"].includes(storedPreferences.entryDateFormat) ? storedPreferences.entryDateFormat : "short",
     refreshIntervalMinutes: hasRefreshInterval ? storedPreferences.refreshIntervalMinutes : 60,
     badgeTags: migrateBadgeTags
       ? [...new Set(storedFeeds.filter((feed) => feed.notify).flatMap((feed) => feed.tags?.length ? feed.tags : ["General"]))]
       : storedPreferences.badgeTags.filter((tag) => typeof tag === "string")
   };
+  delete preferences.relatedThresholdPercent;
   selectedTags = migrateSelectedTags
     ? getAvailableTags()
     : [...new Set(storedPreferences.selectedTags.filter((tag) => typeof tag === "string"))];
@@ -343,6 +353,8 @@ async function load() {
   $("media-display").value = preferences.mediaDisplay;
   $("entry-date-format").value = preferences.entryDateFormat;
   $("group-similar-entries").checked = preferences.groupSimilarEntries;
+  $("similar-threshold").value = String(preferences.similarityThresholdPercent);
+  updateThresholdDisplay();
   const savedEntry = state.selectedEntry;
   const savedFeed = findDisplayFeed(savedEntry?.feedId);
   const savedItem = savedFeed?.items?.find((item) => item.id === savedEntry?.itemId);
@@ -360,7 +372,7 @@ async function load() {
   delete preferences.view;
   delete preferences.size;
   delete preferences.invertCategoryFilter;
-  if (migrateBadgeTags || migrateSelectedTags || migrateSimilarGrouping || !hasRefreshInterval || storedFeeds.some((feed) => !feed.tags?.length || "notify" in feed) || "view" in storedPreferences || "size" in storedPreferences) {
+  if (migrateBadgeTags || migrateSelectedTags || migrateSimilarGrouping || migrateSimilarityThreshold || !hasRefreshInterval || storedFeeds.some((feed) => !feed.tags?.length || "notify" in feed) || "view" in storedPreferences || "size" in storedPreferences) {
     await browser.storage.local.set({ feeds, preferences });
   }
   renderTagSuggestions();
@@ -442,6 +454,9 @@ function render() {
   replaceIcon($("toggle-unread-only"), preferences.unreadOnly ? "inbox" : "funnel");
   $("toggle-unread-only").title = preferences.unreadOnly ? "Mostrar todas las entradas" : "Filtrar solo entradas sin leer";
   $("toggle-unread-only").setAttribute("aria-label", $("toggle-unread-only").title);
+  $("toggle-similar-only").setAttribute("aria-pressed", String(preferences.similarOnly));
+  $("toggle-similar-only").title = preferences.similarOnly ? "Mostrar todas las entradas" : "Filtrar entradas con similares";
+  $("toggle-similar-only").setAttribute("aria-label", $("toggle-similar-only").title);
   const descending = preferences.entryOrder !== "asc";
   replaceIcon($("toggle-entry-order"), descending ? "arrow-down-wide-narrow" : "arrow-up-wide-narrow");
   $("toggle-entry-order").title = `Ordenar por fecha ${descending ? "descendente" : "ascendente"}`;
@@ -451,6 +466,7 @@ function render() {
   $("clear-categories").title = "Quitar selección de categorías";
   $("clear-categories").setAttribute("aria-label", "Quitar selección de categorías");
   $("toggle-unread-only").hidden = showingFavorites;
+  $("toggle-similar-only").hidden = showingFavorites;
   const displayFeeds = showingFavorites ? [getFavoritesFeed()] : feeds;
   const hasEntriesSource = showingFavorites ? favorites.length > 0 : feeds.length > 0;
   if (!hasEntriesSource) {
@@ -591,12 +607,18 @@ function renderAllEntries(visibleFeeds = feeds) {
   const visibleEntryKeys = new Set(items.map(getEntryKey));
   const entryOrder = new Map(items.map((entry, index) => [getEntryKey(entry), index]));
   const allEntries = showingFavorites ? items : feeds.flatMap((feed) => (feed.items || []).map((item) => ({ feed, item })));
-  const groups = (preferences.groupSimilarEntries && !showingFavorites
-    ? RssDuplicateDetector.groupEntries(allEntries)
+  const filterSimilarOnly = preferences.similarOnly && !showingFavorites;
+  const allGroups = ((preferences.groupSimilarEntries || filterSimilarOnly) && !showingFavorites
+    ? RssDuplicateDetector.groupEntries(allEntries, { similarityThreshold: preferences.similarityThresholdPercent / 100 })
     : items.map((entry) => [entry]))
+    .filter((group) => !filterSimilarOnly || group.length > 1);
+  const visibleGroups = allGroups
     .map((group) => group.filter((entry) => visibleEntryKeys.has(getEntryKey(entry))))
     .filter((group) => group.length)
     .sort((left, right) => (entryOrder.get(getEntryKey(left[0])) ?? Infinity) - (entryOrder.get(getEntryKey(right[0])) ?? Infinity));
+  const groups = preferences.groupSimilarEntries || filterSimilarOnly
+    ? visibleGroups
+    : visibleGroups.flatMap((group) => group.map((entry) => [entry]));
   for (const group of groups) {
     if (group.length === 1) {
       const { feed, item } = group[0];
@@ -636,7 +658,7 @@ function renderAllEntries(visibleFeeds = feeds) {
     groupElement.append(primaryEntry, toggle, duplicateEntries);
     box.append(groupElement);
   }
-  if (!items.length) {
+  if (!groups.length) {
     const message = document.createElement("p");
     message.className = "empty-message";
     if (showingFavorites) {
@@ -645,6 +667,8 @@ function renderAllEntries(visibleFeeds = feeds) {
       message.textContent = "No hay categorías seleccionadas.";
     } else if (searchQuery) {
       message.textContent = "No hay entradas que coincidan con la búsqueda.";
+    } else if (filterSimilarOnly) {
+      message.textContent = "No hay entradas con similares que coincidan con los filtros.";
     } else {
       message.textContent = preferences.unreadOnly ? "No hay entradas sin leer." : "No hay entradas.";
     }
@@ -808,12 +832,12 @@ function renderEntryDetail(item) {
   const similarList = $("detail-similar-list");
   similarList.replaceChildren();
   similarList.hidden = true;
-  const relatedButton = $("show-detail-related");
-  relatedButton.hidden = !detailFeed || detailFeed.id === FAVORITES_FEED_ID;
-  setIconLabel(relatedButton, "repeat-2", "Ver entradas relacionadas");
   $("detail-back").hidden = detailNavigationStack.length === 0;
   const similarGroup = detailFeed && detailFeed.id !== FAVORITES_FEED_ID
-    ? RssDuplicateDetector.groupEntries(feeds.flatMap((feed) => (feed.items || []).map((entry) => ({ feed, item: entry }))))
+    ? RssDuplicateDetector.groupEntries(
+      feeds.flatMap((feed) => (feed.items || []).map((entry) => ({ feed, item: entry }))),
+      { similarityThreshold: preferences.similarityThresholdPercent / 100 }
+    )
       .find((group) => group.some((entry) => entry.feed.id === detailFeed.id && entry.item.id === item.id))
       || []
     : [];
@@ -901,6 +925,14 @@ $("settings").onclick = async () => {
   showingFavorites = false;
   $("reader").hidden = true; $("manager").hidden = false; showManagerPage("source-list"); renderFeedList();
 };
+$("open-reader-tab").onclick = async () => {
+  const favoritesParameter = showingFavorites ? "&favorites=1" : "";
+  try {
+    await browser.tabs.create({ url: browser.runtime.getURL("popup.html") + "?reader=1" + favoritesParameter });
+  } catch (error) {
+    showNotification(`No se pudo abrir el lector en una pestaña: ${error.message}`);
+  }
+};
 document.querySelectorAll("[data-settings-page]").forEach((tab) => {
   tab.onclick = () => showManagerPage(tab.dataset.settingsPage);
   tab.onkeydown = (event) => {
@@ -914,12 +946,6 @@ document.querySelectorAll("[data-settings-page]").forEach((tab) => {
   };
 });
 $("panel-back").onclick = async () => {
-  if (!$("related-view").hidden) {
-    $("related-view").hidden = true;
-    $("reader").hidden = false;
-    updateReaderHeader();
-    return;
-  }
   if (currentManagerPage === "source-form") {
     if (contextFeedAdd) {
       const { suspendedFeedDraft } = await browser.storage.local.get("suspendedFeedDraft");
@@ -989,6 +1015,12 @@ $("toggle-unread-only").onclick = async () => {
   await save();
   render();
 };
+$("toggle-similar-only").onclick = async () => {
+  preferences.similarOnly = !preferences.similarOnly;
+  await clearSelectedEntry();
+  await save();
+  render();
+};
 $("toggle-entry-order").onclick = async () => {
   preferences.entryOrder = preferences.entryOrder === "asc" ? "desc" : "asc";
   await save();
@@ -1021,6 +1053,21 @@ $("group-similar-entries").onchange = async () => {
   await save();
   render();
 };
+function updateThresholdDisplay() {
+  const similarInput = $("similar-threshold");
+  const similarThreshold = Number(similarInput.value);
+  $("similar-threshold-value").value = `${similarThreshold}%`;
+  $("similarity-threshold-fill").style.width = `${similarThreshold}%`;
+}
+
+async function saveThresholdSettings() {
+  preferences.similarityThresholdPercent = normalizeThresholdPercent($("similar-threshold").value, DEFAULT_SIMILARITY_THRESHOLD, 0, 100);
+  await save();
+  render();
+}
+
+$("similar-threshold").oninput = updateThresholdDisplay;
+$("similar-threshold").onchange = saveThresholdSettings;
 $("entry-search").oninput = () => {
   preferences.entrySearch = $("entry-search").value;
   $("clear-entry-search").hidden = !preferences.entrySearch;
@@ -1100,34 +1147,11 @@ $("toggle-entry-read").onclick = async () => {
   await save();
   render();
 };
-async function openRelatedView(feedId, itemId) {
-  $("related-list").replaceChildren();
-  $("related-status").textContent = "Buscando entradas relacionadas…";
-  $("related-view").hidden = false;
-  $("reader").hidden = true;
-  $("manager").hidden = true;
-  $("app-title").textContent = "Relacionadas";
-  $("panel-back").hidden = false;
-  $("last-updated").hidden = true;
-  $("reader-actions").hidden = true;
-  await renderRelatedEntries(feedId, itemId);
-}
-
-$("show-entry-related").onclick = async () => {
-  if (!contextEntry) return closeEntryContextMenu();
-  const { feedId, itemId } = contextEntry;
-  closeEntryContextMenu();
-  await openRelatedView(feedId, itemId);
-};
 $("toggle-detail-similar").onclick = () => {
   const list = $("detail-similar-list");
   list.hidden = !list.hidden;
   const count = list.childElementCount;
   setIconLabel($("toggle-detail-similar"), "repeat-2", `${list.hidden ? "Mostrar" : "Ocultar"} ${count} ${count === 1 ? "entrada similar" : "entradas similares"}`);
-};
-$("show-detail-related").onclick = async () => {
-  if (!selectedEntryFeedId || !selectedEntryId) return;
-  await openRelatedView(selectedEntryFeedId, selectedEntryId);
 };
 $("mark-older-entries-read").onclick = async () => {
   if (!contextEntry || contextEntry.feedId === FAVORITES_FEED_ID) return closeEntryContextMenu();
@@ -1364,10 +1388,11 @@ $("export-json").onclick = () => {
   const preferenceSettings = {
     ...preferences,
     badgeTags: Array.isArray(preferences.badgeTags) ? [...preferences.badgeTags] : [],
-    entryDateFormat: ["short", "long", "iso"].includes(preferences.entryDateFormat) ? preferences.entryDateFormat : "short"
+    entryDateFormat: ["short", "long", "iso"].includes(preferences.entryDateFormat) ? preferences.entryDateFormat : "short",
+    similarityThresholdPercent: normalizeThresholdPercent(preferences.similarityThresholdPercent, DEFAULT_SIMILARITY_THRESHOLD, 0, 100),
   };
   const filters = {};
-  for (const key of ["selectedTags", "unreadOnly", "entryOrder", "entrySearch", "entryDateRange"]) {
+  for (const key of ["selectedTags", "unreadOnly", "similarOnly", "entryOrder", "entrySearch", "entryDateRange"]) {
     if (key in preferenceSettings) {
       filters[key] = preferenceSettings[key];
       delete preferenceSettings[key];
@@ -1417,10 +1442,12 @@ $("import-file").onchange = async (event) => {
     if (incomingPreferences) {
       const currentGroupingPreference = preferences.groupSimilarEntries;
       preferences = { ...preferences, ...incomingPreferences };
+      delete preferences.relatedThresholdPercent;
       preferences.mediaDisplay = incomingPreferences.mediaDisplay === "text" ? "text" : "media";
       preferences.groupSimilarEntries = typeof incomingPreferences.groupSimilarEntries === "boolean"
         ? incomingPreferences.groupSimilarEntries
         : currentGroupingPreference !== false;
+      preferences.similarityThresholdPercent = normalizeThresholdPercent(incomingPreferences.similarityThresholdPercent, preferences.similarityThresholdPercent, 0, 100);
       preferences.entryDateFormat = ["short", "long", "iso"].includes(incomingPreferences.entryDateFormat)
         ? incomingPreferences.entryDateFormat
         : preferences.entryDateFormat;
@@ -1433,6 +1460,7 @@ $("import-file").onchange = async (event) => {
     }
     if (incomingFilters) {
       preferences.unreadOnly = incomingFilters.unreadOnly === true;
+      preferences.similarOnly = incomingFilters.similarOnly === true;
       preferences.entryOrder = incomingFilters.entryOrder === "asc" ? "asc" : "desc";
       preferences.entrySearch = typeof incomingFilters.entrySearch === "string" ? incomingFilters.entrySearch : "";
       preferences.entryDateRange = normalizeEntryDateRange(incomingFilters.entryDateRange);
@@ -1450,6 +1478,8 @@ $("import-file").onchange = async (event) => {
     $("media-display").value = preferences.mediaDisplay;
     $("entry-date-format").value = preferences.entryDateFormat;
     $("group-similar-entries").checked = preferences.groupSimilarEntries;
+    $("similar-threshold").value = String(preferences.similarityThresholdPercent);
+    updateThresholdDisplay();
     renderTagSuggestions();
     status.textContent = "Guardando la configuración…";
     await save();

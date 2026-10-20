@@ -2,7 +2,7 @@
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lector RSS</title><link rel="stylesheet" href="popup.css"></head>
 <body>
-  <header><button id="panel-back" type="button" aria-label="Volver" hidden><span class="icon" data-icon="arrow-left" aria-hidden="true"></span></button><h1 id="app-title">RSS</h1><time id="last-updated" class="last-updated">Sin actualizar</time><div id="reader-actions" class="toolbar"><button id="add-feed" type="button" aria-label="Añadir fuente" title="Añadir fuente"><span class="icon" data-icon="plus" aria-hidden="true"></span></button><button id="show-favorites" type="button" aria-label="Mostrar favoritos" title="Mostrar favoritos" aria-pressed="false"><span class="icon" data-icon="star" aria-hidden="true"></span></button><button id="refresh" type="button" aria-label="Actualizar fuentes" title="Actualizar fuentes"><span class="icon" data-icon="refresh-cw" aria-hidden="true"></span></button><button id="settings" type="button" aria-label="Fuentes y ajustes" title="Fuentes y ajustes"><span class="icon" data-icon="settings" aria-hidden="true"></span></button></div></header>
+  <header><button id="panel-back" type="button" aria-label="Volver" hidden><span class="icon" data-icon="arrow-left" aria-hidden="true"></span></button><h1 id="app-title">RSS</h1><time id="last-updated" class="last-updated">Sin actualizar</time><div id="reader-actions" class="toolbar"><button id="add-feed" type="button" aria-label="Añadir fuente" title="Añadir fuente"><span class="icon" data-icon="plus" aria-hidden="true"></span></button><button id="show-favorites" type="button" aria-label="Mostrar favoritos" title="Mostrar favoritos" aria-pressed="false"><span class="icon" data-icon="star" aria-hidden="true"></span></button><button id="refresh" type="button" aria-label="Actualizar fuentes" title="Actualizar fuentes"><span class="icon" data-icon="refresh-cw" aria-hidden="true"></span></button><button id="settings" type="button" aria-label="Fuentes y ajustes" title="Fuentes y ajustes"><span class="icon" data-icon="settings" aria-hidden="true"></span></button><button id="open-reader-tab" type="button" aria-label="Abrir lector en una pestaña nueva" title="Abrir lector en una pestaña nueva"><span class="icon" data-icon="square-arrow-out-up-right" aria-hidden="true"></span></button></div></header>
   <section id="feed-errors" class="feed-errors" aria-label="Errores de actualización" role="status" aria-live="polite" hidden></section>
   <main id="importer" class="importer" hidden>
     <section class="importer-panel" aria-labelledby="importer-title">
@@ -20,39 +20,26 @@
       </section>
     </section>
   </main>
-  <main id="reader"><section class="category-area" aria-label="Filtros de categorías"><nav id="feed-nav" class="cloud" aria-label="Filtrar por categorías"></nav><div class="category-controls" role="group" aria-label="Controles de categorías"><div class="category-control-group"><button id="select-all-categories" type="button" aria-label="Seleccionar todas las categorías" title="Seleccionar todas"><span class="icon" data-icon="check" aria-hidden="true"></span></button><button id="clear-categories" type="button" aria-label="Quitar selección de categorías" title="Quitar selección"><span class="icon" data-icon="x" aria-hidden="true"></span></button></div><button id="mark-all-unshown-read" type="button" aria-label="Marcar entradas no mostradas como leídas en todas las categorías" title="Marcar entradas no mostradas como leídas en todas las categorías"><span class="icon" data-icon="mail-check" aria-hidden="true"></span></button></div></section><div class="entry-filter-area"><div class="entry-search"><label class="visually-hidden" for="entry-search">Buscar entradas RSS</label><input id="entry-search" type="search" placeholder="Buscar entradas…" autocomplete="off"><button id="clear-entry-search" class="search-clear" type="button" aria-label="Limpiar filtro" title="Limpiar filtro" hidden><span class="icon" data-icon="x" aria-hidden="true"></span></button></div><div id="entry-date-range" class="entry-date-range" role="group" aria-label="Filtrar entradas por antigüedad"><button type="button" data-date-range="12h" aria-pressed="false">12h</button><button type="button" data-date-range="1d" aria-pressed="false">1d</button><button type="button" data-date-range="3d" aria-pressed="false">3d</button><button type="button" data-date-range="7d" aria-pressed="false">7d</button><button type="button" data-date-range="all" aria-pressed="false">Todas</button></div><div class="category-control-group entry-list-controls" role="group" aria-label="Controles de entradas"><button id="toggle-unread-only" type="button" aria-pressed="false" aria-label="Filtrar solo entradas sin leer" title="Filtrar solo entradas sin leer"><span class="icon" data-icon="funnel" aria-hidden="true"></span></button><button id="toggle-entry-order" type="button" aria-label="Ordenar por fecha descendente" title="Ordenar por fecha descendente"><span class="icon" data-icon="arrow-down-wide-narrow" aria-hidden="true"></span></button></div></div><section id="entries" aria-label="Entradas RSS"></section><section id="entry-detail" aria-label="Detalle de la entrada" hidden>
-    <div class="detail-actions"><div class="detail-navigation"><button id="detail-back" class="detail-back" type="button" aria-label="Volver atrás" hidden><span class="icon" data-icon="arrow-left" aria-hidden="true"></span><span>Volver atrás</span></button><button id="detail-root" class="detail-back" type="button" aria-label="Volver a la lista"><span class="icon" data-icon="arrow-left" aria-hidden="true"></span><span>Volver a la lista</span></button></div><div class="detail-actions-end"><button id="toggle-detail-favorite" class="favorite-toggle" type="button" aria-label="Guardar en favoritos" title="Guardar en favoritos" aria-pressed="false"><span class="icon" data-icon="star" aria-hidden="true"></span></button><a id="detail-link" class="detail-link" target="_blank" rel="noopener noreferrer">Ir al enlace</a></div></div>
+  <main id="reader"><section class="category-area" aria-label="Filtros de categorías"><nav id="feed-nav" class="cloud" aria-label="Filtrar por categorías"></nav><div class="category-controls" role="group" aria-label="Controles de categorías"><div class="category-control-group"><button id="select-all-categories" type="button" aria-label="Seleccionar todas las categorías" title="Seleccionar todas"><span class="icon" data-icon="check" aria-hidden="true"></span></button><button id="clear-categories" type="button" aria-label="Quitar selección de categorías" title="Quitar selección"><span class="icon" data-icon="x" aria-hidden="true"></span></button></div><button id="mark-all-unshown-read" type="button" aria-label="Marcar entradas no mostradas como leídas en todas las categorías" title="Marcar entradas no mostradas como leídas en todas las categorías"><span class="icon" data-icon="mail-check" aria-hidden="true"></span></button></div></section><div class="entry-filter-area"><div class="entry-search"><label class="visually-hidden" for="entry-search">Buscar entradas RSS</label><input id="entry-search" type="search" placeholder="Buscar entradas…" autocomplete="off"><button id="clear-entry-search" class="search-clear" type="button" aria-label="Limpiar filtro" title="Limpiar filtro" hidden><span class="icon" data-icon="x" aria-hidden="true"></span></button></div><div id="entry-date-range" class="entry-date-range" role="group" aria-label="Filtrar entradas por antigüedad"><button type="button" data-date-range="12h" aria-pressed="false">12h</button><button type="button" data-date-range="1d" aria-pressed="false">1d</button><button type="button" data-date-range="3d" aria-pressed="false">3d</button><button type="button" data-date-range="7d" aria-pressed="false">7d</button><button type="button" data-date-range="all" aria-pressed="false">Todas</button></div><div class="category-control-group entry-list-controls" role="group" aria-label="Controles de entradas"><button id="toggle-similar-only" type="button" aria-pressed="false" aria-label="Filtrar entradas con similares" title="Filtrar entradas con similares"><span class="icon" data-icon="repeat-2" aria-hidden="true"></span></button><button id="toggle-unread-only" type="button" aria-pressed="false" aria-label="Filtrar solo entradas sin leer" title="Filtrar solo entradas sin leer"><span class="icon" data-icon="funnel" aria-hidden="true"></span></button><button id="toggle-entry-order" type="button" aria-label="Ordenar por fecha descendente" title="Ordenar por fecha descendente"><span class="icon" data-icon="arrow-down-wide-narrow" aria-hidden="true"></span></button></div></div><section id="entries" aria-label="Entradas RSS"></section><section id="entry-detail" aria-label="Detalle de la entrada" hidden>
+    <div class="detail-actions"><div class="detail-navigation"><button id="detail-root" class="detail-back" type="button" aria-label="Volver a la lista"><span class="icon" data-icon="arrow-left" aria-hidden="true"></span><span>Volver a la lista</span></button><button id="detail-back" class="detail-back" type="button" aria-label="Volver atrás" hidden><span class="icon" data-icon="arrow-left" aria-hidden="true"></span><span>Volver atrás</span></button></div><div class="detail-actions-end"><button id="toggle-detail-favorite" class="favorite-toggle" type="button" aria-label="Guardar en favoritos" title="Guardar en favoritos" aria-pressed="false"><span class="icon" data-icon="star" aria-hidden="true"></span></button><a id="detail-link" class="detail-link" target="_blank" rel="noopener noreferrer">Ir al enlace</a></div></div>
     <h2 id="detail-title"></h2>
     <div id="detail-media" class="detail-media" role="group" aria-label="Multimedia de la entrada" hidden></div>
     <p id="detail-description"></p>
     <div id="detail-similar-actions" class="detail-similar-actions">
       <button id="toggle-detail-similar" type="button" hidden></button>
-      <button id="show-detail-related" type="button" hidden></button>
     </div>
     <ul id="detail-similar-list" class="detail-similar-list" hidden></ul>
   </section></main>
-  <section id="related-view" class="related-view" aria-label="Entradas relacionadas" hidden>
-    <section class="related-reference" aria-labelledby="related-reference-heading">
-      <h2 id="related-reference-heading">Relacionadas con</h2>
-      <p id="related-reference-title"></p>
-      <p id="related-reference-source" class="related-meta"></p>
-    </section>
-    <section aria-labelledby="related-list-heading">
-      <h2 id="related-list-heading">Otras entradas</h2>
-      <p id="related-status" class="hint" role="status" aria-live="polite">Buscando entradas relacionadas…</p>
-      <ul id="related-list"></ul>
-    </section>
-  </section>
   <div id="category-context-menu" class="context-menu" role="group" aria-label="Opciones de categoría" hidden>
     <label class="menu-checkbox"><input id="toggle-category-badge" type="checkbox"><span class="icon" data-icon="bell" aria-hidden="true"></span><span>Mostrar notificaciones en el icono</span></label>
     <button id="mark-category-read" type="button" role="menuitem"><span class="icon" data-icon="mail-check" aria-hidden="true"></span><span>Marcar entradas como leídas</span></button><button id="mark-category-unshown-read" type="button" role="menuitem"><span class="icon" data-icon="mail-check" aria-hidden="true"></span><span>Marcar entradas no mostradas como leídas</span></button>
   </div>
   <div id="entry-context-menu" class="context-menu" role="menu" aria-label="Opciones de entrada" hidden>
+    <button id="open-entry-tab" type="button" role="menuitem"><span class="icon" data-icon="square-arrow-out-up-right" aria-hidden="true"></span><span>Abrir en nueva pestaña</span></button>
+    <div class="context-menu-separator" role="separator"></div>
     <button id="toggle-entry-favorite" type="button" role="menuitem"></button>
     <button id="toggle-entry-read" type="button" role="menuitem"></button>
-    <button id="show-entry-related" type="button" role="menuitem" hidden></button>
     <button id="mark-older-entries-read" type="button" role="menuitem"></button>
-    <button id="open-entry-tab" type="button" role="menuitem"><span class="icon" data-icon="square-arrow-out-up-right" aria-hidden="true"></span><span>Abrir en nueva pestaña</span></button>
   </div>
   <section id="manager" hidden>
     <nav id="settings-tabs" class="settings-tabs" role="tablist" aria-label="Ajustes">
@@ -81,6 +68,17 @@
         <h3>Entradas similares</h3>
         <label class="menu-checkbox"><input id="group-similar-entries" type="checkbox"><span>Agrupar entradas similares</span></label>
         <p class="hint">La más reciente aparece primero; las similares quedan disponibles desde esa entrada.</p>
+        <div class="threshold-label"><label for="similar-threshold">Umbral de similitud</label><output id="similar-threshold-value" for="similar-threshold">35%</output></div>
+        <div class="similarity-threshold-control">
+          <div class="similarity-threshold-track">
+            <span id="similarity-threshold-fill"></span>
+            <span class="similarity-threshold-marker threshold-recommended" aria-hidden="true"></span>
+            <span class="similarity-threshold-marker threshold-warning-low" aria-hidden="true"></span>
+            <span class="similarity-threshold-marker threshold-warning-high" aria-hidden="true"></span>
+          </div>
+          <input id="similar-threshold" type="range" min="0" max="100" step="1" value="35" aria-label="Umbral de similitud">
+        </div>
+        <p class="hint">Recomendado: 30–40% (zona verde). Un valor más alto exige más similitud y agrupa menos entradas; uno más bajo agrupa más.</p>
       </section>
       <section class="options-section">
         <h3>Importar y exportar</h3>
@@ -103,6 +101,5 @@
   </section>
   <script src="feed-parser.js"></script>
   <script src="duplicate-detector.js"></script>
-  <script src="related.js"></script>
   <script src="popup.js"></script>
 </body></html>
