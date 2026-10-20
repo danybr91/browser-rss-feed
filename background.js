@@ -1,4 +1,4 @@
-const POLL_MINUTES = 15;
+const DEFAULT_REFRESH_INTERVAL_MINUTES = 60;
 
 browser.menus.create({
   id: "rss-add-link-source",
@@ -22,17 +22,21 @@ browser.menus.onClicked.addListener(async (info) => {
   }
 });
 
-browser.runtime.onInstalled.addListener(() => browser.alarms.create("rss-poll", { periodInMinutes: POLL_MINUTES }));
+browser.runtime.onInstalled.addListener(() => scheduleFeedRefresh());
 browser.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === "rss-poll") refreshFeeds();
 });
-browser.runtime.onStartup.addListener(() => {
-  browser.alarms.create("rss-poll", { periodInMinutes: POLL_MINUTES });
-  refreshFeeds();
+browser.runtime.onStartup.addListener(async () => {
+  await scheduleFeedRefresh();
+  await refreshFeeds();
 });
 
 browser.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName === "local" && (changes.feeds || changes.preferences)) updateUnreadBadge();
+  if (areaName !== "local") return;
+  if (changes.feeds || changes.preferences) updateUnreadBadge();
+  if (changes.preferences && changes.preferences.oldValue?.refreshIntervalMinutes !== changes.preferences.newValue?.refreshIntervalMinutes) {
+    scheduleFeedRefresh();
+  }
 });
 
 updateUnreadBadge();
@@ -40,6 +44,14 @@ updateUnreadBadge();
 browser.runtime.onMessage.addListener((message) => {
   if (message.type === "refresh") return refreshFeeds();
 });
+
+async function scheduleFeedRefresh() {
+  const { preferences = {} } = await browser.storage.local.get("preferences");
+  const interval = Number.isSafeInteger(preferences.refreshIntervalMinutes) && preferences.refreshIntervalMinutes >= 1
+    ? preferences.refreshIntervalMinutes
+    : DEFAULT_REFRESH_INTERVAL_MINUTES;
+  await browser.alarms.create("rss-poll", { delayInMinutes: interval, periodInMinutes: interval });
+}
 
 async function refreshFeeds() {
   const { feeds = [] } = await browser.storage.local.get("feeds");
