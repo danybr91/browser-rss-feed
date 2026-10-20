@@ -471,7 +471,7 @@ function render() {
     actions.append(add);
     if (!showingFavorites) {
       const importButton = document.createElement("button");
-      setIconLabel(importButton, "upload", "Abrir importador");
+      importButton.textContent = "Importar datos";
       importButton.onclick = openImporter;
       actions.append(importButton);
     }
@@ -662,12 +662,10 @@ function getFilteredEntries(visibleFeeds) {
     });
   } else if (preferences.entryDateRange !== "all") {
     const days = Number(preferences.entryDateRange.slice(0, -1));
-    const cutoff = new Date();
-    cutoff.setHours(0, 0, 0, 0);
-    cutoff.setDate(cutoff.getDate() - days + 1);
+    const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
     items = items.filter(({ item }) => {
       const timestamp = getTimestamp(item.date);
-      return Number.isFinite(timestamp) && timestamp >= cutoff.getTime();
+      return Number.isFinite(timestamp) && timestamp >= cutoff;
     });
   }
   if (preferences.unreadOnly && !showingFavorites) items = items.filter(({ item }) => item.unread);
@@ -928,6 +926,33 @@ $("mark-category-read").onclick = async () => {
   await save();
   render();
 };
+async function markUnshownEntriesRead(tag = "") {
+  const visibleFeeds = feeds.filter((feed) => (feed.tags || []).some((feedTag) => selectedTags.includes(feedTag)));
+  const shownItems = new Set(getFilteredEntries(visibleFeeds).map(({ feed, item }) => `${feed.id}:${item.id}`));
+  let markedCount = 0;
+  feeds = feeds.map((feed) => {
+    if (tag && !(feed.tags || []).includes(tag)) return feed;
+    return {
+      ...feed,
+      items: (feed.items || []).map((item) => {
+        if (!item.unread || shownItems.has(`${feed.id}:${item.id}`)) return item;
+        markedCount += 1;
+        return { ...item, unread: false };
+      })
+    };
+  });
+  await save();
+  showNotification(markedCount
+    ? `Se marcaron ${markedCount} ${markedCount === 1 ? "entrada" : "entradas"} no mostradas como leídas.`
+    : "No hay entradas sin leer fuera de los filtros activos.");
+  render();
+}
+$("mark-category-unshown-read").onclick = async () => {
+  const tag = contextCategoryTag;
+  closeCategoryContextMenu();
+  await markUnshownEntriesRead(tag);
+};
+$("mark-all-unshown-read").onclick = () => markUnshownEntriesRead();
 $("toggle-entry-read").onclick = async () => {
   if (!contextEntry) return;
   const { feedId, itemId } = contextEntry;
