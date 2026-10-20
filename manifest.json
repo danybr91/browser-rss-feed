@@ -19,6 +19,12 @@
     "persistent": true
   },
   "browser_specific_settings": {
-    "gecko": { "id": "lector-rss-minimo@example.local", "strict_min_version": "109.0" }
+    "gecko": {
+      "id": "lector-rss-minimo@example.local",
+      "strict_min_version": "109.0",
+      "data_collection_permissions": {
+        "required": ["websiteContent"]
+      }
+    }
   }
 }
