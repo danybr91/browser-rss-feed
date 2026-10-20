@@ -1,27 +1,30 @@
 # Lector RSS
 
-Extensión Firefox sin dependencias. Carga temporal: `about:debugging` → «Este Firefox» → «Cargar complemento temporal» → seleccionar `manifest.json`.
+Extensión de navegador para consultar fuentes RSS desde una lista unificada. Permite organizar fuentes mediante etiquetas, filtrar entradas y guardar favoritos localmente.
 
-## Uso
+## Funciones
 
-- La portada muestra las categorías y la lista global de entradas, con la fuente debajo de cada título; las no leídas aparecen en negrita.
-- Al abrir una entrada se marca como leída; «Ir al enlace» abre la página web.
-- La estrella de la barra superior abre la vista separada de favoritos. Se guardan en el almacenamiento local de la extensión junto con el contenido de cada entrada y se incluyen en el JSON.
-- Las pastillas de categoría filtran la lista; se pueden combinar varias y volver a la lista completa desmarcándolas.
-- El menú contextual de una categoría permite incluir sus entradas sin leer en el contador del icono o marcarlas como leídas.
-- ⚙: añadir, editar y borrar fuentes; cada fuente debe tener al menos una categoría. El campo sugiere categorías existentes y permite crear otras.
-- El contador del icono suma las entradas sin leer de las categorías activadas. Las pastillas muestran su conteo cuando es mayor que cero.
-- Importación y exportación en JSON de ajustes, filtros, fuentes y favoritos. Se conserva el contenido de los favoritos, no el de las entradas de las fuentes.
-- Actualización automática cada 15 minutos y actualización manual con ↻.
+- Añadir, editar, eliminar e importar fuentes RSS.
+- Agrupar fuentes con etiquetas y filtrar la lista por una o varias etiquetas.
+- Buscar por título, contenido y nombre de la fuente; filtrar por antigüedad, estado de lectura y similitud.
+- Marcar entradas como leídas o no leídas, individualmente o por grupos.
+- Guardar favoritos con el contenido de la entrada.
+- Mostrar medios incluidos en el feed o sustituirlos por enlaces de texto.
+- Actualizar fuentes manualmente o mediante un intervalo configurable.
+- Usar la sesión de autenticación administrada por el navegador para fuentes que la requieran.
+- Importar y exportar en JSON preferencias, filtros, configuración de fuentes y favoritos.
 
-## AMAP y credenciales
+## Datos y privacidad
 
-La página `https://amap.cantabria.es/amap/bin/view/Blog/` redirige a `/amap/bin/login/XWiki/XWikiLogin` y entrega una cookie `JSESSIONID`. El formulario publica `j_username`, `j_password`, `form_token` y `xredirect` a `/amap/bin/loginsubmit/XWiki/XWikiLogin`. Es autenticación de formulario XWiki con sesión HTTP por cookie, no HTTP Basic.
+La configuración, el estado de lectura y los favoritos se guardan en el almacenamiento local de la extensión. La exportación no incluye el historial de entradas descargadas ni las credenciales o cookies administradas por el navegador. Los favoritos sí incluyen una copia del contenido guardado.
 
-En «Configurar login», se abre la URL del feed en una pestaña normal. Firefox sigue la redirección a la pantalla de XWiki; el usuario inicia sesión ahí y Firefox puede guardar la contraseña en su gestor integrado. La extensión solo hace peticiones con las cookies de Firefox (`credentials: include`), no lee ni almacena la contraseña. La cookie queda administrada por Firefox y puede caducar; en ese caso basta iniciar sesión de nuevo. El endpoint RSS concreto debe añadirse como URL de fuente; la extensión no intenta descubrirlo.
+Las fuentes pueden requerir acceso a sitios HTTP o HTTPS. Ese acceso se utiliza para descargar sus feeds y los medios asociados.
 
-`browser.storage.local` no cifra secretos con una clave separada, por eso no se guardan contraseñas allí. La exportación incluye la configuración de fuentes y preferencias, y el contenido de favoritos; no incluye cookies ni contraseñas.
+## Compatibilidad
 
-## Permisos
+El proyecto utiliza las API de WebExtensions y el formato Manifest V2. La compatibilidad depende de que el navegador implemente las API utilizadas; el manifiesto actual declara Firefox como plataforma de destino.
 
-Permisos: almacenamiento local, alarmas y acceso a sitios HTTP(S), solicitado por Firefox durante la instalación. El acceso global evita solicitudes por fuente y permite gestionar todo desde el popup. No hay detección automática de RSS.
+## Desarrollo
+
+Los archivos de la extensión se encuentran en la raíz del proyecto. Para cargarla durante el desarrollo, utiliza el mecanismo de instalación temporal de complementos de tu navegador. El identificador de la extensión y los permisos requeridos se declaran en `manifest.json`.
+
