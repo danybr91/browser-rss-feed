@@ -55,6 +55,9 @@ async function scheduleFeedRefresh() {
 
 async function refreshFeeds() {
   const { feeds = [] } = await browser.storage.local.get("feeds");
+  await browser.storage.local.remove("dismissedFeedErrors");
+  browser.runtime.sendMessage({ type: "refreshing" }).catch(() => {});
+  let newEntriesCount = 0;
   for (const feed of feeds) {
     try {
       const response = await fetch(feed.url, { credentials: "include", cache: "no-store" });
@@ -69,13 +72,14 @@ async function refreshFeeds() {
       const known = new Set(old.map((item) => item.id));
       const added = items.filter((item) => !known.has(item.id)).map((item) => ({ ...item, unread: true }));
       feed.items = [...added, ...old].slice(0, 150);
+      newEntriesCount += feed.items.filter((item) => !known.has(item.id)).length;
       feed.initialized = true;
       feed.error = "";
     } catch (error) {
       feed.error = error.message;
     }
   }
-  await browser.storage.local.set({ feeds, lastUpdated: Date.now() });
+  await browser.storage.local.set({ feeds, lastUpdated: Date.now(), lastRefreshNewCount: newEntriesCount });
   browser.runtime.sendMessage({ type: "updated" }).catch(() => {});
 }
 

@@ -32,6 +32,18 @@ let selectedTags = [];
 let categoryClickTimer = null;
 let pendingCategoryTag = "";
 const dismissedFeedErrors = new Set();
+const notificationToast = document.createElement("div");
+notificationToast.className = "notification-toast";
+notificationToast.setAttribute("role", "status");
+notificationToast.setAttribute("aria-live", "polite");
+const notificationMessage = document.createElement("span");
+const notificationProgress = document.createElement("span");
+notificationProgress.className = "notification-progress";
+notificationProgress.setAttribute("aria-hidden", "true");
+notificationToast.append(notificationMessage, notificationProgress);
+notificationToast.hidden = true;
+$("entries").after(notificationToast);
+let notificationTimer = 0;
 let contextCategoryTag = "";
 let contextFeedAdd = false;
 let contextEntry = null;
@@ -131,6 +143,32 @@ function updateLastUpdated(timestamp) {
   label.title = `Última actualización: ${new Intl.DateTimeFormat("es-ES", { dateStyle: "short", timeStyle: "short" }).format(date)}`;
 }
 
+function showEntryUpdateToast(count, updatedAt) {
+  const age = Date.now() - updatedAt;
+  const duration = 4000;
+  if (!Number.isFinite(count) || !Number.isFinite(updatedAt) || age < 0 || age >= duration) {
+    hideNotification();
+    return;
+  }
+  const message = `Se agreg${count === 1 ? "ó" : "aron"} ${count} ${count === 1 ? "entrada nueva" : "entradas nuevas"}.`;
+  showNotification(message, duration - age);
+}
+
+function showNotification(message, duration = 4000) {
+  clearTimeout(notificationTimer);
+  notificationMessage.textContent = message;
+  notificationToast.hidden = false;
+  notificationProgress.style.animation = "none";
+  void notificationProgress.offsetWidth;
+  notificationProgress.style.animation = `notification-countdown ${duration}ms linear forwards`;
+  notificationTimer = setTimeout(() => { notificationToast.hidden = true; }, duration);
+}
+
+function hideNotification() {
+  clearTimeout(notificationTimer);
+  notificationToast.hidden = true;
+}
+
 async function updateCategorySelection(nextSelection) {
   const availableTags = getAvailableTags();
   selectedTags = [...new Set(nextSelection.filter((tag) => availableTags.includes(tag)))];
@@ -160,7 +198,7 @@ function parseFeedTags(input) {
   return [...tags.values()];
 }
 
-function renderTagSuggestions(value = $("feed-tags").value) {
+function renderTagSuggestions(value = $("feed-tags").value, open = false) {
   const suggestions = $("tag-suggestions");
   suggestions.replaceChildren();
   const separator = value.lastIndexOf(",");
@@ -184,7 +222,7 @@ function renderTagSuggestions(value = $("feed-tags").value) {
     };
     suggestions.append(option);
   }
-  suggestions.hidden = !suggestions.childElementCount;
+  suggestions.hidden = !open || !suggestions.childElementCount;
   resizeTagInput();
 }
 
@@ -195,8 +233,11 @@ function resizeTagInput() {
 }
 
 async function load() {
-  const state = await browser.storage.local.get(["feeds", "preferences", "feedDraft", "pendingFeedLink", "selectedEntry", "lastUpdated"]);
+  const state = await browser.storage.local.get(["feeds", "preferences", "feedDraft", "pendingFeedLink", "selectedEntry", "lastUpdated", "lastRefreshNewCount", "dismissedFeedErrors"]);
+  dismissedFeedErrors.clear();
+  for (const key of state.dismissedFeedErrors || []) dismissedFeedErrors.add(key);
   updateLastUpdated(state.lastUpdated);
+  showEntryUpdateToast(state.lastRefreshNewCount, state.lastUpdated);
   const storedFeeds = state.feeds || [];
   const storedPreferences = state.preferences || {};
   const migrateBadgeTags = !Array.isArray(storedPreferences.badgeTags);
@@ -281,9 +322,14 @@ function render() {
   errorArea.replaceChildren();
   const errorFeeds = feeds.filter((item) => item.error);
   const currentErrorKeys = new Set(errorFeeds.map((feed) => `${feed.id}:${feed.error}`));
+  let dismissedErrorsChanged = false;
   for (const key of dismissedFeedErrors) {
-    if (!currentErrorKeys.has(key)) dismissedFeedErrors.delete(key);
+    if (!currentErrorKeys.has(key)) {
+      dismissedFeedErrors.delete(key);
+      dismissedErrorsChanged = true;
+    }
   }
+  if (dismissedErrorsChanged) browser.storage.local.set({ dismissedFeedErrors: [...dismissedFeedErrors] });
   for (const feed of errorFeeds) {
     const key = `${feed.id}:${feed.error}`;
     if (dismissedFeedErrors.has(key)) continue;
@@ -298,7 +344,7 @@ function render() {
     dismiss.setAttribute("aria-label", "Cerrar aviso; Mayús y clic para cerrar todos los avisos");
     dismiss.title = "Cerrar aviso · Mayús + clic para cerrar todos";
     dismiss.append(createIcon("x"));
-    dismiss.onclick = (event) => {
+    dismiss.onclick = async (event) => {
       if (event.shiftKey) {
         for (const activeFeed of errorFeeds) dismissedFeedErrors.add(`${activeFeed.id}:${activeFeed.error}`);
         errorArea.replaceChildren();
@@ -307,6 +353,7 @@ function render() {
         error.remove();
       }
       errorArea.hidden = !errorArea.childElementCount;
+      await browser.storage.local.set({ dismissedFeedErrors: [...dismissedFeedErrors] });
     };
     error.append(message, dismiss);
     errorArea.append(error);
@@ -751,18 +798,40 @@ const persistFeedDraft = (extra = {}) => currentManagerPage !== "source-form"
   $(id).addEventListener("input", persistFeedDraft);
   $(id).addEventListener("change", persistFeedDraft);
 });
-$("feed-tags").addEventListener("input", () => { renderTagSuggestions(); persistFeedDraft(); });
-$("feed-tags").addEventListener("focus", () => renderTagSuggestions());
+$("feed-tags").addEventListener("input", () => { renderTagSuggestions(undefined, true); persistFeedDraft(); });
+$("feed-tags").addEventListener("click", () => renderTagSuggestions(undefined, true));
 $("feed-tags").addEventListener("change", persistFeedDraft);
 document.addEventListener("pointerdown", (event) => {
   if (!$("tag-suggestions").contains(event.target) && event.target !== $("feed-tags")) $("tag-suggestions").hidden = true;
 });
 $("feed-url").addEventListener("input", () => { $("feed-error").hidden = true; });
 $("manager").addEventListener("scroll", () => persistFeedDraft());
+const sessionHelp = $("session-help");
+const userAgent = navigator.userAgent;
+if (/Firefox\//.test(userAgent)) {
+  sessionHelp.href = "https://support.mozilla.org/es/kb/limpiar-el-historial-de-navegacion-busquedas-y-des";
+  sessionHelp.textContent = "ayuda de Firefox para conservar datos de sitios";
+} else if (/Edg\//.test(userAgent)) {
+  sessionHelp.href = "https://support.microsoft.com/es-es/edge/manage-cookies-in-microsoft-edge-view-allow-block-delete-and-use";
+  sessionHelp.textContent = "ayuda de Edge para administrar cookies";
+} else if (/Chrome\//.test(userAgent)) {
+  sessionHelp.href = "https://support.google.com/chrome/answer/14114868?hl=es";
+  sessionHelp.textContent = "ayuda de Chrome para administrar datos de sitios";
+} else if (/Safari\//.test(userAgent)) {
+  sessionHelp.href = "https://support.apple.com/es-es/guide/safari/sfri11471/mac";
+  sessionHelp.textContent = "ayuda de Safari para administrar cookies";
+} else {
+  sessionHelp.href = "https://support.mozilla.org/es/kb/limpiar-el-historial-de-navegacion-busquedas-y-des";
+}
 $("login").onclick = () => {
-  const url = $("feed-url").value.trim();
-  if (!url) return alert("Escribe primero la URL del feed.");
-  browser.tabs.create({ url });
+  let feedUrl;
+  try {
+    feedUrl = new URL($("feed-url").value.trim());
+  } catch {
+    return alert("Escribe primero una URL de feed válida.");
+  }
+  if (!["http:", "https:"].includes(feedUrl.protocol)) return alert("La URL debe empezar por http:// o https://.");
+  browser.tabs.create({ url: feedUrl.origin });
 };
 function appendButtonIcon(button, iconName, label) {
   button.append(createIcon(iconName), document.createTextNode(label));
@@ -850,5 +919,10 @@ $("import-file").onchange = async (event) => {
   await browser.runtime.sendMessage({ type: "refresh" });
 };
 
-browser.runtime.onMessage.addListener((message) => { if (message.type === "updated") load(); });
+browser.runtime.onMessage.addListener((message) => {
+  if (message.type === "refreshing") {
+    dismissedFeedErrors.clear();
+    render();
+  } else if (message.type === "updated") load();
+});
 load();
