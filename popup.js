@@ -44,6 +44,10 @@ if (standaloneImport) {
   $("importer").hidden = false;
 }
 if (standaloneReader) document.body.classList.add("standalone-reader");
+// En Android el popup ocupa toda la pantalla, así que usa el diseño de pestaña.
+browser.runtime.getPlatformInfo().then(({ os }) => {
+  if (os === "android" && !standaloneImport) document.body.classList.add("standalone-reader");
+});
 
 let feeds = [];
 let favorites = [];
@@ -545,7 +549,7 @@ function render() {
     }
     const categorySelected = selectedTags.includes(category.tag);
     pill.setAttribute("aria-pressed", String(categorySelected));
-    pill.setAttribute("aria-label", `${category.tag}, ${categorySelected ? "seleccionada" : "no seleccionada"}, ${category.unread} entradas sin leer${notificationsEnabled ? ", notificaciones activadas en el icono" : ""}`);
+    pill.setAttribute("aria-label", `${category.tag}, ${categorySelected ? "seleccionada" : "no seleccionada"}, ${category.unread} entradas sin leer${notificationsEnabled ? ", notificación activa" : ""}`);
     pill.title = `Clic para ${categorySelected ? "quitar la selección" : "seleccionar"} · clic derecho para opciones${notificationsEnabled ? " · notificaciones activadas" : ""}`;
     pill.onclick = () => {
       if (categoryClickTimer) {
@@ -1369,7 +1373,10 @@ async function deleteFeed(feedId) {
 }
 
 function openImporter() {
-  browser.windows.create({ type: "popup", url: `${browser.runtime.getURL("popup.html")}?import=1`, width: 460, height: 470 }).catch((error) => showNotification(`No se pudo abrir el importador: ${error.message}`));
+  const url = `${browser.runtime.getURL("popup.html")}?import=1`;
+  // Firefox Android no permite crear ventanas emergentes.
+  const opening = browser.windows ? browser.windows.create({ type: "popup", url, width: 460, height: 470 }) : browser.tabs.create({ url });
+  opening.catch((error) => showNotification(`No se pudo abrir el importador: ${error.message}`));
 }
 $("import-file-button").onclick = openImporter;
 $("select-import-file").onclick = () => {

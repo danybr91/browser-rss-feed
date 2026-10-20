@@ -8,7 +8,7 @@
     "48": "icons/rss.svg",
     "96": "icons/rss.svg"
   },
-  "permissions": ["storage", "alarms", "menus", "http://*/*", "https://*/*"],
+  "permissions": ["storage", "alarms", "menus", "notifications", "http://*/*", "https://*/*"],
   "browser_action": {
     "default_title": "Lector RSS",
     "default_popup": "popup.html",

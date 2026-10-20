@@ -1,12 +1,13 @@
 const DEFAULT_REFRESH_INTERVAL_MINUTES = 60;
 
-browser.menus.create({
+// Firefox Android no tiene menús contextuales para extensiones.
+browser.menus?.create({
   id: "rss-add-link-source",
   title: "Añadir enlace como fuente RSS",
   contexts: ["link"]
 });
 
-browser.menus.onClicked.addListener(async (info) => {
+browser.menus?.onClicked.addListener(async (info) => {
   if (info.menuItemId !== "rss-add-link-source" || typeof info.linkUrl !== "string") return;
   try {
     const url = new URL(info.linkUrl);
@@ -58,7 +59,11 @@ async function refreshFeeds() {
   await browser.storage.local.remove("dismissedFeedErrors");
   browser.runtime.sendMessage({ type: "refreshing" }).catch(() => {});
   let newEntriesCount = 0;
+  const { preferences = {} } = await browser.storage.local.get("preferences");
+  const badgeTags = getBadgeTags(feeds, preferences);
+  const updatedBadgeTags = new Set();
   for (const feed of feeds) {
+    const wasInitialized = feed.initialized;
     try {
       const response = await fetch(feed.url, { credentials: "include", cache: "no-store" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -82,6 +87,10 @@ async function refreshFeeds() {
       });
       feed.items = [...added, ...refreshedOld].slice(0, 150);
       newEntriesCount += feed.items.filter((item) => !known.has(item.id)).length;
+      // La primera descarga de una fuente no son novedades, solo su contenido inicial.
+      if (wasInitialized && added.length) {
+        (feed.tags || []).filter((tag) => badgeTags.has(tag)).forEach((tag) => updatedBadgeTags.add(tag));
+      }
       feed.initialized = true;
       feed.error = "";
     } catch (error) {
@@ -90,13 +99,39 @@ async function refreshFeeds() {
   }
   await browser.storage.local.set({ feeds, lastUpdated: Date.now(), lastRefreshNewCount: newEntriesCount });
   browser.runtime.sendMessage({ type: "updated" }).catch(() => {});
+  notifyUpdatedCategories([...updatedBadgeTags]);
+}
+
+// En Android el contador del icono no se ve, así que las categorías marcadas para notificar avisan con una única notificación por actualización.
+async function notifyUpdatedCategories(tags) {
+  if (!tags.length || !browser.notifications) return;
+  const { os } = await browser.runtime.getPlatformInfo();
+  if (os !== "android") return;
+  browser.notifications.create("rss-new-entries", {
+    type: "basic",
+    iconUrl: browser.runtime.getURL("icons/rss.svg"),
+    title: tags.length === 1 ? "Novedades en 1 categoría" : `Novedades en ${tags.length} categorías`,
+    message: tags.join(", ")
+  });
+}
+
+browser.notifications?.onClicked.addListener(async (notificationId) => {
+  if (notificationId !== "rss-new-entries") return;
+  browser.notifications.clear(notificationId);
+  // Abre la lista de categorías y entradas, no la última entrada consultada.
+  await browser.storage.local.remove("selectedEntry");
+  browser.tabs.create({ url: browser.runtime.getURL("popup.html") + "?reader=1" });
+});
+
+function getBadgeTags(feeds, preferences) {
+  return new Set(Array.isArray(preferences.badgeTags)
+    ? preferences.badgeTags
+    : feeds.filter((feed) => feed.notify).flatMap((feed) => feed.tags?.length ? feed.tags : ["General"]));
 }
 
 async function updateUnreadBadge() {
   const { feeds = [], preferences = {} } = await browser.storage.local.get(["feeds", "preferences"]);
-  const badgeTags = new Set(Array.isArray(preferences.badgeTags)
-    ? preferences.badgeTags
-    : feeds.filter((feed) => feed.notify).flatMap((feed) => feed.tags?.length ? feed.tags : ["General"]));
+  const badgeTags = getBadgeTags(feeds, preferences);
   const unreadCount = feeds
     .filter((feed) => (feed.tags || []).some((tag) => badgeTags.has(tag)))
     .reduce((total, feed) => total + (feed.items || []).filter((item) => item.unread).length, 0);
