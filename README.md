@@ -1,4 +1,4 @@
-# Lector RSS mínimo
+# Lector RSS
 
 Extensión Firefox sin dependencias. Carga temporal: `about:debugging` → «Este Firefox» → «Cargar complemento temporal» → seleccionar `manifest.json`.
 
