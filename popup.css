@@ -26,6 +26,33 @@ body {
   font: 13px/1.45 system-ui, sans-serif;
 }
 
+body.standalone-import {
+  width: 420px;
+  min-width: 320px;
+  min-height: 300px;
+  max-height: none;
+  overflow: auto;
+}
+body.standalone-import #app-title { font-size: 17px; }
+body.standalone-import #last-updated,
+body.standalone-import #reader-actions,
+body.standalone-import #panel-back,
+body.standalone-import #feed-errors,
+body.standalone-import #reader,
+body.standalone-import #manager { display: none !important; }
+body.standalone-import #importer { display: block; padding: 20px; }
+body.standalone-import header { justify-content: center; }
+.importer-panel { display: grid; gap: 10px; }
+.importer-panel h2, .importer-panel h3, .importer-panel p { margin: 0; }
+.importer-panel h2 { font-size: 18px; }
+.importer-panel > p { color: var(--muted); }
+.importer-panel > button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.importer-panel progress { width: 100%; height: 8px; accent-color: var(--accent); }
+.import-status { color: var(--muted); }
+.importer-panel .form-error { margin: 0; }
+.import-result { border: 1px solid var(--border); border-radius: 5px; padding: 10px; background: var(--surface-muted); }
+.import-result p { margin-top: 5px; }
+
 button {
   min-height: 34px;
   border: 1px solid #bdc7d0;

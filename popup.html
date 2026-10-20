@@ -4,6 +4,22 @@
 <body>
   <header><button id="panel-back" type="button" aria-label="Volver" hidden><span class="icon" data-icon="arrow-left" aria-hidden="true"></span></button><h1 id="app-title">RSS</h1><time id="last-updated" class="last-updated">Sin actualizar</time><div id="reader-actions" class="toolbar"><button id="add-feed" type="button" aria-label="Añadir fuente" title="Añadir fuente"><span class="icon" data-icon="plus" aria-hidden="true"></span></button><button id="show-favorites" type="button" aria-label="Mostrar favoritos" title="Mostrar favoritos" aria-pressed="false"><span class="icon" data-icon="star" aria-hidden="true"></span></button><button id="refresh" type="button" aria-label="Actualizar fuentes" title="Actualizar fuentes"><span class="icon" data-icon="refresh-cw" aria-hidden="true"></span></button><button id="settings" type="button" aria-label="Fuentes y ajustes" title="Fuentes y ajustes"><span class="icon" data-icon="settings" aria-hidden="true"></span></button></div></header>
   <section id="feed-errors" class="feed-errors" aria-label="Errores de actualización" role="status" aria-live="polite" hidden></section>
+  <main id="importer" class="importer" hidden>
+    <section class="importer-panel" aria-labelledby="importer-title">
+      <h2 id="importer-title">Importar configuración</h2>
+      <p>Selecciona un archivo JSON con fuentes, preferencias, filtros y favoritos.</p>
+      <button id="select-import-file" type="button"><span class="icon" data-icon="upload" aria-hidden="true"></span>Seleccionar archivo JSON</button>
+      <input id="import-file" type="file" accept=".json,application/json" hidden>
+      <progress id="import-progress" aria-label="Progreso de importación" hidden></progress>
+      <p id="import-status" class="import-status" role="status" aria-live="polite">Esperando archivo.</p>
+      <p id="import-error" class="form-error" role="alert" hidden></p>
+      <section id="import-result" class="import-result" aria-live="polite" hidden>
+        <h3>Importación completada</h3>
+        <p><strong id="import-feed-count">0</strong> fuentes importadas</p>
+        <p><strong id="import-favorite-count">0</strong> favoritos importados</p>
+      </section>
+    </section>
+  </main>
   <main id="reader"><section class="category-area" aria-label="Filtros de categorías"><nav id="feed-nav" class="cloud" aria-label="Filtrar por categorías"></nav><div class="category-controls" role="group" aria-label="Controles de categorías"><div class="category-control-group"><button id="select-all-categories" type="button" aria-label="Seleccionar todas las categorías" title="Seleccionar todas"><span class="icon" data-icon="check" aria-hidden="true"></span></button><button id="clear-categories" type="button" aria-label="Quitar selección de categorías" title="Quitar selección"><span class="icon" data-icon="x" aria-hidden="true"></span></button></div></div></section><div class="entry-filter-area"><div class="entry-search"><label class="visually-hidden" for="entry-search">Buscar entradas RSS</label><input id="entry-search" type="search" placeholder="Buscar entradas…" autocomplete="off"><button id="clear-entry-search" class="search-clear" type="button" aria-label="Limpiar filtro" title="Limpiar filtro" hidden><span class="icon" data-icon="x" aria-hidden="true"></span></button></div><div class="category-control-group entry-list-controls" role="group" aria-label="Controles de entradas"><button id="toggle-unread-only" type="button" aria-pressed="false" aria-label="Filtrar solo entradas sin leer" title="Filtrar solo entradas sin leer"><span class="icon" data-icon="funnel" aria-hidden="true"></span></button><button id="toggle-entry-order" type="button" aria-label="Ordenar por fecha descendente" title="Ordenar por fecha descendente"><span class="icon" data-icon="arrow-down-wide-narrow" aria-hidden="true"></span></button></div></div><section id="entries" aria-label="Entradas RSS"></section><section id="entry-detail" aria-label="Detalle de la entrada" hidden>
     <div class="detail-actions"><button id="detail-back" class="detail-back" type="button" aria-label="Volver a la lista de entradas"><span class="icon" data-icon="arrow-left" aria-hidden="true"></span><span>Lista</span></button><div class="detail-actions-end"><button id="toggle-detail-favorite" class="favorite-toggle" type="button" aria-label="Guardar en favoritos" title="Guardar en favoritos" aria-pressed="false"><span class="icon" data-icon="star" aria-hidden="true"></span></button><a id="detail-link" class="detail-link" target="_blank" rel="noopener noreferrer">Ir al enlace</a></div></div>
     <h2 id="detail-title"></h2>
@@ -40,8 +56,8 @@
       </section>
       <section class="options-section">
         <h3>Importar y exportar</h3>
-        <p class="hint">JSON y CSV incluyen las fuentes y los favoritos con el contenido de cada entrada.</p>
-        <div class="form-actions import-actions"><button id="export-json" type="button"><span class="icon" data-icon="download" aria-hidden="true"></span>Exportar JSON</button><button id="export-csv" type="button"><span class="icon" data-icon="download" aria-hidden="true"></span>Exportar CSV</button><button id="import-file-button" type="button"><span class="icon" data-icon="upload" aria-hidden="true"></span>Importar</button><input id="import-file" type="file" accept=".json,.csv,application/json,text/csv" hidden></div>
+        <p class="hint">Guarda ajustes generales, filtros y configuración de fuentes. No incluye sus entradas; los favoritos sí conservan su contenido.</p>
+        <div class="form-actions import-actions"><button id="export-json" type="button"><span class="icon" data-icon="download" aria-hidden="true"></span>Exportar JSON</button><button id="import-file-button" type="button"><span class="icon" data-icon="upload" aria-hidden="true"></span>Importar JSON</button></div>
       </section>
     </section>
     <section id="source-form-page" class="manager-page" hidden>
