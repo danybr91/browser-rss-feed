@@ -66,12 +66,14 @@ async function refreshFeeds() {
       if (xml.querySelector("parsererror")) throw new Error("RSS/XML no válido");
       if (xml.documentElement?.localName?.toLowerCase() === "html") throw new Error("El servidor devolvió una página HTML; inicia sesión y comprueba la URL RSS.");
       const items = [...xml.querySelectorAll("item, entry")]
-        .map((item) => parseFeedItem(item, "Sin título"))
+        .map((item) => parseFeedItem(item, "Sin título", feed.url))
         .filter((item) => item.title && isHttpUrl(item.url));
       const old = feed.items || [];
       const known = new Set(old.map((item) => item.id));
       const added = items.filter((item) => !known.has(item.id)).map((item) => ({ ...item, unread: true }));
-      feed.items = [...added, ...old].slice(0, 150);
+      const refreshedItems = new Map(items.map((item) => [item.id, item]));
+      const refreshedOld = old.map((item) => ({ ...item, media: refreshedItems.get(item.id)?.media || item.media || [] }));
+      feed.items = [...added, ...refreshedOld].slice(0, 150);
       newEntriesCount += feed.items.filter((item) => !known.has(item.id)).length;
       feed.initialized = true;
       feed.error = "";

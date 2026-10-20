@@ -253,6 +253,7 @@ async function load() {
     unreadOnly: storedPreferences.unreadOnly === true,
     entryOrder: storedPreferences.entryOrder === "asc" ? "asc" : "desc",
     entrySearch: typeof storedPreferences.entrySearch === "string" ? storedPreferences.entrySearch : "",
+    mediaDisplay: storedPreferences.mediaDisplay === "text" ? "text" : "media",
     refreshIntervalMinutes: hasRefreshInterval ? storedPreferences.refreshIntervalMinutes : 60,
     badgeTags: migrateBadgeTags
       ? [...new Set(storedFeeds.filter((feed) => feed.notify).flatMap((feed) => feed.tags?.length ? feed.tags : ["General"]))]
@@ -265,6 +266,7 @@ async function load() {
   $("entry-search").value = preferences.entrySearch;
   $("clear-entry-search").hidden = !preferences.entrySearch;
   $("refresh-interval").value = String(preferences.refreshIntervalMinutes);
+  $("media-display").value = preferences.mediaDisplay;
   const savedEntry = state.selectedEntry;
   const savedFeed = feeds.find((feed) => feed.id === savedEntry?.feedId);
   const savedItem = savedFeed?.items?.find((item) => item.id === savedEntry?.itemId);
@@ -511,20 +513,36 @@ function renderAllEntries(visibleFeeds = feeds) {
       await save();
       render();
     });
+    const image = preferences.mediaDisplay === "media"
+      ? (item.media || []).find((media) => media.kind === "image" && isHttpUrl(media.url))
+      : null;
+    if (image) {
+      const thumbnail = document.createElement("img");
+      thumbnail.className = "entry-thumbnail";
+      thumbnail.src = image.url;
+      thumbnail.alt = "";
+      thumbnail.loading = "lazy";
+      thumbnail.decoding = "async";
+      thumbnail.referrerPolicy = "no-referrer";
+      entry.append(thumbnail);
+    }
+    const content = document.createElement("span");
+    content.className = "entry-content";
     const title = document.createElement("span");
     title.className = "entry-title";
     title.textContent = item.title;
-    entry.append(title);
+    content.append(title);
     const source = document.createElement("span");
     source.className = "entry-source";
     source.textContent = feed.title;
-    entry.append(source);
+    content.append(source);
     if (item.date) {
       const date = document.createElement("span");
       date.className = "date";
       date.textContent = item.date;
-      entry.append(date);
+      content.append(date);
     }
+    entry.append(content);
     box.append(entry);
   }
   if (!items.length) {
@@ -546,6 +564,37 @@ function renderEntryDetail(item) {
   $("entries").hidden = true;
   $("entry-detail").hidden = false;
   $("detail-title").textContent = item.title;
+  const mediaContainer = $("detail-media");
+  mediaContainer.replaceChildren();
+  for (const media of (item.media || []).slice(0, 8)) {
+    if (!isHttpUrl(media.url)) continue;
+    if (preferences.mediaDisplay === "text") {
+      const link = document.createElement("a");
+      link.href = media.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = media.kind === "video" ? "Ver vídeo" : "Ver imagen";
+      mediaContainer.append(link);
+    } else if (media.kind === "image") {
+      const image = document.createElement("img");
+      image.src = media.url;
+      image.alt = item.title;
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.referrerPolicy = "no-referrer";
+      mediaContainer.append(image);
+    } else if (media.kind === "video") {
+      const video = document.createElement("video");
+      video.src = media.url;
+      video.controls = true;
+      video.preload = "metadata";
+      video.playsInline = true;
+      video.referrerPolicy = "no-referrer";
+      video.setAttribute("aria-label", item.title);
+      mediaContainer.append(video);
+    }
+  }
+  mediaContainer.hidden = !mediaContainer.childElementCount;
   $("detail-description").textContent = getEntryBodyText(item.description) || "Esta entrada no tiene descripción.";
   $("detail-link").href = item.url;
 }
@@ -586,7 +635,7 @@ async function validateFeed(url) {
   if (root === "html") throw new Error("El servidor devolvió una página HTML. Inicia sesión o comprueba la URL del feed.");
   if (!["rss", "feed", "rdf"].includes(root)) throw new Error("La respuesta no parece un feed RSS o Atom.");
   return [...xml.querySelectorAll("item, entry")].map((node) => {
-    const item = parseFeedItem(node);
+    const item = parseFeedItem(node, "", url);
     return item.title && item.id && isHttpUrl(item.url) ? { ...item, unread: true } : null;
   }).filter(Boolean).slice(0, 150);
 }
@@ -660,6 +709,11 @@ $("refresh-interval").onchange = async () => {
   }
   preferences.refreshIntervalMinutes = interval;
   await save();
+};
+$("media-display").onchange = async () => {
+  preferences.mediaDisplay = $("media-display").value === "text" ? "text" : "media";
+  await save();
+  render();
 };
 $("entry-search").oninput = () => {
   preferences.entrySearch = $("entry-search").value;

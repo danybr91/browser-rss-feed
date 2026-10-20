@@ -3,6 +3,7 @@
   "name": "Lector RSS mínimo",
   "version": "1.0.0",
   "description": "Lector RSS sencillo con contador de entradas sin leer.",
+  "content_security_policy": "script-src 'self'; object-src 'none'; img-src 'self' http: https:; media-src http: https:",
   "icons": {
     "48": "icons/rss.svg",
     "96": "icons/rss.svg"
