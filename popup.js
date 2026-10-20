@@ -45,6 +45,8 @@ let preferences = {};
 let currentManagerPage = "source-list";
 let selectedEntryId = "";
 let selectedEntryFeedId = "";
+const detailNavigationStack = [];
+let pendingDetailRestore = null;
 let selectedTags = [];
 let categoryClickTimer = null;
 let pendingCategoryTag = "";
@@ -110,6 +112,9 @@ function showEntryContextMenu(event, feed, item) {
   favoriteButton.disabled = !isSafeFavoriteUrl(item.url);
   $("toggle-entry-read").hidden = feed.id === FAVORITES_FEED_ID;
   setIconLabel($("toggle-entry-read"), item.unread ? "mail-check" : "mail", item.unread ? "Marcar como leída" : "Marcar como no leída");
+  const relatedButton = $("show-entry-related");
+  relatedButton.hidden = feed.id === FAVORITES_FEED_ID;
+  setIconLabel(relatedButton, "repeat-2", "Ver entradas relacionadas");
   const markOlderButton = $("mark-older-entries-read");
   markOlderButton.hidden = feed.id === FAVORITES_FEED_ID;
   setIconLabel(markOlderButton, "mail-check", "Marcar como leídas las entradas siguientes");
@@ -149,6 +154,8 @@ function getCategorySizes(categories) {
 
 function updateReaderHeader() {
   if (!$("manager").hidden) return;
+  if (!$("related-view").hidden) return;
+  $("last-updated").hidden = false;
   $("app-title").textContent = showingFavorites ? "Favoritos" : "RSS";
   $("panel-back").hidden = true;
   $("show-favorites").setAttribute("aria-pressed", String(showingFavorites));
@@ -304,6 +311,7 @@ async function load() {
   const storedPreferences = state.preferences || {};
   const migrateBadgeTags = !Array.isArray(storedPreferences.badgeTags);
   const migrateSelectedTags = !Array.isArray(storedPreferences.selectedTags);
+  const migrateSimilarGrouping = typeof storedPreferences.groupSimilarEntries !== "boolean";
   const hasRefreshInterval = Number.isSafeInteger(storedPreferences.refreshIntervalMinutes) && storedPreferences.refreshIntervalMinutes >= 1;
   feeds = storedFeeds.map((feed) => {
     const source = { ...feed };
@@ -317,6 +325,7 @@ async function load() {
     entrySearch: typeof storedPreferences.entrySearch === "string" ? storedPreferences.entrySearch : "",
     entryDateRange: normalizeEntryDateRange(storedPreferences.entryDateRange),
     mediaDisplay: storedPreferences.mediaDisplay === "text" ? "text" : "media",
+    groupSimilarEntries: storedPreferences.groupSimilarEntries !== false,
     entryDateFormat: ["short", "long", "iso"].includes(storedPreferences.entryDateFormat) ? storedPreferences.entryDateFormat : "short",
     refreshIntervalMinutes: hasRefreshInterval ? storedPreferences.refreshIntervalMinutes : 60,
     badgeTags: migrateBadgeTags
@@ -333,6 +342,7 @@ async function load() {
   $("refresh-interval").value = String(preferences.refreshIntervalMinutes);
   $("media-display").value = preferences.mediaDisplay;
   $("entry-date-format").value = preferences.entryDateFormat;
+  $("group-similar-entries").checked = preferences.groupSimilarEntries;
   const savedEntry = state.selectedEntry;
   const savedFeed = findDisplayFeed(savedEntry?.feedId);
   const savedItem = savedFeed?.items?.find((item) => item.id === savedEntry?.itemId);
@@ -350,7 +360,7 @@ async function load() {
   delete preferences.view;
   delete preferences.size;
   delete preferences.invertCategoryFilter;
-  if (migrateBadgeTags || migrateSelectedTags || !hasRefreshInterval || storedFeeds.some((feed) => !feed.tags?.length || "notify" in feed) || "view" in storedPreferences || "size" in storedPreferences) {
+  if (migrateBadgeTags || migrateSelectedTags || migrateSimilarGrouping || !hasRefreshInterval || storedFeeds.some((feed) => !feed.tags?.length || "notify" in feed) || "view" in storedPreferences || "size" in storedPreferences) {
     await browser.storage.local.set({ feeds, preferences });
   }
   renderTagSuggestions();
@@ -564,7 +574,8 @@ function renderAllEntries(visibleFeeds = feeds) {
   detail.hidden = true;
   box.hidden = false;
   const searchQuery = $("entry-search").value.trim();
-  const selectedFeed = visibleFeeds.find((feed) => feed.id === selectedEntryFeedId);
+  const selectedFeed = visibleFeeds.find((feed) => feed.id === selectedEntryFeedId) ||
+    ((detailNavigationStack.length || pendingDetailRestore) ? feeds.find((feed) => feed.id === selectedEntryFeedId) : null);
   const selected = selectedFeed?.items?.find((item) => item.id === selectedEntryId);
   const detailOpen = Boolean(selected);
   document.querySelector(".category-area").hidden = showingFavorites || detailOpen;
@@ -577,53 +588,53 @@ function renderAllEntries(visibleFeeds = feeds) {
   selectedEntryId = "";
   selectedEntryFeedId = "";
   const items = getFilteredEntries(visibleFeeds);
-  for (const { feed, item } of items) {
-    const entry = document.createElement("button");
-    entry.type = "button";
-    entry.className = `entry${item.unread ? " unread" : ""}`;
-    entry.setAttribute("aria-label", `${item.title}${item.unread ? ", sin leer" : ""} · ${feed.title}`);
-    entry.addEventListener("contextmenu", (event) => showEntryContextMenu(event, feed, item));
-    entry.addEventListener("click", async () => {
-      selectedEntryId = item.id;
-      selectedEntryFeedId = feed.id;
-      await browser.storage.local.set({ selectedEntry: { feedId: feed.id, itemId: item.id } });
-      if (feed.id !== FAVORITES_FEED_ID) {
-        item.unread = false;
-        await save();
-      }
-      render();
-    });
-    const image = preferences.mediaDisplay === "media"
-      ? (item.media || []).find((media) => media.kind === "image" && isHttpUrl(media.url))
-      : null;
-    if (image) {
-      const thumbnail = document.createElement("img");
-      thumbnail.className = "entry-thumbnail";
-      thumbnail.src = image.url;
-      thumbnail.alt = "";
-      thumbnail.loading = "lazy";
-      thumbnail.decoding = "async";
-      thumbnail.referrerPolicy = "no-referrer";
-      entry.append(thumbnail);
+  const visibleEntryKeys = new Set(items.map(getEntryKey));
+  const entryOrder = new Map(items.map((entry, index) => [getEntryKey(entry), index]));
+  const allEntries = showingFavorites ? items : feeds.flatMap((feed) => (feed.items || []).map((item) => ({ feed, item })));
+  const groups = (preferences.groupSimilarEntries && !showingFavorites
+    ? RssDuplicateDetector.groupEntries(allEntries)
+    : items.map((entry) => [entry]))
+    .map((group) => group.filter((entry) => visibleEntryKeys.has(getEntryKey(entry))))
+    .filter((group) => group.length)
+    .sort((left, right) => (entryOrder.get(getEntryKey(left[0])) ?? Infinity) - (entryOrder.get(getEntryKey(right[0])) ?? Infinity));
+  for (const group of groups) {
+    if (group.length === 1) {
+      const { feed, item } = group[0];
+      box.append(createEntryButton(feed, item));
+      continue;
     }
-    const content = document.createElement("span");
-    content.className = "entry-content";
-    const title = document.createElement("span");
-    title.className = "entry-title";
-    title.textContent = item.title;
-    content.append(title);
-    const source = document.createElement("span");
-    source.className = "entry-source";
-    source.textContent = item.sourceTitle || feed.title;
-    content.append(source);
-    if (item.date) {
-      const date = document.createElement("span");
-      date.className = "date";
-      date.textContent = formatEntryDate(item.date);
-      content.append(date);
+
+    const groupElement = document.createElement("div");
+    groupElement.className = "entry-duplicate-group";
+    const unreadCount = group.filter(({ item }) => item.unread).length;
+    const { feed, item } = group[0];
+    const primaryEntry = createEntryButton(feed, item);
+    primaryEntry.setAttribute("aria-label", `${item.title} · ${group.length} entradas agrupadas${unreadCount ? `, ${unreadCount} sin leer` : ""}`);
+
+    const duplicateEntries = document.createElement("div");
+    duplicateEntries.className = "entry-duplicate-members";
+    duplicateEntries.hidden = true;
+    for (const duplicate of group.slice(1)) {
+      duplicateEntries.append(createEntryButton(duplicate.feed, duplicate.item));
     }
-    entry.append(content);
-    box.append(entry);
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "entry-duplicate-toggle";
+    toggle.append(createIcon("repeat-2"));
+    const toggleLabel = document.createElement("span");
+    toggle.append(toggleLabel);
+    toggle.setAttribute("aria-expanded", "false");
+    const toggleText = (expanded) => `${expanded ? "Ocultar" : "Mostrar"} ${group.length - 1} similares${unreadCount ? ` · ${unreadCount} sin leer` : ""}`;
+    toggleLabel.textContent = toggleText(false);
+    toggle.onclick = () => {
+      duplicateEntries.hidden = !duplicateEntries.hidden;
+      const expanded = !duplicateEntries.hidden;
+      toggle.setAttribute("aria-expanded", String(expanded));
+      toggleLabel.textContent = toggleText(expanded);
+    };
+    groupElement.append(primaryEntry, toggle, duplicateEntries);
+    box.append(groupElement);
   }
   if (!items.length) {
     const message = document.createElement("p");
@@ -640,6 +651,61 @@ function renderAllEntries(visibleFeeds = feeds) {
     box.classList.add("empty-list");
     box.append(message);
   }
+}
+
+function getEntryKey({ feed, item }) {
+  return `${feed.id}\u0000${item.id}`;
+}
+
+function createEntryButton(feed, item, onNavigate = null) {
+  const entry = document.createElement("button");
+  entry.type = "button";
+  entry.className = `entry${item.unread ? " unread" : ""}`;
+  entry.setAttribute("aria-label", `${item.title}${item.unread ? ", sin leer" : ""} · ${feed.title}`);
+  entry.addEventListener("contextmenu", (event) => showEntryContextMenu(event, feed, item));
+  entry.addEventListener("click", async () => {
+    if (onNavigate) onNavigate();
+    else detailNavigationStack.length = 0;
+    selectedEntryId = item.id;
+    selectedEntryFeedId = feed.id;
+    await browser.storage.local.set({ selectedEntry: { feedId: feed.id, itemId: item.id } });
+    if (feed.id !== FAVORITES_FEED_ID) {
+      item.unread = false;
+      await save();
+    }
+    render();
+  });
+  const image = preferences.mediaDisplay === "media"
+    ? (item.media || []).find((media) => media.kind === "image" && isHttpUrl(media.url))
+    : null;
+  if (image) {
+    const thumbnail = document.createElement("img");
+    thumbnail.className = "entry-thumbnail";
+    thumbnail.src = image.url;
+    thumbnail.alt = "";
+    thumbnail.loading = "lazy";
+    thumbnail.decoding = "async";
+    thumbnail.referrerPolicy = "no-referrer";
+    entry.append(thumbnail);
+  }
+  const content = document.createElement("span");
+  content.className = "entry-content";
+  const title = document.createElement("span");
+  title.className = "entry-title";
+  title.textContent = item.title;
+  content.append(title);
+  const source = document.createElement("span");
+  source.className = "entry-source";
+  source.textContent = item.sourceTitle || feed.title;
+  content.append(source);
+  if (item.date) {
+    const date = document.createElement("span");
+    date.className = "date";
+    date.textContent = formatEntryDate(item.date);
+    content.append(date);
+  }
+  entry.append(content);
+  return entry;
 }
 
 function getFilteredEntries(visibleFeeds) {
@@ -737,6 +803,37 @@ function renderEntryDetail(item) {
   }
   mediaContainer.hidden = !mediaContainer.childElementCount;
   $("detail-description").textContent = getEntryBodyText(item.description) || "Esta entrada no tiene descripción.";
+  const detailFeed = findDisplayFeed(selectedEntryFeedId);
+  const similarToggle = $("toggle-detail-similar");
+  const similarList = $("detail-similar-list");
+  similarList.replaceChildren();
+  similarList.hidden = true;
+  const relatedButton = $("show-detail-related");
+  relatedButton.hidden = !detailFeed || detailFeed.id === FAVORITES_FEED_ID;
+  setIconLabel(relatedButton, "repeat-2", "Ver entradas relacionadas");
+  $("detail-back").hidden = detailNavigationStack.length === 0;
+  const similarGroup = detailFeed && detailFeed.id !== FAVORITES_FEED_ID
+    ? RssDuplicateDetector.groupEntries(feeds.flatMap((feed) => (feed.items || []).map((entry) => ({ feed, item: entry }))))
+      .find((group) => group.some((entry) => entry.feed.id === detailFeed.id && entry.item.id === item.id))
+      || []
+    : [];
+  const similarEntries = similarGroup.filter((entry) => entry.feed.id !== detailFeed.id || entry.item.id !== item.id);
+  similarToggle.hidden = !similarEntries.length;
+  if (similarEntries.length) {
+    setIconLabel(similarToggle, "repeat-2", `Mostrar ${similarEntries.length} ${similarEntries.length === 1 ? "entrada similar" : "entradas similares"}`);
+    for (const entry of similarEntries) {
+      const listItem = document.createElement("li");
+      listItem.append(createEntryButton(entry.feed, entry.item, () => {
+        detailNavigationStack.push({
+          feedId: selectedEntryFeedId,
+          itemId: selectedEntryId,
+          scrollTop: $("entry-detail").scrollTop,
+          similarExpanded: !similarList.hidden
+        });
+      }));
+      similarList.append(listItem);
+    }
+  }
   $("detail-link").href = item.url;
   const favoriteButton = $("toggle-detail-favorite");
   const sourceFeed = findDisplayFeed(selectedEntryFeedId);
@@ -745,6 +842,16 @@ function renderEntryDetail(item) {
   favoriteButton.setAttribute("aria-label", isFavorite ? "Quitar de favoritos" : "Guardar en favoritos");
   favoriteButton.title = isFavorite ? "Quitar de favoritos" : "Guardar en favoritos";
   favoriteButton.disabled = !isSafeFavoriteUrl(item.url);
+  if (pendingDetailRestore?.feedId === selectedEntryFeedId && pendingDetailRestore.itemId === item.id) {
+    const restore = pendingDetailRestore;
+    pendingDetailRestore = null;
+    similarList.hidden = !restore.similarExpanded || !similarList.childElementCount;
+    if (!similarList.hidden) {
+      const count = similarList.childElementCount;
+      setIconLabel(similarToggle, "repeat-2", `Ocultar ${count} ${count === 1 ? "entrada similar" : "entradas similares"}`);
+    }
+    requestAnimationFrame(() => { $("entry-detail").scrollTop = restore.scrollTop; });
+  }
 }
 
 function getEntryBodyText(description = "") {
@@ -807,6 +914,12 @@ document.querySelectorAll("[data-settings-page]").forEach((tab) => {
   };
 });
 $("panel-back").onclick = async () => {
+  if (!$("related-view").hidden) {
+    $("related-view").hidden = true;
+    $("reader").hidden = false;
+    updateReaderHeader();
+    return;
+  }
   if (currentManagerPage === "source-form") {
     if (contextFeedAdd) {
       const { suspendedFeedDraft } = await browser.storage.local.get("suspendedFeedDraft");
@@ -844,7 +957,21 @@ $("show-favorites").onclick = async () => {
   $("reader").hidden = false;
   render();
 };
-$("detail-back").onclick = async () => { await clearSelectedEntry(); render(); };
+$("detail-back").onclick = async () => {
+  const previous = detailNavigationStack.pop();
+  if (!previous) return;
+  pendingDetailRestore = previous;
+  selectedEntryFeedId = previous.feedId;
+  selectedEntryId = previous.itemId;
+  await browser.storage.local.set({ selectedEntry: { feedId: previous.feedId, itemId: previous.itemId } });
+  render();
+};
+$("detail-root").onclick = async () => {
+  detailNavigationStack.length = 0;
+  pendingDetailRestore = null;
+  await clearSelectedEntry();
+  render();
+};
 $("toggle-detail-favorite").onclick = async () => {
   const feed = findDisplayFeed(selectedEntryFeedId);
   const item = feed?.items?.find((entry) => entry.id === selectedEntryId);
@@ -886,6 +1013,11 @@ $("entry-date-format").onchange = async () => {
   preferences.entryDateFormat = ["short", "long", "iso"].includes($("entry-date-format").value)
     ? $("entry-date-format").value
     : "short";
+  await save();
+  render();
+};
+$("group-similar-entries").onchange = async () => {
+  preferences.groupSimilarEntries = $("group-similar-entries").checked;
   await save();
   render();
 };
@@ -967,6 +1099,35 @@ $("toggle-entry-read").onclick = async () => {
   closeEntryContextMenu();
   await save();
   render();
+};
+async function openRelatedView(feedId, itemId) {
+  $("related-list").replaceChildren();
+  $("related-status").textContent = "Buscando entradas relacionadas…";
+  $("related-view").hidden = false;
+  $("reader").hidden = true;
+  $("manager").hidden = true;
+  $("app-title").textContent = "Relacionadas";
+  $("panel-back").hidden = false;
+  $("last-updated").hidden = true;
+  $("reader-actions").hidden = true;
+  await renderRelatedEntries(feedId, itemId);
+}
+
+$("show-entry-related").onclick = async () => {
+  if (!contextEntry) return closeEntryContextMenu();
+  const { feedId, itemId } = contextEntry;
+  closeEntryContextMenu();
+  await openRelatedView(feedId, itemId);
+};
+$("toggle-detail-similar").onclick = () => {
+  const list = $("detail-similar-list");
+  list.hidden = !list.hidden;
+  const count = list.childElementCount;
+  setIconLabel($("toggle-detail-similar"), "repeat-2", `${list.hidden ? "Mostrar" : "Ocultar"} ${count} ${count === 1 ? "entrada similar" : "entradas similares"}`);
+};
+$("show-detail-related").onclick = async () => {
+  if (!selectedEntryFeedId || !selectedEntryId) return;
+  await openRelatedView(selectedEntryFeedId, selectedEntryId);
 };
 $("mark-older-entries-read").onclick = async () => {
   if (!contextEntry || contextEntry.feedId === FAVORITES_FEED_ID) return closeEntryContextMenu();
@@ -1254,8 +1415,12 @@ $("import-file").onchange = async (event) => {
     const availableTags = new Set(getAvailableTags());
     const newTags = [...availableTags].filter((tag) => !existingTags.has(tag));
     if (incomingPreferences) {
+      const currentGroupingPreference = preferences.groupSimilarEntries;
       preferences = { ...preferences, ...incomingPreferences };
       preferences.mediaDisplay = incomingPreferences.mediaDisplay === "text" ? "text" : "media";
+      preferences.groupSimilarEntries = typeof incomingPreferences.groupSimilarEntries === "boolean"
+        ? incomingPreferences.groupSimilarEntries
+        : currentGroupingPreference !== false;
       preferences.entryDateFormat = ["short", "long", "iso"].includes(incomingPreferences.entryDateFormat)
         ? incomingPreferences.entryDateFormat
         : preferences.entryDateFormat;
@@ -1284,6 +1449,7 @@ $("import-file").onchange = async (event) => {
     $("refresh-interval").value = String(preferences.refreshIntervalMinutes);
     $("media-display").value = preferences.mediaDisplay;
     $("entry-date-format").value = preferences.entryDateFormat;
+    $("group-similar-entries").checked = preferences.groupSimilarEntries;
     renderTagSuggestions();
     status.textContent = "Guardando la configuración…";
     await save();
