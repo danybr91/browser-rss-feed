@@ -292,7 +292,7 @@ h1 { margin: 0; font-size: 17px; line-height: 1.2; }
 #feed-list { max-height: 300px; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 0; list-style: none; }
 .feed-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 7px; padding: 7px 0; }
 .feed-name { min-width: 0; overflow: hidden; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
-.feed-row button { min-width: 54px; min-height: 32px; padding: 4px 8px; font-size: 12px; }
+.feed-row button { display: inline-flex; align-items: center; gap: 6px; min-width: 54px; min-height: 32px; padding: 4px 8px; font-size: 12px; }
 .feed-row button:last-child { color: var(--danger); }
 
 .options-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
