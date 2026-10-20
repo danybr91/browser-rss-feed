@@ -1,6 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
-require("../duplicate-detector.js");
+require("../../duplicate-detector.js");
 
 const feeds = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "ejemplo-feeds-agrupamiento.json"), "utf8"));
 
@@ -58,7 +58,7 @@ async function main() {
   }
 
   const entries = results.flatMap((result) => result.entries || []);
-  const groups = globalThis.RssDuplicateDetector.groupEntries(entries);
+  const groups = globalThis.RssDuplicateDetector.groupEntries(entries, { level: "somewhat-similar" });
   const duplicates = groups.filter((group) => group.length > 1);
   console.log(`\nTotal: ${entries.length} entradas de ${results.filter((result) => result.entries).length} feeds.`);
   console.log(`Grupos detectados: ${duplicates.length}.`);
@@ -78,7 +78,7 @@ async function main() {
       }
     }
     candidates.sort((left, right) => right.score - left.score);
-    console.log("Pares más parecidos (trigramas ≥82 % o Dice de palabras ≥62 % con 5 palabras compartidas):");
+    console.log("Pares más parecidos (similitud de títulos sin ponderar):");
     for (const candidate of candidates.slice(0, 8)) {
       console.log(`- ${Math.round(candidate.score * 100)} % | ${candidate.left.feed.title}: ${candidate.left.item.title} ↔ ${candidate.right.feed.title}: ${candidate.right.item.title}`);
     }

@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-require("../duplicate-detector.js");
+require("../../duplicate-detector.js");
 
 const { groupEntries } = globalThis.RssDuplicateDetector;
 const entry = (feedId, itemId, title) => ({

@@ -31,9 +31,28 @@ function normalizeEntryDateRange(value) {
   return "7d";
 }
 
-function normalizeThresholdPercent(value, fallback, min, max) {
-  const threshold = Number(value);
-  return Number.isInteger(threshold) && threshold >= min && threshold <= max ? threshold : fallback;
+// Ordenados de menos a más exigente, igual que las posiciones del control deslizante.
+const SIMILARITY_LEVELS = [
+  { id: "related", label: "Relacionadas" },
+  { id: "slightly-similar", label: "Poco similares" },
+  { id: "somewhat-similar", label: "Algo similares" },
+  { id: "quite-similar", label: "Bastante similares" },
+  { id: "very-similar", label: "Muy similares" }
+];
+const DEFAULT_SIMILARITY_LEVEL = "somewhat-similar";
+
+function normalizeSimilarityLevel(value, fallback) {
+  return SIMILARITY_LEVELS.some((level) => level.id === value) ? value : fallback;
+}
+
+// Convierte el umbral en porcentaje de versiones anteriores al nivel equivalente.
+function getSimilarityLevelFromPercent(value, fallback) {
+  const threshold = value === null || value === "" ? NaN : Number(value);
+  if (!Number.isFinite(threshold)) return fallback;
+  if (threshold >= 50) return "very-similar";
+  if (threshold >= 42) return "quite-similar";
+  if (threshold >= 35) return "somewhat-similar";
+  return threshold >= 30 ? "slightly-similar" : "related";
 }
 
 document.querySelectorAll("[data-icon]").forEach((icon) => setIcon(icon, icon.dataset.icon));
@@ -53,7 +72,6 @@ let feeds = [];
 let favorites = [];
 let showingFavorites = pageParameters.get("favorites") === "1";
 const FAVORITES_FEED_ID = "extension-favorites";
-const DEFAULT_SIMILARITY_THRESHOLD = 35;
 let preferences = {};
 let currentManagerPage = "source-list";
 let selectedEntryId = "";
@@ -321,8 +339,8 @@ async function load() {
   const migrateBadgeTags = !Array.isArray(storedPreferences.badgeTags);
   const migrateSelectedTags = !Array.isArray(storedPreferences.selectedTags);
   const migrateSimilarGrouping = typeof storedPreferences.groupSimilarEntries !== "boolean";
-  const similarityThresholdPercent = normalizeThresholdPercent(storedPreferences.similarityThresholdPercent, DEFAULT_SIMILARITY_THRESHOLD, 0, 100);
-  const migrateSimilarityThreshold = storedPreferences.similarityThresholdPercent !== similarityThresholdPercent || "relatedThresholdPercent" in storedPreferences;
+  const similarityLevel = normalizeSimilarityLevel(storedPreferences.similarityLevel, getSimilarityLevelFromPercent(storedPreferences.similarityThresholdPercent, DEFAULT_SIMILARITY_LEVEL));
+  const migrateSimilarityThreshold = storedPreferences.similarityLevel !== similarityLevel || "similarityThresholdPercent" in storedPreferences || "relatedThresholdPercent" in storedPreferences;
   const hasRefreshInterval = Number.isSafeInteger(storedPreferences.refreshIntervalMinutes) && storedPreferences.refreshIntervalMinutes >= 1;
   feeds = storedFeeds.map((feed) => {
     const source = { ...feed };
@@ -338,7 +356,7 @@ async function load() {
     entryDateRange: normalizeEntryDateRange(storedPreferences.entryDateRange),
     mediaDisplay: storedPreferences.mediaDisplay === "text" ? "text" : "media",
     groupSimilarEntries: storedPreferences.groupSimilarEntries !== false,
-    similarityThresholdPercent,
+    similarityLevel,
     entryDateFormat: ["short", "long", "iso"].includes(storedPreferences.entryDateFormat) ? storedPreferences.entryDateFormat : "short",
     refreshIntervalMinutes: hasRefreshInterval ? storedPreferences.refreshIntervalMinutes : 60,
     badgeTags: migrateBadgeTags
@@ -346,6 +364,7 @@ async function load() {
       : storedPreferences.badgeTags.filter((tag) => typeof tag === "string")
   };
   delete preferences.relatedThresholdPercent;
+  delete preferences.similarityThresholdPercent;
   selectedTags = migrateSelectedTags
     ? getAvailableTags()
     : [...new Set(storedPreferences.selectedTags.filter((tag) => typeof tag === "string"))];
@@ -357,7 +376,7 @@ async function load() {
   $("media-display").value = preferences.mediaDisplay;
   $("entry-date-format").value = preferences.entryDateFormat;
   $("group-similar-entries").checked = preferences.groupSimilarEntries;
-  $("similar-threshold").value = String(preferences.similarityThresholdPercent);
+  $("similar-threshold").value = String(getSimilarityLevelIndex());
   updateThresholdDisplay();
   const savedEntry = state.selectedEntry;
   const savedFeed = findDisplayFeed(savedEntry?.feedId);
@@ -613,7 +632,7 @@ function renderAllEntries(visibleFeeds = feeds) {
   const allEntries = showingFavorites ? items : feeds.flatMap((feed) => (feed.items || []).map((item) => ({ feed, item })));
   const filterSimilarOnly = preferences.similarOnly && !showingFavorites;
   const allGroups = ((preferences.groupSimilarEntries || filterSimilarOnly) && !showingFavorites
-    ? RssDuplicateDetector.groupEntries(allEntries, { similarityThreshold: preferences.similarityThresholdPercent / 100 })
+    ? RssDuplicateDetector.groupEntries(allEntries, { level: preferences.similarityLevel })
     : items.map((entry) => [entry]))
     .filter((group) => !filterSimilarOnly || group.length > 1);
   const visibleGroups = allGroups
@@ -840,7 +859,7 @@ function renderEntryDetail(item) {
   const similarGroup = detailFeed && detailFeed.id !== FAVORITES_FEED_ID
     ? RssDuplicateDetector.groupEntries(
       feeds.flatMap((feed) => (feed.items || []).map((entry) => ({ feed, item: entry }))),
-      { similarityThreshold: preferences.similarityThresholdPercent / 100 }
+      { level: preferences.similarityLevel }
     )
       .find((group) => group.some((entry) => entry.feed.id === detailFeed.id && entry.item.id === item.id))
       || []
@@ -1057,15 +1076,21 @@ $("group-similar-entries").onchange = async () => {
   await save();
   render();
 };
+function getSimilarityLevelIndex() {
+  return Math.max(0, SIMILARITY_LEVELS.findIndex((level) => level.id === preferences.similarityLevel));
+}
+
 function updateThresholdDisplay() {
   const similarInput = $("similar-threshold");
-  const similarThreshold = Number(similarInput.value);
-  $("similar-threshold-value").value = `${similarThreshold}%`;
-  $("similarity-threshold-fill").style.width = `${similarThreshold}%`;
+  const index = Number(similarInput.value);
+  const { label } = SIMILARITY_LEVELS[index] || SIMILARITY_LEVELS[getSimilarityLevelIndex()];
+  $("similar-threshold-value").value = label;
+  similarInput.setAttribute("aria-valuetext", label);
+  $("similarity-threshold-fill").style.width = `${(index / (SIMILARITY_LEVELS.length - 1)) * 100}%`;
 }
 
 async function saveThresholdSettings() {
-  preferences.similarityThresholdPercent = normalizeThresholdPercent($("similar-threshold").value, DEFAULT_SIMILARITY_THRESHOLD, 0, 100);
+  preferences.similarityLevel = SIMILARITY_LEVELS[Number($("similar-threshold").value)]?.id || DEFAULT_SIMILARITY_LEVEL;
   await save();
   render();
 }
@@ -1396,7 +1421,7 @@ $("export-json").onclick = () => {
     ...preferences,
     badgeTags: Array.isArray(preferences.badgeTags) ? [...preferences.badgeTags] : [],
     entryDateFormat: ["short", "long", "iso"].includes(preferences.entryDateFormat) ? preferences.entryDateFormat : "short",
-    similarityThresholdPercent: normalizeThresholdPercent(preferences.similarityThresholdPercent, DEFAULT_SIMILARITY_THRESHOLD, 0, 100),
+    similarityLevel: normalizeSimilarityLevel(preferences.similarityLevel, DEFAULT_SIMILARITY_LEVEL),
   };
   const filters = {};
   for (const key of ["selectedTags", "unreadOnly", "similarOnly", "entryOrder", "entrySearch", "entryDateRange"]) {
@@ -1454,7 +1479,11 @@ $("import-file").onchange = async (event) => {
       preferences.groupSimilarEntries = typeof incomingPreferences.groupSimilarEntries === "boolean"
         ? incomingPreferences.groupSimilarEntries
         : currentGroupingPreference !== false;
-      preferences.similarityThresholdPercent = normalizeThresholdPercent(incomingPreferences.similarityThresholdPercent, preferences.similarityThresholdPercent, 0, 100);
+      preferences.similarityLevel = normalizeSimilarityLevel(
+        incomingPreferences.similarityLevel,
+        getSimilarityLevelFromPercent(incomingPreferences.similarityThresholdPercent, preferences.similarityLevel)
+      );
+      delete preferences.similarityThresholdPercent;
       preferences.entryDateFormat = ["short", "long", "iso"].includes(incomingPreferences.entryDateFormat)
         ? incomingPreferences.entryDateFormat
         : preferences.entryDateFormat;
@@ -1485,7 +1514,7 @@ $("import-file").onchange = async (event) => {
     $("media-display").value = preferences.mediaDisplay;
     $("entry-date-format").value = preferences.entryDateFormat;
     $("group-similar-entries").checked = preferences.groupSimilarEntries;
-    $("similar-threshold").value = String(preferences.similarityThresholdPercent);
+    $("similar-threshold").value = String(getSimilarityLevelIndex());
     updateThresholdDisplay();
     renderTagSuggestions();
     status.textContent = "Guardando la configuración…";

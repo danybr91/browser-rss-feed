@@ -68,17 +68,15 @@
         <h3>Entradas similares</h3>
         <label class="menu-checkbox"><input id="group-similar-entries" type="checkbox"><span>Agrupar entradas similares</span></label>
         <p class="hint">La más reciente aparece primero; las similares quedan disponibles desde esa entrada.</p>
-        <div class="threshold-label"><label for="similar-threshold">Umbral de similitud</label><output id="similar-threshold-value" for="similar-threshold">35%</output></div>
+        <div class="threshold-label"><label for="similar-threshold">Agrupar entradas</label><output id="similar-threshold-value" for="similar-threshold">Algo similares</output></div>
         <div class="similarity-threshold-control">
           <div class="similarity-threshold-track">
             <span id="similarity-threshold-fill"></span>
-            <span class="similarity-threshold-marker threshold-recommended" aria-hidden="true"></span>
-            <span class="similarity-threshold-marker threshold-warning-low" aria-hidden="true"></span>
-            <span class="similarity-threshold-marker threshold-warning-high" aria-hidden="true"></span>
           </div>
-          <input id="similar-threshold" type="range" min="0" max="100" step="1" value="35" aria-label="Umbral de similitud">
+          <input id="similar-threshold" type="range" min="0" max="4" step="1" value="2" aria-label="Agrupar entradas">
         </div>
-        <p class="hint">Recomendado: 30–40% (zona verde). Un valor más alto exige más similitud y agrupa menos entradas; uno más bajo agrupa más.</p>
+        <div class="similarity-level-labels" aria-hidden="true"><span>Relacionadas</span><span>Poco</span><span>Algo</span><span>Bastante</span><span>Muy similares</span></div>
+        <p class="hint">Hacia la derecha solo se agrupan versiones casi iguales de la misma noticia, publicadas con menos de 48 horas de diferencia. «Relacionadas» también agrupa noticias del mismo tema, aunque estén separadas en el tiempo.</p>
       </section>
       <section class="options-section">
         <h3>Importar y exportar</h3>
