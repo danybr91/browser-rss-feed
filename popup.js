@@ -24,6 +24,9 @@ function setIconLabel(button, name, label) {
 document.querySelectorAll("[data-icon]").forEach((icon) => setIcon(icon, icon.dataset.icon));
 
 let feeds = [];
+let favorites = [];
+let showingFavorites = false;
+const FAVORITES_FEED_ID = "extension-favorites";
 let preferences = {};
 let currentManagerPage = "source-list";
 let selectedEntryId = "";
@@ -87,6 +90,10 @@ function showEntryContextMenu(event, feed, item) {
   event.preventDefault();
   closeCategoryContextMenu();
   contextEntry = { feedId: feed.id, itemId: item.id };
+  const isFavorite = isFavoriteItem(feed, item);
+  $("toggle-entry-favorite").textContent = isFavorite ? "Quitar de favoritos" : "Guardar en favoritos";
+  $("toggle-entry-favorite").disabled = !isSafeFavoriteUrl(item.url);
+  $("toggle-entry-read").hidden = feed.id === FAVORITES_FEED_ID;
   setIconLabel($("toggle-entry-read"), item.unread ? "mail-check" : "mail", item.unread ? "Marcar como leída" : "Marcar como no leída");
   const menu = $("entry-context-menu");
   menu.hidden = false;
@@ -124,8 +131,11 @@ function getCategorySizes(categories) {
 
 function updateReaderHeader() {
   if (!$("manager").hidden) return;
-  $("app-title").textContent = "RSS";
+  $("app-title").textContent = showingFavorites ? "Favoritos" : "RSS";
   $("panel-back").hidden = true;
+  $("show-favorites").setAttribute("aria-pressed", String(showingFavorites));
+  $("show-favorites").title = showingFavorites ? "Volver a todas las entradas" : "Mostrar favoritos";
+  $("show-favorites").setAttribute("aria-label", $("show-favorites").title);
   $("reader-actions").hidden = false;
 }
 
@@ -185,15 +195,44 @@ async function clearSelectedEntry() {
 }
 
 function getAvailableTags() {
+  return getFeedTags();
+}
+
+function getFeedTags() {
   return [...new Set(feeds.flatMap((feed) => feed.tags || []))];
 }
 
+function isSafeFavoriteUrl(value) {
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password && url.href.length <= 2048;
+  } catch {
+    return false;
+  }
+}
+
+function getFavoritesFeed() {
+  return { id: FAVORITES_FEED_ID, title: "Favoritos", tags: [], items: favorites };
+}
+
+function findDisplayFeed(feedId) {
+  return feedId === FAVORITES_FEED_ID ? getFavoritesFeed() : feeds.find((feed) => feed.id === feedId);
+}
+
+function favoriteKey(feed, item) { return `${feed.id}:${item.id}`; }
+
+function isFavoriteItem(feed, item) {
+  return feed.id === FAVORITES_FEED_ID || favorites.some((favorite) => favorite.id === favoriteKey(feed, item));
+}
+
 function parseFeedTags(input) {
-  const known = new Map(getAvailableTags().map((tag) => [tag.toLocaleLowerCase(), tag]));
+  const known = new Map(getFeedTags().map((tag) => [tag.toLocaleLowerCase(), tag]));
   const tags = new Map();
   for (const candidate of input.split(",")) {
     const tag = candidate.trim();
-    if (tag) tags.set(tag.toLocaleLowerCase(), known.get(tag.toLocaleLowerCase()) || tag);
+    if (tag && tag.toLocaleLowerCase() !== "favoritos") {
+      tags.set(tag.toLocaleLowerCase(), known.get(tag.toLocaleLowerCase()) || tag);
+    }
   }
   return [...tags.values()];
 }
@@ -207,7 +246,7 @@ function renderTagSuggestions(value = $("feed-tags").value, open = false) {
   const existing = separator < 0
     ? []
     : value.slice(0, separator).split(",").map((tag) => tag.trim().toLocaleLowerCase());
-  for (const tag of getAvailableTags()) {
+  for (const tag of getFeedTags()) {
     if (existing.includes(tag.toLocaleLowerCase()) || (query && !tag.toLocaleLowerCase().startsWith(query))) continue;
     const option = document.createElement("button");
     option.type = "button";
@@ -233,7 +272,8 @@ function resizeTagInput() {
 }
 
 async function load() {
-  const state = await browser.storage.local.get(["feeds", "preferences", "feedDraft", "pendingFeedLink", "selectedEntry", "lastUpdated", "lastRefreshNewCount", "dismissedFeedErrors"]);
+  const state = await browser.storage.local.get(["feeds", "favorites", "preferences", "feedDraft", "pendingFeedLink", "selectedEntry", "lastUpdated", "lastRefreshNewCount", "dismissedFeedErrors"]);
+  favorites = Array.isArray(state.favorites) ? state.favorites.filter((item) => item && item.id && item.title && isSafeFavoriteUrl(item.url)) : [];
   dismissedFeedErrors.clear();
   for (const key of state.dismissedFeedErrors || []) dismissedFeedErrors.add(key);
   updateLastUpdated(state.lastUpdated);
@@ -268,13 +308,14 @@ async function load() {
   $("refresh-interval").value = String(preferences.refreshIntervalMinutes);
   $("media-display").value = preferences.mediaDisplay;
   const savedEntry = state.selectedEntry;
-  const savedFeed = feeds.find((feed) => feed.id === savedEntry?.feedId);
+  const savedFeed = findDisplayFeed(savedEntry?.feedId);
   const savedItem = savedFeed?.items?.find((item) => item.id === savedEntry?.itemId);
-  const savedFeedMatches = (savedFeed?.tags || []).some((tag) => selectedTags.includes(tag));
+  const savedFeedMatches = savedFeed?.id === FAVORITES_FEED_ID || (savedFeed?.tags || []).some((tag) => selectedTags.includes(tag));
   const savedFeedVisible = savedFeedMatches;
   if (savedItem && savedFeedVisible) {
     selectedEntryId = savedItem.id;
     selectedEntryFeedId = savedFeed.id;
+    showingFavorites = savedFeed.id === FAVORITES_FEED_ID;
   } else {
     selectedEntryId = "";
     selectedEntryFeedId = "";
@@ -373,10 +414,13 @@ function render() {
   $("select-all-categories").setAttribute("aria-label", "Seleccionar todas las categorías");
   $("clear-categories").title = "Quitar selección de categorías";
   $("clear-categories").setAttribute("aria-label", "Quitar selección de categorías");
-  if (!feeds.length) {
+  $("toggle-unread-only").hidden = showingFavorites;
+  const displayFeeds = showingFavorites ? [getFavoritesFeed()] : feeds;
+  const hasEntriesSource = showingFavorites ? favorites.length > 0 : feeds.length > 0;
+  if (!hasEntriesSource) {
     void clearSelectedEntry();
     closeCategoryContextMenu();
-    if (selectedTags.length) {
+    if (!showingFavorites && selectedTags.length) {
       selectedTags = [];
       preferences.selectedTags = [];
       void browser.storage.local.set({ preferences });
@@ -388,19 +432,24 @@ function render() {
     const empty = document.createElement("div");
     empty.className = "empty-state";
     const title = document.createElement("h2");
-    title.textContent = "Empieza con una fuente";
+    title.textContent = showingFavorites ? "Aún no hay favoritos" : "Empieza con una fuente";
     const message = document.createElement("p");
-    message.textContent = "Añade un feed RSS para ver aquí sus nuevas entradas.";
+    message.textContent = showingFavorites ? "Guarda entradas desde su menú contextual o desde el detalle." : "Añade un feed RSS para ver aquí sus nuevas entradas.";
     const add = document.createElement("button");
     add.type = "button";
     add.className = "primary-button";
-    add.textContent = "Añadir fuente";
-    add.onclick = () => $("add-feed").click();
+    add.textContent = showingFavorites ? "Volver a las entradas" : "Añadir fuente";
+    add.onclick = () => showingFavorites ? $("show-favorites").click() : $("add-feed").click();
     empty.append(title, message, add);
     entries.append(empty);
     return;
   }
-  categoryArea.hidden = false;
+  categoryArea.hidden = showingFavorites;
+  if (showingFavorites) {
+    updateReaderHeader();
+    renderAllEntries(displayFeeds);
+    return;
+  }
   const availableTags = getAvailableTags();
   const previousSelection = selectedTags;
   selectedTags = selectedTags.filter((tag) => availableTags.includes(tag));
@@ -409,7 +458,7 @@ function render() {
     void browser.storage.local.set({ preferences });
   }
   const categories = availableTags.map((tag) => {
-    const sources = feeds.filter((feed) => (feed.tags || []).includes(tag));
+    const sources = displayFeeds.filter((feed) => (feed.tags || []).includes(tag));
     return { tag, sources, unread: sources.reduce((sum, feed) => sum + (feed.items || []).filter((item) => item.unread).length, 0) };
   });
   const sizes = getCategorySizes(categories);
@@ -489,11 +538,11 @@ function renderAllEntries(visibleFeeds = feeds) {
   selectedEntryId = "";
   selectedEntryFeedId = "";
   let items = visibleFeeds.flatMap((feed) => (feed.items || []).map((item) => ({ feed, item })));
-  if (preferences.unreadOnly) items = items.filter(({ item }) => item.unread);
+  if (preferences.unreadOnly && !showingFavorites) items = items.filter(({ item }) => item.unread);
   const searchQuery = $("entry-search").value.trim().toLocaleLowerCase();
   if (searchQuery) {
     items = items.filter(({ feed, item }) => {
-      const searchableText = `${item.title || ""} ${getEntryBodyText(item.description)} ${feed.title || ""}`;
+      const searchableText = `${item.title || ""} ${getEntryBodyText(item.description)} ${item.sourceTitle || feed.title || ""}`;
       return searchableText.toLocaleLowerCase().includes(searchQuery);
     });
   }
@@ -509,8 +558,10 @@ function renderAllEntries(visibleFeeds = feeds) {
       selectedEntryId = item.id;
       selectedEntryFeedId = feed.id;
       await browser.storage.local.set({ selectedEntry: { feedId: feed.id, itemId: item.id } });
-      item.unread = false;
-      await save();
+      if (feed.id !== FAVORITES_FEED_ID) {
+        item.unread = false;
+        await save();
+      }
       render();
     });
     const image = preferences.mediaDisplay === "media"
@@ -534,7 +585,7 @@ function renderAllEntries(visibleFeeds = feeds) {
     content.append(title);
     const source = document.createElement("span");
     source.className = "entry-source";
-    source.textContent = feed.title;
+    source.textContent = item.sourceTitle || feed.title;
     content.append(source);
     if (item.date) {
       const date = document.createElement("span");
@@ -548,7 +599,9 @@ function renderAllEntries(visibleFeeds = feeds) {
   if (!items.length) {
     const message = document.createElement("p");
     message.className = "empty-message";
-    if (!selectedTags.length) {
+    if (showingFavorites) {
+      message.textContent = searchQuery ? "No hay favoritos que coincidan con la búsqueda." : "Aún no hay favoritos.";
+    } else if (!selectedTags.length) {
       message.textContent = "No hay categorías seleccionadas.";
     } else if (searchQuery) {
       message.textContent = "No hay entradas que coincidan con la búsqueda.";
@@ -597,6 +650,13 @@ function renderEntryDetail(item) {
   mediaContainer.hidden = !mediaContainer.childElementCount;
   $("detail-description").textContent = getEntryBodyText(item.description) || "Esta entrada no tiene descripción.";
   $("detail-link").href = item.url;
+  const favoriteButton = $("toggle-detail-favorite");
+  const sourceFeed = findDisplayFeed(selectedEntryFeedId);
+  const isFavorite = sourceFeed && isFavoriteItem(sourceFeed, item);
+  favoriteButton.setAttribute("aria-pressed", String(isFavorite));
+  favoriteButton.setAttribute("aria-label", isFavorite ? "Quitar de favoritos" : "Guardar en favoritos");
+  favoriteButton.title = isFavorite ? "Quitar de favoritos" : "Guardar en favoritos";
+  favoriteButton.disabled = !isSafeFavoriteUrl(item.url);
 }
 
 function getEntryBodyText(description = "") {
@@ -618,7 +678,23 @@ function parseCsvRow(row) {
   return values;
 }
 
-function save() { return browser.storage.local.set({ feeds, preferences }); }
+function save() { return browser.storage.local.set({ feeds, favorites, preferences }); }
+
+async function toggleFavorite(feed, item) {
+  if (!feed || !item || !isSafeFavoriteUrl(item.url)) return;
+  if (feed.id === FAVORITES_FEED_ID) {
+    favorites = favorites.filter((favorite) => favorite.id !== item.id);
+  } else {
+    const id = favoriteKey(feed, item);
+    const existing = favorites.some((favorite) => favorite.id === id);
+    favorites = existing ? favorites.filter((favorite) => favorite.id !== id) : [
+      ...favorites,
+      { ...item, id, sourceFeedId: feed.id, sourceTitle: feed.title, unread: false }
+    ];
+  }
+  await browser.storage.local.set({ favorites });
+  render();
+}
 
 async function validateFeed(url) {
   // El permiso global HTTP(S) se solicita al instalar para evitar avisos por dominio y mantener el alta en el popup.
@@ -642,6 +718,7 @@ async function validateFeed(url) {
 
 $("settings").onclick = async () => {
   await browser.storage.local.remove("feedDraft");
+  showingFavorites = false;
   $("reader").hidden = true; $("manager").hidden = false; showManagerPage("source-list"); renderFeedList();
 };
 document.querySelectorAll("[data-settings-page]").forEach((tab) => {
@@ -677,6 +754,7 @@ $("panel-back").onclick = async () => {
   updateReaderHeader();
 };
 $("add-feed").onclick = async () => {
+  showingFavorites = false;
   await clearSelectedEntry();
   $("reader").hidden = true;
   $("manager").hidden = false;
@@ -686,7 +764,23 @@ $("add-feed").onclick = async () => {
   persistFeedDraft({ managerVisible: true, page: "source-form" });
 };
 $("refresh").onclick = async () => { $("refresh").disabled = true; await browser.runtime.sendMessage({ type: "refresh" }); await load(); $("refresh").disabled = false; };
+$("show-favorites").onclick = async () => {
+  showingFavorites = !showingFavorites;
+  await clearSelectedEntry();
+  $("manager").hidden = true;
+  $("reader").hidden = false;
+  render();
+};
 $("detail-back").onclick = async () => { await clearSelectedEntry(); render(); };
+$("toggle-detail-favorite").onclick = async () => {
+  const feed = findDisplayFeed(selectedEntryFeedId);
+  const item = feed?.items?.find((entry) => entry.id === selectedEntryId);
+  try {
+    await toggleFavorite(feed, item);
+  } catch {
+    showNotification("No se pudo actualizar favoritos.");
+  }
+};
 $("select-all-categories").onclick = () => updateCategorySelection(getAvailableTags());
 $("clear-categories").onclick = () => updateCategorySelection([]);
 $("toggle-unread-only").onclick = async () => {
@@ -747,8 +841,9 @@ $("mark-category-read").onclick = async () => {
 $("toggle-entry-read").onclick = async () => {
   if (!contextEntry) return;
   const { feedId, itemId } = contextEntry;
-  const selectedFeed = feeds.find((feed) => feed.id === feedId);
+  const selectedFeed = findDisplayFeed(feedId);
   const selectedItem = selectedFeed?.items?.find((item) => item.id === itemId);
+  if (feedId === FAVORITES_FEED_ID) return closeEntryContextMenu();
   if (!selectedItem) return closeEntryContextMenu();
   const unread = !selectedItem.unread;
   feeds = feeds.map((feed) => feed.id === feedId
@@ -758,10 +853,22 @@ $("toggle-entry-read").onclick = async () => {
   await save();
   render();
 };
+$("toggle-entry-favorite").onclick = async () => {
+  if (!contextEntry) return;
+  const { feedId, itemId } = contextEntry;
+  const feed = findDisplayFeed(feedId);
+  const item = feed?.items?.find((entry) => entry.id === itemId);
+  closeEntryContextMenu();
+  try {
+    await toggleFavorite(feed, item);
+  } catch {
+    showNotification("No se pudo actualizar favoritos.");
+  }
+};
 $("open-entry-tab").onclick = async () => {
   if (!contextEntry) return;
   const { feedId, itemId } = contextEntry;
-  const item = feeds.find((feed) => feed.id === feedId)?.items?.find((entry) => entry.id === itemId);
+  const item = findDisplayFeed(feedId)?.items?.find((entry) => entry.id === itemId);
   closeEntryContextMenu();
   try {
     const url = new URL(item?.url);
@@ -938,32 +1045,45 @@ function download(name, content, type) {
   const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob([content], { type })); link.download = name; link.click(); URL.revokeObjectURL(link.href);
 }
 $("export-json").onclick = () => {
-  download("feeds.json", JSON.stringify({ version: 1, feeds, preferences }, null, 2), "application/json");
+  download("feeds.json", JSON.stringify({ version: 1, feeds, favorites, preferences }, null, 2), "application/json");
 };
 $("export-csv").onclick = () => {
-  const csv = ["title,url,tags", ...feeds.map((feed) => [feed.title, feed.url, JSON.stringify(feed.tags || [])].map((value) => '"' + String(value).replaceAll('"', '""') + '"').join(","))].join("\r\n");
+  const csvField = (value) => '"' + String(value).replaceAll('"', '""') + '"';
+  const rows = ["type,title,url,tags,content"];
+  for (const feed of feeds) rows.push(["feed", feed.title, feed.url, JSON.stringify(feed.tags || []), ""].map(csvField).join(","));
+  for (const favorite of favorites) rows.push(["favorite", "", "", "", JSON.stringify(favorite)].map(csvField).join(","));
+  const csv = rows.join("\r\n");
   download("feeds.csv", csv, "text/csv");
 };
 $("import-file").onchange = async (event) => {
   const file = event.target.files[0]; if (!file) return;
   let incoming;
+  let incomingFavorites = [];
   if (file.name.toLowerCase().endsWith(".json")) {
-    const data = JSON.parse(await file.text()); incoming = Array.isArray(data) ? data : data.feeds;
+    const data = JSON.parse(await file.text());
+    incoming = Array.isArray(data) ? data : data.feeds;
+    incomingFavorites = Array.isArray(data?.favorites) ? data.favorites : [];
   } else {
     const [header, ...rows] = (await file.text()).split(/\r?\n/).filter(Boolean);
     if (!header) incoming = [];
     else {
       const columns = parseCsvRow(header).map((column) => column.trim().toLowerCase());
-      incoming = rows.map((row) => Object.fromEntries(parseCsvRow(row).map((value, index) => [columns[index], value])))
+      const records = rows.map((line) => Object.fromEntries(parseCsvRow(line).map((value, index) => [columns[index], value])));
+      incoming = records.filter((row) => !row.type || row.type === "feed")
         .map((row) => ({ title: row.title, url: row.url, tags: row.tags ? JSON.parse(row.tags) : [] }));
+      incomingFavorites = records.filter((row) => row.type === "favorite" && row.content)
+        .map((row) => JSON.parse(row.content));
     }
   }
   const normalized = (incoming || []).filter((feed) => feed.title && feed.url).map((feed) => {
     const tags = parseFeedTags(Array.isArray(feed.tags) ? feed.tags.join(",") : String(feed.tags || ""));
     return { id: crypto.randomUUID(), title: feed.title, url: feed.url, tags: tags.length ? tags : ["General"], items: [], visits: 0, initialized: false };
   });
+  const normalizedFavorites = incomingFavorites.filter((item) => item?.title && isSafeFavoriteUrl(item.url))
+    .map((item) => ({ ...item, id: item.id || crypto.randomUUID(), unread: false }));
   const existingTags = new Set(getAvailableTags());
   feeds = [...feeds, ...normalized];
+  favorites = [...new Map([...favorites, ...normalizedFavorites].map((item) => [item.id, item])).values()];
   const availableTags = new Set(getAvailableTags());
   const newTags = [...availableTags].filter((tag) => !existingTags.has(tag));
   selectedTags = [...new Set([...selectedTags.filter((tag) => availableTags.has(tag)), ...newTags])];

@@ -6,11 +6,12 @@ Extensión Firefox sin dependencias. Carga temporal: `about:debugging` → «Est
 
 - La portada muestra las categorías y la lista global de entradas, con la fuente debajo de cada título; las no leídas aparecen en negrita.
 - Al abrir una entrada se marca como leída; «Ir al enlace» abre la página web.
+- La estrella de la barra superior abre la vista separada de favoritos. Se guardan en el almacenamiento local de la extensión junto con el contenido de cada entrada y se incluyen en las exportaciones JSON y CSV.
 - Las pastillas de categoría filtran la lista; se pueden combinar varias y volver a la lista completa desmarcándolas.
 - El menú contextual de una categoría permite incluir sus entradas sin leer en el contador del icono o marcarlas como leídas.
 - ⚙: añadir, editar y borrar fuentes; cada fuente debe tener al menos una categoría. El campo sugiere categorías existentes y permite crear otras.
 - El contador del icono suma las entradas sin leer de las categorías activadas. Las pastillas muestran su conteo cuando es mayor que cero.
-- Importación y exportación de fuentes en JSON o CSV. Los estados de lectura y las entradas quedan en el almacenamiento local del perfil.
+- Importación y exportación de fuentes y favoritos en JSON o CSV. Cada favorito conserva el contenido de la entrada.
 - Actualización automática cada 15 minutos y actualización manual con ↻.
 
 ## AMAP y credenciales
