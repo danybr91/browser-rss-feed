@@ -233,8 +233,8 @@ function updateLastUpdated(timestamp) {
   }
   const date = new Date(timestamp);
   label.dateTime = date.toISOString();
-  label.textContent = `Actualizado ${new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit" }).format(date)}`;
-  label.title = `Última actualización: ${new Intl.DateTimeFormat("es-ES", { dateStyle: "short", timeStyle: "short" }).format(date)}`;
+  label.textContent = `Actualizado ${new Intl.DateTimeFormat("es-ES", { dateStyle: "short", timeStyle: "medium" }).format(date)}`;
+  label.title = `Última actualización: ${new Intl.DateTimeFormat("es-ES", { dateStyle: "short", timeStyle: "medium" }).format(date)}`;
 }
 
 function showEntryUpdateToast(count, updatedAt) {

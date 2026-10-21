@@ -23,20 +23,21 @@ browser.menus?.onClicked.addListener(async (info) => {
   }
 });
 
-browser.runtime.onInstalled.addListener(() => scheduleFeedRefresh());
-browser.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === "rss-poll") refreshFeeds();
+browser.runtime.onInstalled.addListener(async () => {
+  await refreshAndSchedule();
+});
+browser.alarms.onAlarm.addListener(async (alarm) => {
+  if (alarm.name === "rss-poll") await refreshAndSchedule();
 });
 browser.runtime.onStartup.addListener(async () => {
-  await scheduleFeedRefresh();
-  await refreshFeeds();
+  await refreshAndSchedule();
 });
 
-browser.storage.onChanged.addListener((changes, areaName) => {
+browser.storage.onChanged.addListener(async (changes, areaName) => {
   if (areaName !== "local") return;
   if (changes.feeds || changes.preferences) updateUnreadBadge();
   if (changes.preferences && changes.preferences.oldValue?.refreshIntervalMinutes !== changes.preferences.newValue?.refreshIntervalMinutes) {
-    scheduleFeedRefresh();
+    await scheduleFeedRefresh();
   }
 });
 
@@ -51,7 +52,17 @@ async function scheduleFeedRefresh() {
   const interval = Number.isSafeInteger(preferences.refreshIntervalMinutes) && preferences.refreshIntervalMinutes >= 1
     ? preferences.refreshIntervalMinutes
     : DEFAULT_REFRESH_INTERVAL_MINUTES;
-  await browser.alarms.create("rss-poll", { delayInMinutes: interval, periodInMinutes: interval });
+  await browser.alarms.create("rss-poll", { delayInMinutes: interval });
+}
+
+async function refreshAndSchedule() {
+  try {
+    await refreshFeeds();
+  } catch (error) {
+    console.error("No se pudieron actualizar las fuentes RSS.", error);
+  } finally {
+    await scheduleFeedRefresh();
+  }
 }
 
 async function refreshFeeds() {
