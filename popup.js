@@ -146,7 +146,7 @@ function showEntryContextMenu(event, feed, item) {
   setIconLabel(favoriteButton, "star", isFavorite ? "Quitar de favoritos" : "Guardar en favoritos");
   favoriteButton.disabled = !isSafeFavoriteUrl(item.url);
   $("toggle-entry-read").hidden = feed.id === FAVORITES_FEED_ID;
-  setIconLabel($("toggle-entry-read"), item.unread ? "mail-check" : "mail", item.unread ? "Marcar como leída" : "Marcar como no leída");
+  setIconLabel($("toggle-entry-read"), item.unread ? "check" : "mail", item.unread ? "Marcar como leída" : "Marcar como no leída");
   const similarReadButton = $("mark-entry-and-similars-read");
   const similarGroup = feed.id === FAVORITES_FEED_ID || !preferences.groupSimilarEntries ? [] : RssDuplicateDetector.groupEntries(
     feeds.flatMap((sourceFeed) => (sourceFeed.items || []).map((sourceItem) => ({ feed: sourceFeed, item: sourceItem }))),
@@ -167,14 +167,14 @@ function showEntryContextMenu(event, feed, item) {
   const isMainEntry = mainEntry?.feed.id === feed.id && mainEntry?.item.id === item.id;
   contextEntry.similarKeys = similarGroup.map((entry) => `${entry.feed.id}:${entry.item.id}`);
   similarReadButton.hidden = similarGroup.length < 2 || !isMainEntry;
-  setIconLabel(similarReadButton, "mail-check", `Marcar la entrada y sus «${getSimilarityLevelLabel()}» como leídas`);
+  setIconLabel(similarReadButton, "check", `Marcar la entrada y sus «${getSimilarityLevelLabel()}» como leídas`);
   const similarUnreadButton = $("mark-entry-and-similars-unread");
   similarUnreadButton.hidden = similarGroup.length < 2 || !isMainEntry;
   setIconLabel(similarUnreadButton, "mail", `Marcar la entrada y sus «${getSimilarityLevelLabel()}» como no leídas`);
   $("similar-actions-separator").hidden = similarReadButton.hidden && similarUnreadButton.hidden;
   const markOlderButton = $("mark-older-entries-read");
   markOlderButton.hidden = feed.id === FAVORITES_FEED_ID;
-  setIconLabel(markOlderButton, "mail-check", "Marcar como leídas esta entrada y las siguientes");
+  setIconLabel(markOlderButton, "check", "Marcar como leídas esta entrada y las siguientes");
   const markFollowingUnreadButton = $("mark-older-entries-unread");
   markFollowingUnreadButton.hidden = feed.id === FAVORITES_FEED_ID;
   setIconLabel(markFollowingUnreadButton, "mail", "Marcar como no leídas esta entrada y las siguientes");
@@ -910,7 +910,9 @@ function renderEntryDateRangeFilter() {
 function renderEntryDetail(item) {
   $("entries").hidden = true;
   $("entry-detail").hidden = false;
-  $("detail-title").textContent = item.title;
+  $("detail-title-link").textContent = item.title;
+  if (isHttpUrl(item.url)) $("detail-title-link").href = item.url;
+  else $("detail-title-link").removeAttribute("href");
   const detailDate = $("detail-date");
   detailDate.hidden = !item.date;
   if (item.date) {
@@ -1218,8 +1220,8 @@ function updateThresholdDisplay() {
   const similarityRule = {
     related: "Agrupa noticias que comparten una categoría del propio RSS. Si una entrada no trae categorías, solo se agrupa por enlace idéntico.",
     "slightly-similar": "Busca versiones de una misma noticia con un criterio amplio; puede incluir coincidencias dudosas.",
-    "somewhat-similar": "Busca versiones de la misma noticia con un criterio intermedio.",
-    "very-similar": "Agrupa versiones con titulares muy parecidos.",
+    "somewhat-similar": "Busca versiones de la misma noticia con un criterio intermedio. No agrupa dos enlaces de una fuente salvo que sean idénticos.",
+    "very-similar": "Agrupa versiones con titulares muy parecidos. No agrupa dos enlaces de una fuente salvo que sean idénticos.",
     identical: "Agrupa únicamente enlaces con el mismo dominio y ruta, aunque cambien los parámetros de la URL o la fecha."
   }[level.id];
   const timeRule = criteria.urlOnly ? "" : criteria.maxTimeDifferenceHours

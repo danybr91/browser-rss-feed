@@ -45,8 +45,8 @@ En los ajustes se elige el nivel de agrupación:
 |---|---|---|
 | Relacionadas | Sin límite | Comparte categorías de los propios ítems RSS o Atom, con mayúsculas y tildes normalizadas |
 | Parecidas | Sin límite | Criterio amplio para versiones de la misma noticia, con posibles falsos positivos |
-| Similares (predeterminado) | 48 horas | Criterio intermedio para versiones de la misma noticia |
-| Equivalentes | 48 horas | Exige titulares muy parecidos |
+| Similares (predeterminado) | 48 horas | Criterio intermedio entre fuentes; no agrupa dos enlaces de una misma fuente salvo que sean idénticos |
+| Equivalentes | 48 horas | Exige titulares muy parecidos entre fuentes; no agrupa dos enlaces de una misma fuente salvo que sean idénticos |
 | Idénticas | Sin límite | Coinciden el dominio y la ruta del enlace, ignorando todos los parámetros |
 
 «Relacionadas» usa `category` de RSS y Atom y `dc:subject`; las etiquetas de la aplicación no intervienen. Cada grupo mantiene una categoría común para evitar unir temas distintos mediante entradas con varias categorías. Si un ítem no tiene categorías, solo puede agruparse por enlace idéntico en ese nivel. Las categorías con nombres diferentes, como «Juegos» y «Gaming», no se traducen ni se consideran sinónimos. Se incorporan a las entradas guardadas al actualizar sus fuentes.

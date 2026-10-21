@@ -7,9 +7,9 @@
   const MAX_CANDIDATE_GRAM_FREQUENCY = 20;
   const SIMILARITY_LEVELS = {
     // Misma noticia con un titular casi igual.
-    'very-similar': { similarityThreshold: 0.5, weightCommonFragments: true, maxTimeDifferenceHours: 48, avoidChains: true },
+    'very-similar': { similarityThreshold: 0.5, weightCommonFragments: true, maxTimeDifferenceHours: 48, avoidChains: true, differentFeedsOnly: true },
     // Misma noticia contada con otras palabras.
-    'somewhat-similar': { similarityThreshold: 0.35, weightCommonFragments: true, maxTimeDifferenceHours: 48, avoidChains: true },
+    'somewhat-similar': { similarityThreshold: 0.35, weightCommonFragments: true, maxTimeDifferenceHours: 48, avoidChains: true, differentFeedsOnly: true },
     'slightly-similar': { similarityThreshold: 0.3, weightCommonFragments: true, avoidChains: true },
     // Noticias del mismo tema, aunque se publiquen con días de diferencia.
     related: { categoriesOnly: true },
@@ -144,6 +144,8 @@
       }));
     };
     const exactMatches = new Map();
+    const sourceKeys = entries.map(({ feed }) => feed.id ?? feed.url ?? feed.title ?? null);
+    const sourceUrlKeys = entries.map(({ item }) => normalizeUrl(item.url));
 
     entries.forEach(({ item }, index) => {
       const normalizedUrl = normalizeUrl(item.url);
@@ -151,6 +153,15 @@
       const keys = [normalizedUrl && `url:${normalizedUrl}`, titleKey];
       for (const key of keys) {
         if (!key) continue;
+        if (key.startsWith('title:') && options.differentFeedsOnly) {
+          const matches = exactMatches.get(key) || [];
+          for (const match of matches) {
+            if (sourceKeys[index] === null || sourceKeys[index] !== sourceKeys[match]) union(index, match, true);
+          }
+          matches.push(index);
+          exactMatches.set(key, matches);
+          continue;
+        }
         if (!exactMatches.has(key) || !union(index, exactMatches.get(key), key.startsWith('title:'))) exactMatches.set(key, index);
       }
     });
@@ -217,6 +228,7 @@
     for (const [key, sharedRareWeight] of sharedRareWeights) {
       const left = Math.floor(key / entries.length);
       const right = key - left * entries.length;
+      if (options.differentFeedsOnly && sourceKeys[left] !== null && sourceKeys[left] === sourceKeys[right]) continue;
       if (Number.isFinite(timestamps[left]) && Number.isFinite(timestamps[right]) &&
         Math.abs(timestamps[left] - timestamps[right]) > maxTimeDifferenceMs) continue;
       const gramTotal = gramTotals[left] + gramTotals[right];
@@ -245,11 +257,21 @@
       const leftMembers = members.get(leftRoot);
       const rightMembers = members.get(rightRoot);
       let linkedPairs = 0;
+      let sameFeedConflict = false;
       for (const leftIndex of leftMembers) {
         for (const rightIndex of rightMembers) {
+          if (options.differentFeedsOnly &&
+            sourceKeys[leftIndex] !== null &&
+            sourceKeys[leftIndex] === sourceKeys[rightIndex] &&
+            sourceUrlKeys[leftIndex] !== sourceUrlKeys[rightIndex]) {
+            sameFeedConflict = true;
+            break;
+          }
           if (isLinked(leftIndex, rightIndex)) linkedPairs += 1;
         }
+        if (sameFeedConflict) break;
       }
+      if (sameFeedConflict) continue;
       if (options.avoidChains && linkedPairs < MIN_LINKED_PAIR_SHARE * leftMembers.length * rightMembers.length) continue;
       if (!union(leftRoot, rightRoot, true)) continue;
       members.set(leftRoot, leftMembers.concat(rightMembers));
