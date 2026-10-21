@@ -182,7 +182,7 @@ function getCategorySizes(categories) {
 
 function updateReaderHeader() {
   if (!$("manager").hidden) return;
-  $("last-updated").hidden = false;
+  $("last-updated").hidden = feeds.length === 0;
   $("app-title").textContent = showingFavorites ? "Favoritos" : "RSS";
   $("panel-back").hidden = true;
   $("show-favorites").setAttribute("aria-pressed", String(showingFavorites));
@@ -208,7 +208,7 @@ function updateLastUpdated(timestamp) {
 function showEntryUpdateToast(count, updatedAt) {
   const age = Date.now() - updatedAt;
   const duration = 4000;
-  if (!Number.isFinite(count) || !Number.isFinite(updatedAt) || age < 0 || age >= duration) {
+  if (!feeds.length || !Number.isFinite(count) || count <= 0 || !Number.isFinite(updatedAt) || age < 0 || age >= duration) {
     hideNotification();
     return;
   }
