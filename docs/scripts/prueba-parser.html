@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Pruebas del parser RSS y Atom</title>
+<pre id="results">Ejecutando…</pre>
+<script src="../../feed-parser.js"></script>
+<script src="../../duplicate-detector.js"></script>
+<script>
+  const results = [];
+  function check(name, callback) {
+    try { callback(); results.push(`OK: ${name}`); }
+    catch (error) { results.push(`ERROR: ${name}: ${error.message}`); }
+  }
+  function equal(actual, expected) {
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(JSON.stringify({ actual, expected }));
+  }
+  function parse(xml) {
+    const document = new DOMParser().parseFromString(xml, "text/xml");
+    if (document.querySelector("parsererror")) throw new Error("Fixture XML no válido");
+    return parseFeedItem(document.querySelector("item, entry"));
+  }
+  check("Categorías RSS, sin duplicados ni categorías de medios", () => {
+    const item = parse('<rss xmlns:media="http://search.yahoo.com/mrss/"><channel><item><title>Estreno</title><link>https://games.test/estreno</link><category>Videojuegos</category><category>Estrenos</category><category>Videojuegos</category><category> </category><media:category>Medios</media:category><media:group><media:category>Vídeos</media:category></media:group></item></channel></rss>');
+    equal(item.categories, ["Videojuegos", "Estrenos"]);
+  });
+  check("Atom usa label y, cuando falta, term", () => {
+    const item = parse('<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Análisis</title><link href="https://games.test/analisis"/><category term="urn:gaming" label="Videojuegos"/><category term="PC"/></entry></feed>');
+    equal(item.categories, ["Videojuegos", "PC"]);
+  });
+  check("Dublin Core subject", () => {
+    const item = parse('<rss xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><item><title>Consolas</title><link>https://games.test/consolas</link><dc:subject>Videojuegos</dc:subject></item></channel></rss>');
+    equal(item.categories, ["Videojuegos"]);
+  });
+  check("Las categorías del canal no se atribuyen a un ítem sin categorías", () => {
+    equal(parse('<rss><channel><category>Videojuegos</category><item><title>Vacío</title><link>https://news.test/vacio</link></item></channel></rss>').categories, []);
+  });
+  check("RSS y Atom se agrupan por su categoría, con títulos diferentes", () => {
+    const items = [
+      parse('<rss><channel><item><title>Se anuncia un juego de aventuras</title><link>https://games.test/estreno</link><category>Vídeojuegos</category></item></channel></rss>'),
+      parse('<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Análisis de una consola portátil</title><link href="https://reviews.test/consola"/><category term="videojuegos"/></entry></feed>')
+    ].map((item, index) => ({ feed: { id: String(index) }, item }));
+    equal(RssDuplicateDetector.groupEntries(items, { level: "related" }).map((group) => group.length), [2]);
+  });
+  document.getElementById("results").textContent = results.join("\n");
+  document.title = results.some((result) => result.startsWith("ERROR")) ? "ERROR en las pruebas" : "Pruebas correctas";
+</script>
+</html>

@@ -2,7 +2,17 @@ const fs = require("node:fs");
 const path = require("node:path");
 require("../../duplicate-detector.js");
 
-const feeds = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "ejemplo-feeds-agrupamiento.json"), "utf8"));
+const feedFile = path.join(__dirname, "..", "ejemplo-feeds-agrupamiento.json");
+const feeds = fs.existsSync(feedFile) ? JSON.parse(fs.readFileSync(feedFile, "utf8")) : [
+  { title: "BBC News - Mundo", url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
+  { title: "The Guardian - Mundo", url: "https://www.theguardian.com/world/rss" },
+  { title: "Al Jazeera - Noticias", url: "https://www.aljazeera.com/xml/rss/all.xml" },
+  { title: "DW - Noticias en inglés", url: "https://rss.dw.com/xml/rss-en-all" },
+  { title: "El País", url: "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada" },
+  { title: "elDiario.es", url: "https://www.eldiario.es/rss/" },
+  { title: "El Mundo", url: "https://e00-elmundo.uecdn.es/elmundo/rss/portada.xml" },
+  { title: "BBC Mundo - Español", url: "https://feeds.bbci.co.uk/mundo/rss.xml" }
+];
 
 function decodeXml(value) {
   return value
@@ -29,8 +39,12 @@ function parseItems(xml, feed) {
     const title = getTag(block, "title");
     const date = getTag(block, "pubDate") || getTag(block, "published") || getTag(block, "updated") || getTag(block, "dc:date");
     const id = getTag(block, "guid") || getTag(block, "id") || link;
+    const categories = [...new Set([...block.matchAll(/<((?:[\w.-]+:)?(?:category|subject))\b([^>]*?)(?:\/>|>([\s\S]*?)<\/\1\s*>)/gi)]
+      .filter(([, name]) => !name.startsWith("media:"))
+      .map(([, , attributes, content]) => decodeXml(attributes.match(/\blabel=["']([^"']*)["']/i)?.[1] || attributes.match(/\bterm=["']([^"']*)["']/i)?.[1] || content || ""))
+      .filter(Boolean))];
     if (!title || !id || !/^https?:\/\//i.test(link)) return null;
-    return { feed: { id: feed.title, title: feed.title }, item: { id, title, url: link, date, unread: true } };
+    return { feed: { id: feed.title, title: feed.title }, item: { id, title, url: link, date, categories, unread: true } };
   }).filter(Boolean);
 }
 
@@ -54,16 +68,23 @@ async function main() {
   }));
 
   for (const result of results) {
-    console.log(`${result.feed.title}: ${result.error || `${result.entries.length} entradas descargadas`}`);
+    console.log(`${result.feed.title}: ${result.error || `${result.entries.length} entradas descargadas (${result.entries.filter(({ item }) => item.categories.length).length} con categorías RSS)`}`);
   }
 
   const entries = results.flatMap((result) => result.entries || []);
-  const groups = globalThis.RssDuplicateDetector.groupEntries(entries, { level: "somewhat-similar" });
-  const duplicates = groups.filter((group) => group.length > 1);
   console.log(`\nTotal: ${entries.length} entradas de ${results.filter((result) => result.entries).length} feeds.`);
-  console.log(`Grupos detectados: ${duplicates.length}.`);
+  for (const [level, label] of [["related", "Relacionadas"], ["slightly-similar", "Parecidas"], ["somewhat-similar", "Similares"], ["very-similar", "Equivalentes"], ["identical", "Idénticas"]]) {
+    const start = performance.now();
+    const duplicates = globalThis.RssDuplicateDetector.groupEntries(entries, { level }).filter((group) => group.length > 1);
+    console.log(`${label}: ${duplicates.length} grupos, ${duplicates.reduce((sum, group) => sum + group.length, 0)} entradas agrupadas, ${Math.round(performance.now() - start)} ms.`);
+  }
+  const level = process.argv[2] || "somewhat-similar";
+  if (!globalThis.RssDuplicateDetector.SIMILARITY_LEVELS[level]) throw new Error(`Nivel desconocido: ${level}`);
+  const groups = globalThis.RssDuplicateDetector.groupEntries(entries, { level });
+  const duplicates = groups.filter((group) => group.length > 1);
+  console.log(`\nDetalle del nivel ${level}: ${duplicates.length} grupos.`);
   for (const group of duplicates) {
-    console.log(`\n${group.length} versiones:`);
+    console.log(`\n${group.length} entradas:`);
     for (const { feed, item } of group) {
       console.log(`- ${item.title} (${feed.title}; ${item.date || "sin fecha"})`);
     }

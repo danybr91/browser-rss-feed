@@ -1,8 +1,5 @@
 (function (global) {
-  const TRACKING_PARAMETER = /^(utm_.+|fbclid|gclid|dclid|mc_cid|mc_eid|igshid|_ga)$/i;
   const SIMILARITY_THRESHOLD = 0.82;
-  const WORD_SIMILARITY_THRESHOLD = 0.62;
-  const MIN_SHARED_WORDS = 5;
   const MIN_TITLE_LENGTH = 18;
   // Para unir dos grupos, al menos esta proporción de sus pares debe ser similar; evita cadenas A~B~C~D sin relación.
   const MIN_LINKED_PAIR_SHARE = 0.5;
@@ -11,41 +8,24 @@
   const SIMILARITY_LEVELS = {
     // Misma noticia con un titular casi igual.
     'very-similar': { similarityThreshold: 0.5, weightCommonFragments: true, maxTimeDifferenceHours: 48, avoidChains: true },
-    'quite-similar': { similarityThreshold: 0.42, weightCommonFragments: true, maxTimeDifferenceHours: 48, avoidChains: true },
     // Misma noticia contada con otras palabras.
     'somewhat-similar': { similarityThreshold: 0.35, weightCommonFragments: true, maxTimeDifferenceHours: 48, avoidChains: true },
-    'slightly-similar': { similarityThreshold: 0.3, weightCommonFragments: true, maxTimeDifferenceHours: 48, avoidChains: true },
+    'slightly-similar': { similarityThreshold: 0.3, weightCommonFragments: true, avoidChains: true },
     // Noticias del mismo tema, aunque se publiquen con días de diferencia.
-    related: { similarityThreshold: 0.3, weightCommonFragments: true, avoidChains: true }
+    related: { categoriesOnly: true },
+    identical: { urlOnly: true }
   };
-  const STOP_WORDS = new Set([
-    'about', 'after', 'amid', 'and', 'are', 'before', 'but', 'for', 'from', 'has', 'have', 'into', 'its', 'not', 'over', 'says', 'the', 'their', 'there', 'they', 'this', 'was', 'were', 'who', 'with',
-    'a', 'al', 'algo', 'ante', 'bajo', 'cada', 'casi', 'como', 'con', 'contra', 'cual', 'cuando', 'de', 'del', 'desde', 'donde', 'durante', 'e', 'el', 'ella', 'ellas', 'ellos', 'en', 'entre', 'era', 'es', 'esa', 'esas', 'ese', 'eso', 'esos', 'esta', 'estaba', 'estaban', 'este', 'esto', 'estos', 'fue', 'fueron', 'ha', 'han', 'hasta', 'hay', 'la', 'las', 'le', 'les', 'lo', 'los', 'mas', 'más', 'me', 'mi', 'mis', 'ni', 'nos', 'o', 'otra', 'otras', 'otro', 'otros', 'para', 'pero', 'por', 'porque', 'que', 'quien', 'se', 'sin', 'sobre', 'su', 'sus', 'te', 'tras', 'tu', 'tus', 'un', 'una', 'unas', 'uno', 'unos', 'y', 'ya'
-  ]);
 
   function normalizeThreshold(value, fallback) {
     const threshold = Number(value);
     return Number.isFinite(threshold) ? Math.min(1, Math.max(0, threshold)) : fallback;
   }
 
-  function getWordSimilarityThreshold(similarityThreshold) {
-    if (similarityThreshold <= SIMILARITY_THRESHOLD) {
-      return 0.45 + ((similarityThreshold - 0.65) / (SIMILARITY_THRESHOLD - 0.65)) * (WORD_SIMILARITY_THRESHOLD - 0.45);
-    }
-    return WORD_SIMILARITY_THRESHOLD + ((similarityThreshold - SIMILARITY_THRESHOLD) / (0.98 - SIMILARITY_THRESHOLD)) * (0.98 - WORD_SIMILARITY_THRESHOLD);
-  }
-
   function normalizeUrl(value) {
     try {
       const url = new URL(value);
       if (!['http:', 'https:'].includes(url.protocol)) return '';
-      url.hash = '';
-      for (const key of [...url.searchParams.keys()]) {
-        if (TRACKING_PARAMETER.test(key)) url.searchParams.delete(key);
-      }
-      url.searchParams.sort();
-      url.pathname = url.pathname.replace(/\/+$/, '') || '/';
-      return url.href;
+      return url.hostname + url.pathname;
     } catch {
       return '';
     }
@@ -104,14 +84,7 @@
     const leftTitle = normalizeTitle(left);
     const rightTitle = normalizeTitle(right);
     if (leftTitle.length < MIN_TITLE_LENGTH || rightTitle.length < MIN_TITLE_LENGTH) return 0;
-    const characterSimilarity = diceSimilarity(getTrigrams(leftTitle), getTrigrams(rightTitle));
-    const leftWords = getMeaningfulWords(leftTitle);
-    const rightWords = getMeaningfulWords(rightTitle);
-    return Math.max(characterSimilarity, diceSimilarity(leftWords, rightWords));
-  }
-
-  function getMeaningfulWords(title) {
-    return new Set(title.split(' ').filter((word) => word.length >= 4 && !STOP_WORDS.has(word)));
+    return diceSimilarity(getTrigrams(leftTitle), getTrigrams(rightTitle));
   }
 
   function getTimestamp(value) {
@@ -130,7 +103,9 @@
     const titleSimilarityThreshold = normalizeThreshold(options.similarityThreshold, SIMILARITY_THRESHOLD);
     // Las versiones de una misma noticia se publican casi a la vez; más separadas suelen ser otra entrega de una serie.
     const maxTimeDifferenceMs = Number(options.maxTimeDifferenceHours) > 0 ? options.maxTimeDifferenceHours * 60 * 60 * 1000 : Infinity;
-    const wordSimilarityThreshold = getWordSimilarityThreshold(titleSimilarityThreshold);
+    const timestamps = entries.map(({ item }) => getTimestamp(item.date));
+    const firstDates = timestamps.map((date) => Number.isFinite(date) ? date : Infinity);
+    const lastDates = timestamps.map((date) => Number.isFinite(date) ? date : -Infinity);
     const parent = entries.map((_, index) => index);
     const find = (index) => {
       while (parent[index] !== index) {
@@ -139,28 +114,74 @@
       }
       return index;
     };
-    const union = (left, right) => {
+    const union = (left, right, limitTime = false) => {
       const leftRoot = find(left);
       const rightRoot = find(right);
-      if (leftRoot !== rightRoot) parent[rightRoot] = leftRoot;
+      if (leftRoot === rightRoot) return true;
+      const firstDate = Math.min(firstDates[leftRoot], firstDates[rightRoot]);
+      const lastDate = Math.max(lastDates[leftRoot], lastDates[rightRoot]);
+      if (limitTime && lastDate - firstDate > maxTimeDifferenceMs) return false;
+      parent[rightRoot] = leftRoot;
+      firstDates[leftRoot] = firstDate;
+      lastDates[leftRoot] = lastDate;
+      return true;
     };
     const titleKeys = entries.map(({ item }) => normalizeTitle(item.title));
     const entryOrder = new Map(entries.map((entry, index) => [entry, index]));
+    const collectGroups = () => {
+      const groups = new Map();
+      entries.forEach((entry, index) => {
+        const root = find(index);
+        if (!groups.has(root)) groups.set(root, []);
+        groups.get(root).push(entry);
+      });
+      return [...groups.values()].map((group) => group.sort((left, right) => {
+        const leftDate = getTimestamp(left.item.date);
+        const rightDate = getTimestamp(right.item.date);
+        if (Number.isFinite(leftDate) && Number.isFinite(rightDate) && leftDate !== rightDate) return rightDate - leftDate;
+        if (Number.isFinite(leftDate) !== Number.isFinite(rightDate)) return Number.isFinite(rightDate) ? 1 : -1;
+        return entryOrder.get(left) - entryOrder.get(right);
+      }));
+    };
     const exactMatches = new Map();
 
     entries.forEach(({ item }, index) => {
       const normalizedUrl = normalizeUrl(item.url);
-      const titleKey = titleKeys[index].length >= MIN_TITLE_LENGTH ? `title:${titleKeys[index]}` : '';
+      const titleKey = !options.urlOnly && !options.categoriesOnly && titleKeys[index].length >= MIN_TITLE_LENGTH ? `title:${titleKeys[index]}` : '';
       const keys = [normalizedUrl && `url:${normalizedUrl}`, titleKey];
       for (const key of keys) {
         if (!key) continue;
-        if (exactMatches.has(key)) union(index, exactMatches.get(key));
-        else exactMatches.set(key, index);
+        if (!exactMatches.has(key) || !union(index, exactMatches.get(key), key.startsWith('title:'))) exactMatches.set(key, index);
       }
     });
+    if (options.urlOnly) return collectGroups();
+    if (options.categoriesOnly) {
+      const categoryGroups = new Map();
+      const indexes = new Map(entries.map((entry, index) => [entry, index]));
+      for (const group of collectGroups()) {
+        const categories = new Set(group.flatMap(({ item }) => Array.isArray(item.categories) ? item.categories : [])
+          .filter((category) => typeof category === 'string')
+          .map(normalizeTitle).filter(Boolean));
+        if (!categories.size) continue;
+        const match = [...categories].map((category) => categoryGroups.get(category)).find(Boolean);
+        if (!match) {
+          const categoryGroup = { index: indexes.get(group[0]), categories };
+          for (const category of categories) categoryGroups.set(category, categoryGroup);
+          continue;
+        }
+        union(match.index, indexes.get(group[0]));
+        // Conserva una categoría común al grupo entero para evitar cadenas entre temas distintos.
+        for (const category of match.categories) {
+          if (!categories.has(category)) {
+            categoryGroups.delete(category);
+            match.categories.delete(category);
+          }
+        }
+      }
+      return collectGroups();
+    }
 
     const titleGrams = titleKeys.map((title) => title.length >= MIN_TITLE_LENGTH ? getTrigrams(title) : new Set());
-    const titleWords = titleKeys.map(getMeaningfulWords);
     const postings = new Map();
     titleGrams.forEach((grams, index) => {
       for (const gram of grams) {
@@ -168,20 +189,12 @@
         postings.get(gram).push(index);
       }
     });
-    const wordFrequencies = new Map();
-    for (const words of titleWords) {
-      for (const word of words) wordFrequencies.set(word, (wordFrequencies.get(word) || 0) + 1);
-    }
     const gramFrequencies = new Map([...postings].map(([gram, indexes]) => [gram, indexes.length]));
     const commonFrequency = Math.max(4, Math.ceil(entries.length * 0.05));
     const gramWeight = options.weightCommonFragments ? getRarityWeight(gramFrequencies, commonFrequency) : undefined;
-    const wordWeight = options.weightCommonFragments ? getRarityWeight(wordFrequencies, commonFrequency) : undefined;
-    const timestamps = entries.map(({ item }) => getTimestamp(item.date));
     const maxCommonGramFrequency = MAX_CANDIDATE_GRAM_FREQUENCY;
     const weightOfGram = gramWeight || (() => 1);
-    const weightOfWord = wordWeight || (() => 1);
     const gramTotals = titleGrams.map((grams) => [...grams].reduce((total, gram) => total + weightOfGram(gram), 0));
-    const wordTotals = titleWords.map((words) => [...words].reduce((total, word) => total + weightOfWord(word), 0));
     // Peso de los fragmentos demasiado frecuentes para generar candidatos; acota lo que dos títulos pueden compartir además de lo contado.
     const frequentGramTotals = titleGrams.map((grams) => [...grams]
       .filter((gram) => postings.get(gram).length > maxCommonGramFrequency)
@@ -208,23 +221,10 @@
         Math.abs(timestamps[left] - timestamps[right]) > maxTimeDifferenceMs) continue;
       const gramTotal = gramTotals[left] + gramTotals[right];
       const maxCharacterSimilarity = gramTotal ? (2 * (sharedRareWeight + Math.min(frequentGramTotals[left], frequentGramTotals[right]))) / gramTotal : 0;
-      const canMatchWords = Math.min(titleWords[left].size, titleWords[right].size) >= MIN_SHARED_WORDS;
-      if (maxCharacterSimilarity < titleSimilarityThreshold && !canMatchWords) continue;
+      if (maxCharacterSimilarity < titleSimilarityThreshold) continue;
       const characterSimilarity = getSharedWeight(titleGrams[left], titleGrams[right], weightOfGram) * 2 / gramTotal;
-      let wordSimilarity = 0;
-      let sharedWords = 0;
-      if (canMatchWords) {
-        const [smaller, larger] = titleWords[left].size <= titleWords[right].size ? [titleWords[left], titleWords[right]] : [titleWords[right], titleWords[left]];
-        let sharedWordWeight = 0;
-        for (const word of smaller) {
-          if (!larger.has(word)) continue;
-          sharedWords += 1;
-          sharedWordWeight += weightOfWord(word);
-        }
-        wordSimilarity = (2 * sharedWordWeight) / (wordTotals[left] + wordTotals[right]);
-      }
-      if (characterSimilarity < titleSimilarityThreshold && !(wordSimilarity >= wordSimilarityThreshold && sharedWords >= MIN_SHARED_WORDS)) continue;
-      similarPairs.push({ left, right, key, similarity: Math.max(characterSimilarity, wordSimilarity) });
+      if (characterSimilarity < titleSimilarityThreshold) continue;
+      similarPairs.push({ left, right, key, similarity: characterSimilarity });
     }
     similarPairs.sort((left, right) => right.similarity - left.similarity);
     const exactRoots = entries.map((_, index) => find(index));
@@ -251,24 +251,12 @@
         }
       }
       if (options.avoidChains && linkedPairs < MIN_LINKED_PAIR_SHARE * leftMembers.length * rightMembers.length) continue;
-      union(leftRoot, rightRoot);
+      if (!union(leftRoot, rightRoot, true)) continue;
       members.set(leftRoot, leftMembers.concat(rightMembers));
       members.delete(rightRoot);
     }
 
-    const groups = new Map();
-    entries.forEach((entry, index) => {
-      const root = find(index);
-      if (!groups.has(root)) groups.set(root, []);
-      groups.get(root).push(entry);
-    });
-    return [...groups.values()].map((group) => group.sort((left, right) => {
-      const leftDate = getTimestamp(left.item.date);
-      const rightDate = getTimestamp(right.item.date);
-      if (Number.isFinite(leftDate) && Number.isFinite(rightDate) && leftDate !== rightDate) return rightDate - leftDate;
-      if (Number.isFinite(leftDate) !== Number.isFinite(rightDate)) return Number.isFinite(rightDate) ? 1 : -1;
-      return entryOrder.get(left) - entryOrder.get(right);
-    }));
+    return collectGroups();
   }
 
   global.RssDuplicateDetector = { groupEntries, getTitleSimilarity, SIMILARITY_LEVELS };

@@ -160,7 +160,7 @@ h1 { margin: 0; font-size: 17px; line-height: 1.2; }
 .toolbar button[aria-pressed="true"] { border-color: var(--favorite-border); background: var(--favorite-bg); color: var(--favorite-text); }
 .toolbar button[aria-pressed="true"]:hover { background: var(--hover-bg); }
 .toolbar .icon, #panel-back .icon { width: 18px; height: 18px; }
-#panel-back { width: 34px; min-height: 34px; padding: 0; font-size: 20px; }
+#panel-back { width: 34px; min-height: 34px; border: 0; padding: 0; font-size: 20px; }
 
 #reader, #manager {
   min-height: 0;
@@ -328,6 +328,9 @@ h1 { margin: 0; font-size: 17px; line-height: 1.2; }
 .entry-content { display: block; min-width: 0; flex: 1; }
 .entry-title { display: block; padding: 0 8px; overflow-wrap: anywhere; }
 .entry.unread .entry-title { color: var(--unread-text); font-weight: 700; }
+.entry-categories { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; padding: 0 8px; }
+.entry-category { max-width: 100%; overflow: hidden; border-radius: 8px; padding: 1px 6px; background: var(--surface-muted); color: var(--muted); font-size: 10px; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+.detail-categories { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 16px; }
 .entry-source, .date { display: block; margin-top: 2px; padding: 0 8px; color: var(--muted); font-size: 11px; font-weight: 400; }
 .entry-duplicate-group { border-bottom: 1px solid var(--divider); padding-bottom: 6px; }
 .entry-duplicate-group > .entry { border-bottom: 0; }
@@ -402,6 +405,9 @@ input:not([type="checkbox"]), select, textarea { display: block; width: 100%; mi
 .threshold-label label { font-size: 12px; }
 .threshold-label output { color: var(--accent); font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 700; }
 .similarity-threshold-control { position: relative; height: 28px; margin: 0 8px; touch-action: pan-y; }
+.similarity-threshold-control.is-disabled { opacity: .45; }
+.similarity-threshold-control.is-disabled input { cursor: not-allowed; }
+.threshold-label.is-disabled { opacity: .5; }
 .similarity-threshold-track { position: absolute; top: 12px; right: 7px; left: 7px; height: 4px; border-radius: 3px; background: var(--border); }
 .similarity-threshold-track #similarity-threshold-fill { position: absolute; z-index: 0; top: 0; left: 0; height: 4px; border-radius: 3px; background: var(--accent); }
 .similarity-threshold-control input[type="range"] { position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: 28px; min-height: 0; margin: 0; border: 0; padding: 0; appearance: none; background: transparent; }

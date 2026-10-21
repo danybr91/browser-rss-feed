@@ -28,26 +28,28 @@ Extensión de navegador para consultar fuentes RSS desde una lista unificada. Pe
 
 ## Agrupación de entradas similares
 
-La lista puede agrupar las entradas que cuentan la misma noticia o tratan el mismo tema, aunque vengan de fuentes distintas. La más reciente aparece como principal y las demás quedan disponibles desde ella. Todo se calcula en el navegador, solo con los títulos, URLs y fechas de las entradas.
+La lista puede agrupar las entradas que cuentan la misma noticia o tratan el mismo tema, aunque vengan de fuentes distintas. La más reciente aparece como principal y las demás quedan disponibles desde ella. Todo se calcula en el navegador, con los títulos, URLs, fechas y categorías RSS de las entradas.
 
 El algoritmo, en [`duplicate-detector.js`](duplicate-detector.js), sigue estos pasos:
 
-1. **Coincidencias exactas:** las entradas con la misma URL, sin parámetros de seguimiento como `utm_*`, o con el mismo título normalizado (sin acentos, mayúsculas ni signos) siempre van juntas.
-2. **Comparación de títulos:** cada título se divide en trigramas de caracteres (grupos de tres letras seguidas) y en palabras significativas, descartando palabras vacías en español e inglés. La similitud de dos títulos es el [coeficiente de Sørensen-Dice](https://es.wikipedia.org/wiki/Coeficiente_de_Sorensen-Dice) más alto de los dos conjuntos, es decir, la proporción de fragmentos que comparten.
+1. **Coincidencias de enlace:** las entradas con el mismo dominio y ruta siempre van juntas. Se ignoran el protocolo, los parámetros de la URL y el fragmento. El nivel «Idénticas» termina aquí, sin comparar titulares.
+2. **Comparación de títulos:** cada título se divide en trigramas de caracteres (grupos de tres caracteres seguidos). La similitud se calcula con el coeficiente de Sørensen-Dice ponderado por la frecuencia de esos fragmentos. No requiere diccionarios ni listas de palabras por idioma.
 3. **Pares candidatos:** para no comparar todas las entradas entre sí, solo se comparan las que comparten algún trigrama presente en 20 entradas o menos.
 4. **Peso por rareza:** los fragmentos que aparecen en muchas entradas, como «Show HN» o «released», cuentan menos, porque no indican que dos títulos traten de lo mismo.
-5. **Ventana temporal:** en los niveles más estrictos solo se agrupan por parecido entradas publicadas con menos de 48 horas de diferencia. Así no se mezclan entregas distintas de una serie.
+5. **Ventana temporal:** «Similares» y «Equivalentes» limitan a 48 horas la diferencia entre las fechas del grupo, incluso si los titulares son idénticos. Si falta una fecha, esa entrada se compara sin límite temporal. La identidad del enlace tiene prioridad sobre la fecha.
 6. **Formación de grupos:** los pares se unen de más a menos parecidos ([union-find](https://es.wikipedia.org/wiki/Estructura_de_datos_para_conjuntos_disjuntos)). Dos grupos solo se unen si al menos la mitad de sus pares son similares, para evitar cadenas en las que A se parece a B y B a C, pero A no tiene nada que ver con C.
 
 En los ajustes se elige el nivel de agrupación:
 
-| Nivel | Similitud mínima | Ventana de 48 h | Uso |
-|---|---:|:---:|---|
-| Muy similares | 50 % | Sí | Misma noticia con un titular casi igual |
-| Bastante similares | 42 % | Sí | Misma noticia con un titular parecido |
-| Algo similares (predeterminado) | 35 % | Sí | Misma noticia contada con otras palabras |
-| Poco similares | 30 % | Sí | Misma noticia o noticias muy cercanas publicadas en 48 horas |
-| Relacionadas | 30 % | No | Noticias del mismo tema, aunque estén separadas en el tiempo |
+| Nivel | Límite temporal | Uso |
+|---|---|---|
+| Relacionadas | Sin límite | Comparte categorías de los propios ítems RSS o Atom, con mayúsculas y tildes normalizadas |
+| Parecidas | Sin límite | Criterio amplio para versiones de la misma noticia, con posibles falsos positivos |
+| Similares (predeterminado) | 48 horas | Criterio intermedio para versiones de la misma noticia |
+| Equivalentes | 48 horas | Exige titulares muy parecidos |
+| Idénticas | Sin límite | Coinciden el dominio y la ruta del enlace, ignorando todos los parámetros |
+
+«Relacionadas» usa `category` de RSS y Atom y `dc:subject`; las etiquetas de la aplicación no intervienen. Cada grupo mantiene una categoría común para evitar unir temas distintos mediante entradas con varias categorías. Si un ítem no tiene categorías, solo puede agruparse por enlace idéntico en ese nivel. Las categorías con nombres diferentes, como «Juegos» y «Gaming», no se traducen ni se consideran sinónimos. Se incorporan a las entradas guardadas al actualizar sus fuentes.
 
 ### Rendimiento
 
@@ -61,13 +63,13 @@ Para llegar ahí se aplicaron estas optimizaciones, sin cambiar los grupos de ni
 
 Tiempos medidos con Node.js en un portátil, con titulares reales de 19 feeds en español e inglés (prensa española y británica, Hacker News y Debian):
 
-| Entradas | Versión anterior (umbral 35 %) | Ahora («Algo similares») |
+| Entradas | Versión anterior (umbral 35 %) | Algoritmo optimizado («Similares») |
 |---:|---:|---:|
 | 250 | 188 ms | 144 ms |
 | 500 | 645 ms | 262 ms |
 | 1000 | 2.872 ms | 468 ms |
 
-Los scripts de [`docs/scripts`](docs/scripts) comprueban el comportamiento con casos fijos (`node docs/scripts/prueba-niveles-similitud.js`) y con feeds reales (`node docs/scripts/prueba-agrupamiento-en-vivo.js`).
+Los scripts de [`docs/scripts`](docs/scripts) comprueban el comportamiento con casos fijos (`node docs/scripts/prueba-niveles-similitud.js`) y con feeds reales en español e inglés (`node docs/scripts/prueba-agrupamiento-en-vivo.js`). Este último compara los cinco niveles; admite su identificador como argumento para mostrar los grupos de otro nivel, por ejemplo `node docs/scripts/prueba-agrupamiento-en-vivo.js related`. La página `docs/scripts/prueba-parser.html` comprueba en el navegador la lectura de categorías RSS, Atom y Dublin Core.
 
 ## Datos y privacidad
 

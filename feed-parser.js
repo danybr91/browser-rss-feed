@@ -5,6 +5,10 @@ function parseFeedItem(node, fallbackTitle = "", baseUrl = "") {
   const id = text("guid") || text("id") || link;
   const description = node.getElementsByTagNameNS("*", "encoded")[0]?.textContent?.trim() ||
     text("description") || text("summary") || text("content");
+  const categories = [...new Set(Array.from(node.children)
+    .filter((element) => ["category", "subject"].includes(element.localName) && element.namespaceURI !== "http://search.yahoo.com/mrss/")
+    .map((element) => (element.getAttribute("label") || element.getAttribute("term") || element.textContent || "").trim())
+    .filter(Boolean))];
   const media = [];
   const addMedia = (rawUrl, type = "", medium = "", forcedKind = "") => {
     if (!rawUrl || media.length >= 8) return;
@@ -55,6 +59,7 @@ function parseFeedItem(node, fallbackTitle = "", baseUrl = "") {
     date: text("pubDate") || text("published") || text("updated") ||
       node.getElementsByTagNameNS("*", "date")[0]?.textContent?.trim() || "",
     description,
+    categories,
     media
   };
 }

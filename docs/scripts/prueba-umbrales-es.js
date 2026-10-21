@@ -12,8 +12,9 @@ const duplicateB = entry("feed-b", "2", "El Gobierno aprueba ayudas a agricultor
 const duplicateC = entry("feed-c", "5", "La sequía afecta a los cultivos de maíz en Castilla-La Mancha");
 const duplicateD = entry("feed-d", "6", "Los cultivos de maíz de Castilla La Mancha sufren los efectos de la sequía");
 
-assert.ok(groupEntries([duplicateA, duplicateB]).some((group) => group.length === 2), "Agrupa la misma noticia en titulares españoles con variantes de acentos y palabras.");
-assert.ok(groupEntries([duplicateC, duplicateD]).some((group) => group.length === 2), "Agrupa la misma noticia española cuando cambia el orden de las palabras.");
+assert.ok(groupEntries([duplicateA, duplicateB], { level: "somewhat-similar" }).some((group) => group.length === 2), "Similares agrupa la misma noticia en titulares españoles con variantes de acentos y palabras.");
+assert.ok(groupEntries([duplicateC, duplicateD], { level: "somewhat-similar" }).some((group) => group.length === 2), "Similares agrupa la misma noticia española cuando cambia el orden de las palabras.");
+assert.equal(groupEntries([duplicateC, duplicateD], { similarityThreshold: 0.82 }).filter((group) => group.length > 1).length, 0, "Un umbral alto no acepta titulares reformulados por compartir palabras completas.");
 assert.equal(groupEntries([duplicateA, duplicateB], { similarityThreshold: 0.98 }).filter((group) => group.length > 1).length, 0, "El umbral configurado afecta a la agrupación de similares.");
 
 console.log("Casos de agrupación de titulares en español: correctos.");

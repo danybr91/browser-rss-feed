@@ -54,7 +54,7 @@ Ayudar a una persona a localizar rápidamente sus fuentes favoritas y las notici
 ## Comandos y verificación
 
 - Comprobar sintaxis: `node --check popup.js`.
-- Empaquetar desde PowerShell: `Compress-Archive -Path manifest.json,popup.html,popup.css,popup.js,background.js,README.md,icons -DestinationPath dist\lector-rss.xpi -Force`.
+- Empaquetar desde PowerShell: incluir `manifest.json`, `popup.html`, `popup.css`, todos los archivos `*.js` de la raíz, `README.md` e `icons/` en el paquete de la extensión.
 - Verificación manual en Firefox: cargar la extensión desde about:debugging y revisar autocompletado, filtros combinados, menú contextual, contador, portada e importación/exportación.
 - No crear pruebas automatizadas salvo petición explícita.
 

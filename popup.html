@@ -27,6 +27,8 @@
     <hr class="detail-divider">
     <div id="detail-media" class="detail-media" role="group" aria-label="Multimedia de la entrada" hidden></div>
     <p id="detail-description"></p>
+    <hr id="detail-categories-divider" class="detail-divider" hidden>
+    <div id="detail-categories" class="detail-categories" aria-label="Categorías de la entrada" hidden></div>
     <div id="detail-similar-actions" class="detail-similar-actions">
       <button id="toggle-detail-similar" type="button" hidden></button>
     </div>
@@ -41,7 +43,12 @@
     <div class="context-menu-separator" role="separator"></div>
     <button id="toggle-entry-favorite" type="button" role="menuitem"></button>
     <button id="toggle-entry-read" type="button" role="menuitem"></button>
+    <div class="context-menu-separator" role="separator"></div>
+    <button id="mark-entry-and-similars-read" type="button" role="menuitem" hidden></button>
+    <button id="mark-entry-and-similars-unread" type="button" role="menuitem" hidden></button>
+    <div id="similar-actions-separator" class="context-menu-separator" role="separator" hidden></div>
     <button id="mark-older-entries-read" type="button" role="menuitem"></button>
+    <button id="mark-older-entries-unread" type="button" role="menuitem"></button>
   </div>
   <section id="manager" hidden>
     <nav id="settings-tabs" class="settings-tabs" role="tablist" aria-label="Ajustes">
@@ -61,24 +68,25 @@
       <section class="options-section">
         <h3>Contenido de las entradas</h3>
         <label for="media-display">Imágenes y vídeos<select id="media-display"><option value="media">Mostrar imágenes y otros medios</option><option value="text">Solo texto y enlaces a medios</option></select></label>
+        <label class="menu-checkbox"><input id="show-categories-in-list" type="checkbox"><span>Mostrar categorías en el listado</span></label>
       </section>
       <section class="options-section">
         <h3>Formato de fecha</h3>
         <label for="entry-date-format">Mostrar fechas como<select id="entry-date-format"><option value="short">Día/mes/año y hora</option><option value="long">Fecha larga y hora</option><option value="iso">Año-mes-día y hora</option></select></label>
       </section>
       <section class="options-section">
-        <h3>Entradas similares</h3>
-        <label class="menu-checkbox"><input id="group-similar-entries" type="checkbox"><span>Agrupar entradas similares</span></label>
-        <p class="hint">La más reciente aparece primero; las similares quedan disponibles desde esa entrada.</p>
-        <div class="threshold-label"><label for="similar-threshold">Agrupar entradas</label><output id="similar-threshold-value" for="similar-threshold">Algo similares</output></div>
-        <div class="similarity-threshold-control">
+        <h3 id="similarity-options-title">Agrupación de entradas</h3>
+        <label class="menu-checkbox"><input id="group-similar-entries" type="checkbox"><span>Activar agrupación</span></label>
+        <p id="similarity-options-hint" class="hint">La más reciente aparece primero; las demás se muestran como «Similares».</p>
+        <div id="similarity-threshold-label" class="threshold-label"><label for="similar-threshold">Nivel de agrupación</label><output id="similar-threshold-value" for="similar-threshold">Similares</output></div>
+        <div id="similarity-threshold-control" class="similarity-threshold-control">
           <div class="similarity-threshold-track">
             <span id="similarity-threshold-fill"></span>
           </div>
-          <input id="similar-threshold" type="range" min="0" max="4" step="1" value="2" aria-label="Agrupar entradas">
+          <input id="similar-threshold" type="range" min="0" max="4" step="1" value="2" aria-label="Agrupar entradas" aria-describedby="similarity-level-help">
         </div>
-        <div class="similarity-level-labels" aria-hidden="true"><span>Relacionadas</span><span>Poco</span><span>Algo</span><span>Bastante</span><span>Muy similares</span></div>
-        <p class="hint">Hacia la derecha solo se agrupan versiones casi iguales de la misma noticia, publicadas con menos de 48 horas de diferencia. «Relacionadas» también agrupa noticias del mismo tema, aunque estén separadas en el tiempo.</p>
+        <div class="similarity-level-labels" aria-hidden="true"><span>Relacionadas</span><span>Parecidas</span><span>Similares</span><span>Equivalentes</span><span>Idénticas</span></div>
+        <p id="similarity-level-help" class="hint"></p>
       </section>
       <section class="options-section">
         <h3>Importar y exportar</h3>

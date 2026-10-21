@@ -82,6 +82,7 @@ async function refreshFeeds() {
         return {
           ...item,
           date: refreshedItem?.date || item.date || "",
+          categories: refreshedItem?.categories || item.categories || [],
           media: refreshedItem?.media || item.media || []
         };
       });
