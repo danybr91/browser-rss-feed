@@ -630,55 +630,57 @@ function renderAllEntries(visibleFeeds = feeds) {
   const visibleEntryKeys = new Set(items.map(getEntryKey));
   const entryOrder = new Map(items.map((entry, index) => [getEntryKey(entry), index]));
   const allEntries = showingFavorites ? items : feeds.flatMap((feed) => (feed.items || []).map((item) => ({ feed, item })));
+  const allEntryOrder = new Map(allEntries.map((entry, index) => [getEntryKey(entry), index]));
+  const newestFirst = (left, right) => {
+    const leftDate = getEntryTimestamp(left.item.date);
+    const rightDate = getEntryTimestamp(right.item.date);
+    if (Number.isFinite(leftDate) && Number.isFinite(rightDate) && leftDate !== rightDate) return rightDate - leftDate;
+    if (Number.isFinite(leftDate) !== Number.isFinite(rightDate)) return Number.isFinite(rightDate) ? 1 : -1;
+    return (allEntryOrder.get(getEntryKey(left)) ?? Infinity) - (allEntryOrder.get(getEntryKey(right)) ?? Infinity);
+  };
   const filterSimilarOnly = preferences.similarOnly && !showingFavorites;
+  const detectedGroups = showingFavorites ? [] : RssDuplicateDetector.groupEntries(allEntries, { level: preferences.similarityLevel });
+  const similarGroupByEntry = new Map();
+  for (const group of detectedGroups) {
+    for (const entry of group) similarGroupByEntry.set(getEntryKey(entry), group);
+  }
   const allGroups = ((preferences.groupSimilarEntries || filterSimilarOnly) && !showingFavorites
-    ? RssDuplicateDetector.groupEntries(allEntries, { level: preferences.similarityLevel })
+    ? detectedGroups
     : items.map((entry) => [entry]))
     .filter((group) => !filterSimilarOnly || group.length > 1);
   const visibleGroups = allGroups
-    .map((group) => group.filter((entry) => visibleEntryKeys.has(getEntryKey(entry))))
+    .map((group) => group.filter((entry) => visibleEntryKeys.has(getEntryKey(entry))).sort(newestFirst))
     .filter((group) => group.length)
     .sort((left, right) => (entryOrder.get(getEntryKey(left[0])) ?? Infinity) - (entryOrder.get(getEntryKey(right[0])) ?? Infinity));
   const groups = preferences.groupSimilarEntries || filterSimilarOnly
     ? visibleGroups
     : visibleGroups.flatMap((group) => group.map((entry) => [entry]));
   for (const group of groups) {
+    const { feed, item } = group[0];
+    const detectedGroup = similarGroupByEntry.get(getEntryKey(group[0])) || group;
+    const similarEntries = detectedGroup.filter((entry) => getEntryKey(entry) !== getEntryKey(group[0])).sort(newestFirst);
     if (group.length === 1) {
-      const { feed, item } = group[0];
-      box.append(createEntryButton(feed, item));
+      const entryButton = createEntryButton(feed, item);
+      if (similarEntries.length) {
+        const groupElement = document.createElement("div");
+        groupElement.className = "entry-duplicate-group";
+        const duplicateEntries = createSimilarEntriesList(similarEntries, similarEntries.filter(({ item: similarItem }) => similarItem.unread).length);
+        groupElement.append(entryButton, duplicateEntries.toggle, duplicateEntries.list);
+        box.append(groupElement);
+      } else {
+        box.append(entryButton);
+      }
       continue;
     }
 
     const groupElement = document.createElement("div");
     groupElement.className = "entry-duplicate-group";
     const unreadCount = group.filter(({ item }) => item.unread).length;
-    const { feed, item } = group[0];
     const primaryEntry = createEntryButton(feed, item);
     primaryEntry.setAttribute("aria-label", `${item.title} · ${group.length} entradas agrupadas${unreadCount ? `, ${unreadCount} sin leer` : ""}`);
 
-    const duplicateEntries = document.createElement("div");
-    duplicateEntries.className = "entry-duplicate-members";
-    duplicateEntries.hidden = true;
-    for (const duplicate of group.slice(1)) {
-      duplicateEntries.append(createEntryButton(duplicate.feed, duplicate.item));
-    }
-
-    const toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.className = "entry-duplicate-toggle";
-    toggle.append(createIcon("repeat-2"));
-    const toggleLabel = document.createElement("span");
-    toggle.append(toggleLabel);
-    toggle.setAttribute("aria-expanded", "false");
-    const toggleText = (expanded) => `${expanded ? "Ocultar" : "Mostrar"} ${group.length - 1} similares${unreadCount ? ` · ${unreadCount} sin leer` : ""}`;
-    toggleLabel.textContent = toggleText(false);
-    toggle.onclick = () => {
-      duplicateEntries.hidden = !duplicateEntries.hidden;
-      const expanded = !duplicateEntries.hidden;
-      toggle.setAttribute("aria-expanded", String(expanded));
-      toggleLabel.textContent = toggleText(expanded);
-    };
-    groupElement.append(primaryEntry, toggle, duplicateEntries);
+    const duplicateEntries = createSimilarEntriesList(similarEntries, unreadCount);
+    groupElement.append(primaryEntry, duplicateEntries.toggle, duplicateEntries.list);
     box.append(groupElement);
   }
   if (!groups.length) {
@@ -700,8 +702,43 @@ function renderAllEntries(visibleFeeds = feeds) {
   }
 }
 
+function createSimilarEntriesList(entries, unreadCount) {
+  const list = document.createElement("div");
+  list.className = "entry-duplicate-members";
+  list.hidden = true;
+  for (const entry of entries) list.append(createEntryButton(entry.feed, entry.item));
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "entry-duplicate-toggle";
+  toggle.append(createIcon("repeat-2"));
+  const label = document.createElement("span");
+  toggle.append(label);
+  toggle.setAttribute("aria-expanded", "false");
+  const toggleText = (expanded) => `${expanded ? "Ocultar" : "Mostrar"} ${entries.length} similares${unreadCount ? ` · ${unreadCount} sin leer` : ""}`;
+  label.textContent = toggleText(false);
+  toggle.onclick = () => {
+    list.hidden = !list.hidden;
+    const expanded = !list.hidden;
+    toggle.setAttribute("aria-expanded", String(expanded));
+    label.textContent = toggleText(expanded);
+  };
+  return { toggle, list };
+}
+
 function getEntryKey({ feed, item }) {
   return `${feed.id}\u0000${item.id}`;
+}
+
+function getEntryTimestamp(value) {
+  if (typeof value === "number") return value < 1e12 ? value * 1000 : value;
+  const text = String(value || "").trim();
+  if (/^\d{10,13}$/.test(text)) {
+    const numericDate = Number(text);
+    return text.length === 10 ? numericDate * 1000 : numericDate;
+  }
+  const timestamp = Date.parse(text);
+  return Number.isFinite(timestamp) ? timestamp : NaN;
 }
 
 function createEntryButton(feed, item, onNavigate = null) {
@@ -757,27 +794,17 @@ function createEntryButton(feed, item, onNavigate = null) {
 
 function getFilteredEntries(visibleFeeds) {
   let items = visibleFeeds.flatMap((feed) => (feed.items || []).map((item) => ({ feed, item })));
-  const getTimestamp = (date) => {
-    if (typeof date === "number") return date < 1e12 ? date * 1000 : date;
-    const value = String(date || "").trim();
-    if (/^\d{10,13}$/.test(value)) {
-      const numericDate = Number(value);
-      return value.length === 10 ? numericDate * 1000 : numericDate;
-    }
-    const timestamp = Date.parse(value);
-    return Number.isFinite(timestamp) ? timestamp : NaN;
-  };
   if (preferences.entryDateRange === "12h") {
     const cutoff = Date.now() - 12 * 60 * 60 * 1000;
     items = items.filter(({ item }) => {
-      const timestamp = getTimestamp(item.date);
+      const timestamp = getEntryTimestamp(item.date);
       return Number.isFinite(timestamp) && timestamp >= cutoff;
     });
   } else if (preferences.entryDateRange !== "all") {
     const days = Number(preferences.entryDateRange.slice(0, -1));
     const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
     items = items.filter(({ item }) => {
-      const timestamp = getTimestamp(item.date);
+      const timestamp = getEntryTimestamp(item.date);
       return Number.isFinite(timestamp) && timestamp >= cutoff;
     });
   }
