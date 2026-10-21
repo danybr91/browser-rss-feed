@@ -377,7 +377,7 @@ h1 { margin: 0; font-size: 17px; line-height: 1.2; }
 #detail-link { text-decoration: none; }
 .favorite-toggle { width: 38px; padding: 6px; }
 .favorite-toggle[aria-pressed="true"] { border-color: var(--favorite-border); background: var(--favorite-bg); color: var(--favorite-text); }
-.detail-back:hover, .favorite-toggle:hover { background: var(--hover-bg); }
+.detail-back:hover, #detail-link:hover, .favorite-toggle:hover { background: var(--hover-bg); }
 
 .sources-heading, .options-section h3 { margin: 0; font-size: 14px; }
 .sources-heading { margin: 10px 0 8px; }
