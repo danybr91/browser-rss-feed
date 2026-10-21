@@ -817,7 +817,7 @@ function getFilteredEntries(visibleFeeds) {
     });
   }
   const order = preferences.entryOrder === "asc" ? 1 : -1;
-  items.sort((a, b) => order * ((getTimestamp(a.item.date) || 0) - (getTimestamp(b.item.date) || 0)));
+  items.sort((a, b) => order * ((getEntryTimestamp(a.item.date) || 0) - (getEntryTimestamp(b.item.date) || 0)));
   return items;
 }
 
@@ -845,6 +845,17 @@ function renderEntryDetail(item) {
   $("entries").hidden = true;
   $("entry-detail").hidden = false;
   $("detail-title").textContent = item.title;
+  const detailDate = $("detail-date");
+  detailDate.hidden = !item.date;
+  if (item.date) {
+    detailDate.textContent = formatEntryDate(item.date);
+    const timestamp = getEntryTimestamp(item.date);
+    if (Number.isFinite(timestamp)) detailDate.dateTime = new Date(timestamp).toISOString();
+    else detailDate.removeAttribute("datetime");
+  } else {
+    detailDate.textContent = "";
+    detailDate.removeAttribute("datetime");
+  }
   const mediaContainer = $("detail-media");
   mediaContainer.replaceChildren();
   for (const media of (item.media || []).slice(0, 8)) {
