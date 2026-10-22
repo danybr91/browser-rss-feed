@@ -62,6 +62,7 @@ async function scheduleFeedRefresh() {
   const interval = Number.isSafeInteger(preferences.refreshIntervalMinutes) && preferences.refreshIntervalMinutes >= 1
     ? preferences.refreshIntervalMinutes
     : DEFAULT_REFRESH_INTERVAL_MINUTES;
+  await browser.alarms.clear("rss-poll");
   await browser.alarms.create("rss-poll", { delayInMinutes: interval });
 }
 
