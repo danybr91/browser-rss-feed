@@ -1,11 +1,14 @@
 function parseFeedItem(node, fallbackTitle = "", baseUrl = "") {
-  const text = (selector) => node.querySelector(selector)?.textContent?.trim() || "";
-  const link = node.querySelector("link[rel='alternate']")?.getAttribute("href") ||
-    node.querySelector("link")?.getAttribute("href") || text("link");
+  const children = Array.from(node.children);
+  const child = (localName) => children.find((element) => element.localName === localName);
+  const text = (localName) => child(localName)?.textContent?.trim() || "";
+  const links = children.filter((element) => element.localName === "link");
+  const alternateLink = links.find((element) => element.getAttribute("rel") === "alternate") || links[0];
+  const link = alternateLink?.getAttribute("href") || alternateLink?.textContent?.trim() || text("link");
   const id = text("guid") || text("id") || link;
   const description = node.getElementsByTagNameNS("*", "encoded")[0]?.textContent?.trim() ||
     text("description") || text("summary") || text("content");
-  const categories = [...new Set(Array.from(node.children)
+  const categories = [...new Set(children
     .filter((element) => ["category", "subject"].includes(element.localName) && element.namespaceURI !== "http://search.yahoo.com/mrss/")
     .map((element) => (element.getAttribute("label") || element.getAttribute("term") || element.textContent || "").trim())
     .filter(Boolean))];
@@ -38,7 +41,7 @@ function parseFeedItem(node, fallbackTitle = "", baseUrl = "") {
   for (const enclosure of node.getElementsByTagNameNS("*", "enclosure")) {
     addMedia(enclosure.getAttribute("url"), enclosure.getAttribute("type"));
   }
-  for (const linkNode of node.querySelectorAll("link[rel='enclosure']")) {
+  for (const linkNode of links.filter((element) => element.getAttribute("rel") === "enclosure")) {
     addMedia(linkNode.getAttribute("href"), linkNode.getAttribute("type"));
   }
   for (const content of node.getElementsByTagNameNS("*", "content")) {
@@ -70,4 +73,18 @@ function isHttpUrl(value) {
   } catch {
     return false;
   }
+}
+
+function parseFeedItems(xmlText, feedUrl) {
+  const xml = new DOMParser().parseFromString(xmlText, "text/xml");
+  if (xml.getElementsByTagName("parsererror").length || xml.getElementsByTagNameNS("*", "parsererror").length) {
+    throw new Error("RSS/XML no válido");
+  }
+  if (xml.documentElement?.localName?.toLowerCase() === "html") {
+    throw new Error("El servidor devolvió una página HTML; inicia sesión y comprueba la URL RSS.");
+  }
+  return Array.from(xml.getElementsByTagName("*"))
+    .filter((element) => element.localName === "item" || element.localName === "entry")
+    .map((item) => parseFeedItem(item, "Sin título", feedUrl))
+    .filter((item) => item.title && isHttpUrl(item.url));
 }

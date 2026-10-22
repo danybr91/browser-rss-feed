@@ -79,7 +79,7 @@ Las fuentes pueden requerir acceso a sitios HTTP o HTTPS. Ese acceso se utiliza 
 
 ## Compatibilidad
 
-El proyecto utiliza las API de WebExtensions y el formato Manifest V2. La compatibilidad depende de que el navegador implemente las API utilizadas; el manifiesto actual declara Firefox como plataforma de destino.
+El proyecto utiliza las API de WebExtensions y el formato Manifest V3. `manifest.json` es el manifiesto de Firefox; para Chrome 148 o posterior, ejecuta `pwsh -NoProfile -ExecutionPolicy Bypass -File docs/scripts/preparar-chrome.ps1` y carga `dist/chrome` como extensión desempaquetada. Firefox usa scripts de fondo no persistentes desde la versión 140 (142 en Android); la compatibilidad final depende de validar las API en ambos navegadores.
 
 En Firefox para Android, el lector se abre con una web cargada desde el menú **⋮ → Extensiones → Lector RSS** y ocupa toda la pantalla. Como allí no se ve el contador del icono, cuando una actualización trae entradas nuevas en categorías con la opción **Notificar activamente**, se muestra una única notificación del sistema con esas categorías; al tocarla se abre la lista de entradas. El menú contextual para añadir enlaces como fuente no está disponible en Android.
 

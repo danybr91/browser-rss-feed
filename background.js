@@ -1,13 +1,23 @@
-const DEFAULT_REFRESH_INTERVAL_MINUTES = 60;
+if (typeof importScripts === "function") importScripts("feed-parser.js");
 
-// Firefox Android no tiene menús contextuales para extensiones.
-browser.menus?.create({
-  id: "rss-add-link-source",
-  title: "Añadir enlace como fuente RSS",
-  contexts: ["link"]
+const DEFAULT_REFRESH_INTERVAL_MINUTES = 60;
+const extensionAction = browser.action || browser.browserAction;
+const extensionMenus = browser.menus || browser.contextMenus;
+let offscreenDocumentReady = null;
+
+// Firefox Android no tiene menús contextuales para extensiones. Crear el menú
+// al instalar evita duplicados cada vez que Chrome reactiva el service worker.
+browser.runtime.onInstalled.addListener(async () => {
+  if (!extensionMenus) return;
+  await extensionMenus.removeAll();
+  extensionMenus.create({
+    id: "rss-add-link-source",
+    title: "Añadir enlace como fuente RSS",
+    contexts: ["link"]
+  });
 });
 
-browser.menus?.onClicked.addListener(async (info) => {
+extensionMenus?.onClicked.addListener(async (info) => {
   if (info.menuItemId !== "rss-add-link-source" || typeof info.linkUrl !== "string") return;
   try {
     const url = new URL(info.linkUrl);
@@ -17,7 +27,7 @@ browser.menus?.onClicked.addListener(async (info) => {
       pendingFeedLink: { url: url.href, title: (info.linkText || "").trim().slice(0, 200) },
       suspendedFeedDraft: feedDraft || null
     });
-    await browser.browserAction.openPopup();
+    await extensionAction.openPopup();
   } catch (error) {
     console.error("No se pudo abrir el formulario para añadir el enlace RSS.", error);
   }
@@ -55,6 +65,38 @@ async function scheduleFeedRefresh() {
   await browser.alarms.create("rss-poll", { delayInMinutes: interval });
 }
 
+async function parseFeedResponse(xmlText, feedUrl) {
+  if (typeof DOMParser !== "undefined") return parseFeedItems(xmlText, feedUrl);
+  if (!browser.offscreen) throw new Error("Este navegador no permite analizar feeds desde el proceso de fondo.");
+  await ensureOffscreenParser();
+  const result = await browser.runtime.sendMessage({ type: "parse-rss-feed", xmlText, feedUrl });
+  if (result?.error) throw new Error(result.error);
+  return result?.items || [];
+}
+
+async function ensureOffscreenParser() {
+  if (offscreenDocumentReady) return offscreenDocumentReady;
+  offscreenDocumentReady = (async () => {
+    const documentUrl = browser.runtime.getURL("offscreen-parser.html");
+    const contexts = await browser.runtime.getContexts({
+      contextTypes: ["OFFSCREEN_DOCUMENT"],
+      documentUrls: [documentUrl]
+    });
+    if (contexts.length) return;
+    await browser.offscreen.createDocument({
+      url: "offscreen-parser.html",
+      reasons: ["DOM_PARSER"],
+      justification: "Analizar el XML de las fuentes RSS y extraer sus entradas y medios."
+    });
+  })();
+  try {
+    await offscreenDocumentReady;
+  } catch (error) {
+    offscreenDocumentReady = null;
+    throw error;
+  }
+}
+
 async function refreshAndSchedule() {
   try {
     await refreshFeeds();
@@ -78,12 +120,7 @@ async function refreshFeeds() {
     try {
       const response = await fetch(feed.url, { credentials: "include", cache: "no-store" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const xml = new DOMParser().parseFromString(await response.text(), "text/xml");
-      if (xml.querySelector("parsererror")) throw new Error("RSS/XML no válido");
-      if (xml.documentElement?.localName?.toLowerCase() === "html") throw new Error("El servidor devolvió una página HTML; inicia sesión y comprueba la URL RSS.");
-      const items = [...xml.querySelectorAll("item, entry")]
-        .map((item) => parseFeedItem(item, "Sin título", feed.url))
-        .filter((item) => item.title && isHttpUrl(item.url));
+      const items = await parseFeedResponse(await response.text(), feed.url);
       const old = feed.items || [];
       const known = new Set(old.map((item) => item.id));
       const added = items.filter((item) => !known.has(item.id)).map((item) => ({ ...item, unread: true }));
@@ -121,7 +158,7 @@ async function notifyUpdatedCategories(tags) {
   if (os !== "android") return;
   browser.notifications.create("rss-new-entries", {
     type: "basic",
-    iconUrl: browser.runtime.getURL("icons/rss.svg"),
+    iconUrl: browser.runtime.getURL("icons/rss-128.png"),
     title: tags.length === 1 ? "Novedades en 1 categoría" : `Novedades en ${tags.length} categorías`,
     message: tags.join(", ")
   });
@@ -147,6 +184,6 @@ async function updateUnreadBadge() {
   const unreadCount = feeds
     .filter((feed) => (feed.tags || []).some((tag) => badgeTags.has(tag)))
     .reduce((total, feed) => total + (feed.items || []).filter((item) => item.unread).length, 0);
-  browser.browserAction.setBadgeText({ text: unreadCount ? String(unreadCount) : "" });
-  if (unreadCount) browser.browserAction.setBadgeBackgroundColor({ color: "#2673c9" });
+  await extensionAction.setBadgeText({ text: unreadCount ? String(unreadCount) : "" });
+  if (unreadCount) await extensionAction.setBadgeBackgroundColor({ color: "#2673c9" });
 }

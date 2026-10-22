@@ -46,7 +46,7 @@ Ayudar a una persona a localizar rápidamente sus fuentes favoritas y las notici
 
 ## Proyecto y convenciones
 
-- Extensión Firefox Manifest V2, sin dependencias.
+- Extensión WebExtension Manifest V3, sin dependencias.
 - Interfaz en `popup.html`, estilos en `popup.css`, lógica en `popup.js`, actualizaciones de feeds en `background.js`.
 - Preferir cambios pequeños y reutilizar el almacenamiento y patrones actuales.
 - No añadir dependencias ni cambiar la arquitectura para esta función.
@@ -54,7 +54,7 @@ Ayudar a una persona a localizar rápidamente sus fuentes favoritas y las notici
 ## Comandos y verificación
 
 - Comprobar sintaxis: `node --check popup.js`.
-- Empaquetar desde PowerShell: incluir `manifest.json`, `popup.html`, `popup.css`, todos los archivos `*.js` de la raíz, `README.md` e `icons/` en el paquete de la extensión.
+- Empaquetar desde PowerShell: incluir `manifest.json`, las páginas HTML de la raíz, `popup.css`, todos los archivos `*.js` de la raíz, `README.md` e `icons/` en el paquete de la extensión.
 - Verificación manual en Firefox: cargar la extensión desde about:debugging y revisar autocompletado, filtros combinados, menú contextual, contador, portada e importación/exportación.
 - No crear pruebas automatizadas salvo petición explícita.
 

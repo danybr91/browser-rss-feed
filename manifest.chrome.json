@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Lector y Agregador RSS",
+  "version": "1.0.4",
+  "description": "Lector y agregador RSS sencillo con contador de entradas sin leer.",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; img-src 'self' http: https:; media-src http: https:"
+  },
+  "icons": {
+    "16": "icons/rss-16.png",
+    "32": "icons/rss-32.png",
+    "48": "icons/rss-48.png",
+    "128": "icons/rss-128.png"
+  },
+  "permissions": ["storage", "alarms", "contextMenus", "notifications", "offscreen"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "minimum_chrome_version": "148",
+  "action": {
+    "default_title": "Lector RSS",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/rss-16.png",
+      "32": "icons/rss-32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}
