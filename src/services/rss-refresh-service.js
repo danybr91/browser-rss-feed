@@ -1,10 +1,13 @@
 globalThis.RSSRefreshService = (() => {
+  //#region Categorías de notificación
   function getBadgeTags(feeds, preferences) {
     return new Set(Array.isArray(preferences.badgeTags)
       ? preferences.badgeTags
       : feeds.filter((feed) => feed.notify).flatMap((feed) => feed.tags?.length ? feed.tags : ["General"]));
   }
+  //#endregion
 
+  //#region Servicio de actualización
   function create({ getFeedsAndPreferences, clearDismissedErrors, fetchFeedItems, saveRefreshResult, notifyRefreshing, notifyUpdated, notifyUpdatedCategories }) {
     async function refresh() {
       const { feeds = [], preferences = {} } = await getFeedsAndPreferences();
@@ -51,6 +54,7 @@ globalThis.RSSRefreshService = (() => {
 
     return { refresh };
   }
+  //#endregion
 
   return { create, getBadgeTags };
 })();

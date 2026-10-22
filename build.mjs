@@ -1,6 +1,7 @@
 import { build } from "esbuild";
 import { readFile } from "node:fs/promises";
 
+// Metadata de compilación.
 const packageJson = JSON.parse(await readFile("package.json", "utf8"));
 const buildInfo = {
   parser: `Feedsmith ${packageJson.dependencies.feedsmith}`,
@@ -8,6 +9,7 @@ const buildInfo = {
   builtAt: new Date().toISOString()
 };
 
+// Generación del bundle del parser.
 await build({
   stdin: {
     contents: `import { parseFeed } from "feedsmith"; globalThis.RSSFeedParser = parseFeed; globalThis.RSSBuildInfo = ${JSON.stringify(buildInfo)};`,

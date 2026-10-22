@@ -1,3 +1,4 @@
+//#region Configuración y utilidades
 const $ = (id) => document.getElementById(id);
 let standaloneImport = new URLSearchParams(location.search).get("import") === "1";
 const pageParameters = new URLSearchParams(location.search);
@@ -58,7 +59,9 @@ function getSimilarityLevelFromPercent(value, fallback) {
   if (threshold >= 35) return "somewhat-similar";
   return threshold >= 30 ? "slightly-similar" : "related";
 }
+//#endregion
 
+//#region Inicialización
 document.querySelectorAll("[data-icon]").forEach((icon) => setIcon(icon, icon.dataset.icon));
 if (standaloneImport) {
   document.body.classList.add("standalone-import");
@@ -71,7 +74,9 @@ if (standaloneReader) document.body.classList.add("standalone-reader");
 browser.runtime.getPlatformInfo().then(({ os }) => {
   if (os === "android" && !standaloneImport) document.body.classList.add("standalone-reader");
 });
+//#endregion
 
+//#region Estado y propiedades
 let feeds = [];
 let favorites = [];
 let showingFavorites = pageParameters.get("favorites") === "1";
@@ -104,7 +109,9 @@ let notificationTimer = 0;
 let contextCategoryTag = "";
 let contextFeedAdd = false;
 let contextEntry = null;
+//#endregion
 
+//#region Menús contextuales
 function showCategoryContextMenu(event, tag) {
   event.preventDefault();
   closeEntryContextMenu();
@@ -126,18 +133,6 @@ function closeCategoryContextMenu() {
 function closeEntryContextMenu() {
   $("entry-context-menu").hidden = true;
   contextEntry = null;
-}
-
-async function applyCategorySelection(tag, selectOnly = false) {
-  await clearSelectedEntry();
-  selectedTags = selectOnly
-    ? [tag]
-    : selectedTags.includes(tag)
-      ? selectedTags.filter((selectedTag) => selectedTag !== tag)
-      : [...selectedTags, tag];
-  preferences.selectedTags = selectedTags;
-  await save();
-  render();
 }
 
 function showEntryContextMenu(event, feed, item) {
@@ -188,6 +183,22 @@ function showEntryContextMenu(event, feed, item) {
   menu.style.top = `${Math.max(8, Math.min(event.clientY, innerHeight - rect.height - 8))}px`;
 }
 
+//#endregion
+
+//#region Navegación, avisos y selección
+
+async function applyCategorySelection(tag, selectOnly = false) {
+  await clearSelectedEntry();
+  selectedTags = selectOnly
+    ? [tag]
+    : selectedTags.includes(tag)
+      ? selectedTags.filter((selectedTag) => selectedTag !== tag)
+      : [...selectedTags, tag];
+  preferences.selectedTags = selectedTags;
+  await save();
+  render();
+}
+
 function showManagerPage(page) {
   currentManagerPage = page;
   document.querySelectorAll(".manager-page").forEach((section) => { section.hidden = true; });
@@ -212,9 +223,11 @@ function showManagerPage(page) {
 }
 
 function getCategorySizes(categories) {
+  // Escala por rangos distintos de no leídas para que categorías empatadas conserven el mismo tamaño.
   const unreadLevels = [...new Set(categories.map(({ unread }) => unread))].sort((a, b) => b - a);
   if (unreadLevels.length < 2) return categories.map(() => (CATEGORY_SIZE_MIN + CATEGORY_SIZE_MAX) / 2);
 
+  // La curva depende del puesto relativo, no del número absoluto de entradas sin leer.
   const maxLogRank = Math.log1p(unreadLevels.length - 1);
   const sizesByUnread = new Map(unreadLevels.map((unread, rank) => [
     unread,
@@ -385,7 +398,9 @@ function resizeTagInput() {
   input.style.height = "auto";
   input.style.height = `${Math.max(input.scrollHeight, 36)}px`;
 }
+//#endregion
 
+//#region Carga y renderizado principal
 async function load() {
   const buildInfo = globalThis.RSSBuildInfo;
   $("extension-version").textContent = browser.runtime.getManifest().version;
@@ -495,6 +510,75 @@ async function load() {
   }
   renderFeedList();
   render();
+}
+
+function renderCategoryCloud(availableTags, sourceFeeds) {
+  const nav = $("feed-nav");
+  const categories = availableTags.map((tag) => {
+    const taggedFeeds = sourceFeeds.filter((feed) => (feed.tags || []).includes(tag));
+    const unread = taggedFeeds.reduce((sum, feed) => sum + (feed.items || []).filter((item) => item.unread).length, 0);
+    return { tag, unread };
+  });
+  const sizes = preferences.scaleCategoriesByUnread
+    ? getCategorySizes(categories)
+    : categories.map(() => (CATEGORY_SIZE_MIN + CATEGORY_SIZE_MAX) / 2);
+
+  categories.forEach((category, index) => {
+    nav.append(createCategoryPill(category, sizes[index]));
+  });
+}
+
+function createCategoryPill(category, size) {
+  const pill = document.createElement("button");
+  const notificationsEnabled = preferences.badgeTags.includes(category.tag);
+  pill.type = "button";
+  pill.className = `pill${notificationsEnabled ? " pill-notify" : ""}`;
+  pill.style.setProperty("--pill-scale", String(size / 13));
+  const label = document.createElement("span");
+  label.className = "pill-label";
+  label.textContent = category.tag;
+  pill.append(label);
+  if (notificationsEnabled) {
+    const notificationIcon = createIcon("bell");
+    notificationIcon.classList.add("pill-notification-icon");
+    pill.append(notificationIcon);
+  }
+  if (category.unread) {
+    const badge = document.createElement("span");
+    badge.className = "pill-badge";
+    badge.textContent = String(category.unread);
+    pill.append(badge);
+  }
+  const categorySelected = selectedTags.includes(category.tag);
+  pill.setAttribute("aria-pressed", String(categorySelected));
+  pill.setAttribute("aria-label", `${category.tag}, ${categorySelected ? "seleccionada" : "no seleccionada"}, ${category.unread} entradas sin leer${notificationsEnabled ? ", notificación activa" : ""}`);
+  pill.title = `Clic para ${categorySelected ? "quitar la selección" : "seleccionar"} · clic derecho para opciones${notificationsEnabled ? " · notificaciones activadas" : ""}`;
+  pill.onclick = () => {
+    if (categoryClickTimer) {
+      clearTimeout(categoryClickTimer);
+      categoryClickTimer = null;
+      if (pendingCategoryTag !== category.tag) {
+        void applyCategorySelection(pendingCategoryTag);
+      } else {
+        pendingCategoryTag = "";
+        return;
+      }
+    }
+    pendingCategoryTag = category.tag;
+    categoryClickTimer = setTimeout(() => {
+      categoryClickTimer = null;
+      pendingCategoryTag = "";
+      void applyCategorySelection(category.tag);
+    }, 250);
+  };
+  pill.ondblclick = () => {
+    if (categoryClickTimer) clearTimeout(categoryClickTimer);
+    categoryClickTimer = null;
+    pendingCategoryTag = "";
+    void applyCategorySelection(category.tag, true);
+  };
+  pill.addEventListener("contextmenu", (event) => showCategoryContextMenu(event, category.tag));
+  return pill;
 }
 
 function render() {
@@ -619,65 +703,7 @@ function render() {
     preferences.selectedTags = selectedTags;
     void browser.storage.local.set({ preferences });
   }
-  const categories = availableTags.map((tag) => {
-    const sources = displayFeeds.filter((feed) => (feed.tags || []).includes(tag));
-    return { tag, sources, unread: sources.reduce((sum, feed) => sum + (feed.items || []).filter((item) => item.unread).length, 0) };
-  });
-  const sizes = preferences.scaleCategoriesByUnread
-    ? getCategorySizes(categories)
-    : categories.map(() => (CATEGORY_SIZE_MIN + CATEGORY_SIZE_MAX) / 2);
-  categories.forEach((category, index) => {
-    const pill = document.createElement("button");
-    const notificationsEnabled = preferences.badgeTags.includes(category.tag);
-    pill.type = "button";
-    pill.className = `pill${notificationsEnabled ? " pill-notify" : ""}`;
-    pill.style.setProperty("--pill-scale", String(sizes[index] / 13));
-    const label = document.createElement("span");
-    label.className = "pill-label";
-    label.textContent = category.tag;
-    pill.append(label);
-    if (notificationsEnabled) {
-      const notificationIcon = createIcon("bell");
-      notificationIcon.classList.add("pill-notification-icon");
-      pill.append(notificationIcon);
-    }
-    if (category.unread) {
-      const badge = document.createElement("span");
-      badge.className = "pill-badge";
-      badge.textContent = String(category.unread);
-      pill.append(badge);
-    }
-    const categorySelected = selectedTags.includes(category.tag);
-    pill.setAttribute("aria-pressed", String(categorySelected));
-    pill.setAttribute("aria-label", `${category.tag}, ${categorySelected ? "seleccionada" : "no seleccionada"}, ${category.unread} entradas sin leer${notificationsEnabled ? ", notificación activa" : ""}`);
-    pill.title = `Clic para ${categorySelected ? "quitar la selección" : "seleccionar"} · clic derecho para opciones${notificationsEnabled ? " · notificaciones activadas" : ""}`;
-    pill.onclick = () => {
-      if (categoryClickTimer) {
-        clearTimeout(categoryClickTimer);
-        categoryClickTimer = null;
-        if (pendingCategoryTag !== category.tag) {
-          void applyCategorySelection(pendingCategoryTag);
-        } else {
-          pendingCategoryTag = "";
-          return;
-        }
-      }
-      pendingCategoryTag = category.tag;
-      categoryClickTimer = setTimeout(() => {
-        categoryClickTimer = null;
-        pendingCategoryTag = "";
-        void applyCategorySelection(category.tag);
-      }, 250);
-    };
-    pill.ondblclick = () => {
-      if (categoryClickTimer) clearTimeout(categoryClickTimer);
-      categoryClickTimer = null;
-      pendingCategoryTag = "";
-      void applyCategorySelection(category.tag, true);
-    };
-    pill.addEventListener("contextmenu", (event) => showCategoryContextMenu(event, category.tag));
-    nav.append(pill);
-  });
+  renderCategoryCloud(availableTags, displayFeeds);
   updateReaderHeader();
   const visibleFeeds = feeds.filter((feed) => {
     const matchesSelection = (feed.tags || []).some((tag) => selectedTags.includes(tag));
@@ -687,6 +713,9 @@ function render() {
   restoreExpandedSimilarGroups(expandedSimilarRoots);
 }
 
+//#endregion
+
+//#region Renderizado de entradas y detalle
 function restoreExpandedSimilarGroups(rootKeys) {
   if (!rootKeys.size) return;
   for (const group of $("entries").querySelectorAll(".entry-duplicate-group")) {
@@ -1064,6 +1093,9 @@ function getEntryBodyText(description = "") {
   return new DOMParser().parseFromString(description, "text/html").body.textContent.trim();
 }
 
+//#endregion
+
+//#region Persistencia y validación de fuentes
 function save() { return browser.storage.local.set({ feeds, favorites, preferences }); }
 
 async function toggleFavorite(feed, item) {
@@ -1097,6 +1129,9 @@ async function validateFeed(url) {
     .slice(0, 150);
 }
 
+//#endregion
+
+//#region Barra de herramientas y opciones
 $("settings").onclick = async () => {
   await browser.storage.local.remove("feedDraft");
   showingFavorites = false;
@@ -1283,6 +1318,9 @@ $("group-similar-entries").onchange = async () => {
   await save();
   render();
 };
+//#endregion
+
+//#region Ajustes y acciones sobre entradas
 function getSimilarityLevelIndex() {
   return Math.max(0, SIMILARITY_LEVELS.findIndex((level) => level.id === preferences.similarityLevel));
 }
@@ -1482,6 +1520,9 @@ $("open-entry-tab").onclick = async () => {
     if (["http:", "https:"].includes(url.protocol)) await browser.tabs.create({ url: url.href });
   } catch {}
 };
+//#endregion
+
+//#region Formularios, etiquetas y login
 document.addEventListener("pointerdown", (event) => {
   if (!$("category-context-menu").hidden && !$("category-context-menu").contains(event.target)) closeCategoryContextMenu();
   if (!$("entry-context-menu").hidden && !$("entry-context-menu").contains(event.target)) closeEntryContextMenu();
@@ -1601,17 +1642,35 @@ $("login").onclick = () => {
   if (!["http:", "https:"].includes(feedUrl.protocol)) return alert("La URL debe empezar por http:// o https://.");
   browser.tabs.create({ url: feedUrl.origin });
 };
+//#endregion
+
+//#region Gestión de fuentes
 function appendButtonIcon(button, iconName, label) {
   button.append(createIcon(iconName), document.createTextNode(label));
 }
 
 function renderFeedList() {
-  const list = $("feed-list"); list.replaceChildren();
+  const list = $("feed-list");
+  list.replaceChildren();
   for (const feed of feeds) {
-    const row = document.createElement("li"); row.className = "feed-row";
-    const name = document.createElement("span"); name.className = "feed-name"; name.textContent = feed.title; row.append(name);
-    const edit = document.createElement("button"); appendButtonIcon(edit, "pencil", "Editar"); edit.onclick = () => editFeed(feed.id); row.append(edit);
-    const remove = document.createElement("button"); appendButtonIcon(remove, "trash", "Borrar"); remove.onclick = () => deleteFeed(feed.id); row.append(remove); list.append(row);
+    const row = document.createElement("li");
+    row.className = "feed-row";
+
+    const name = document.createElement("span");
+    name.className = "feed-name";
+    name.textContent = feed.title;
+    row.append(name);
+
+    const edit = document.createElement("button");
+    appendButtonIcon(edit, "pencil", "Editar");
+    edit.onclick = () => editFeed(feed.id);
+    row.append(edit);
+
+    const remove = document.createElement("button");
+    appendButtonIcon(remove, "trash", "Borrar");
+    remove.onclick = () => deleteFeed(feed.id);
+    row.append(remove);
+    list.append(row);
   }
 }
 
@@ -1650,6 +1709,9 @@ function openImporter() {
   const opening = browser.windows ? browser.windows.create({ type: "popup", url, width: 460, height: 470 }) : browser.tabs.create({ url });
   opening.catch((error) => showNotification(`No se pudo abrir el importador: ${error.message}`));
 }
+//#endregion
+
+//#region Importación, exportación e inicio
 $("import-file-button").onclick = openImporter;
 $("select-import-file").onclick = () => {
   $("import-error").hidden = true;
@@ -1799,3 +1861,4 @@ browser.runtime.onMessage.addListener((message) => {
 });
 syncRefreshState();
 load();
+//#endregion

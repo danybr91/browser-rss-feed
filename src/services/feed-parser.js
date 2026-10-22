@@ -1,3 +1,4 @@
+//#region Lectura de nodos RSS y Atom
 function parseFeedItem(node, fallbackTitle = "", baseUrl = "") {
   const children = Array.from(node.children);
   const child = (localName) => children.find((element) => element.localName === localName);
@@ -14,6 +15,7 @@ function parseFeedItem(node, fallbackTitle = "", baseUrl = "") {
     .filter(Boolean))];
   const media = [];
   const addMedia = (rawUrl, type = "", medium = "", forcedKind = "") => {
+    // Limita el número y tamaño de recursos externos guardados por entrada.
     if (!rawUrl || media.length >= 8) return;
     let url;
     try {
@@ -34,6 +36,7 @@ function parseFeedItem(node, fallbackTitle = "", baseUrl = "") {
       if (/\.(avif|bmp|gif|jpe?g|png|webp)$/.test(path)) kind = "image";
       if (/\.(mp4|m4v|ogv|webm)$/.test(path)) kind = "video";
     }
+    // No se admiten SVG como imagen: pueden incluir contenido activo al mostrarse.
     if (!kind || (kind === "image" && (mime === "image/svg+xml" || /\.svgz?$/i.test(url.pathname))) || media.some((item) => item.url === url.href)) return;
     media.push({ url: url.href, kind, type: mime });
   };
@@ -74,7 +77,9 @@ function isHttpUrl(value) {
     return false;
   }
 }
+//#endregion
 
+//#region Normalización de enlaces y multimedia
 function feedValues(value) {
   return value == null ? [] : Array.isArray(value) ? value : [value];
 }
@@ -139,7 +144,9 @@ function feedItemMedia(item, feedUrl, description) {
   }
   return media;
 }
+//#endregion
 
+//#region Normalización de entradas y análisis del feed
 function normalizeFeedItem(item, feedUrl, fallbackTitle) {
   const url = feedItemUrl(feedItemLink(item), feedUrl);
   const categories = [...new Set([
@@ -177,3 +184,4 @@ function parseFeedItems(xmlText, feedUrl, fallbackTitle = "Sin título") {
     .map((item) => normalizeFeedItem(item, feedUrl, fallbackTitle))
     .filter((item) => item.title && isHttpUrl(item.url));
 }
+//#endregion

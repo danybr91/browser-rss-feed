@@ -1,3 +1,4 @@
+// Dependencias, estado y servicio.
 if (typeof importScripts === "function") importScripts("../services/feedsmith-bundle.js", "../services/feed-parser.js", "../services/rss-refresh-service.js");
 
 const DEFAULT_REFRESH_INTERVAL_MINUTES = 60;
@@ -19,6 +20,7 @@ const refreshService = RSSRefreshService.create({
   notifyUpdatedCategories
 });
 
+// Eventos del navegador.
 // Firefox Android no tiene menús contextuales para extensiones. Crear el menú
 // al instalar evita duplicados cada vez que Chrome reactiva el service worker.
 browser.runtime.onInstalled.addListener(async () => {
@@ -72,12 +74,14 @@ browser.runtime.onMessage.addListener((message) => {
   if (message.type === "refresh-status") return { refreshing: activeRefreshCount > 0 };
 });
 
+// Programación y actualización de fuentes.
 async function scheduleFeedRefresh() {
   const { preferences = {} } = await browser.storage.local.get("preferences");
   const interval = Number.isSafeInteger(preferences.refreshIntervalMinutes) && preferences.refreshIntervalMinutes >= 1
     ? preferences.refreshIntervalMinutes
     : DEFAULT_REFRESH_INTERVAL_MINUTES;
   await browser.alarms.clear("rss-poll");
+  // Las alarmas son de una sola ejecución: cada refresco programa la siguiente aunque falle.
   await browser.alarms.create("rss-poll", { delayInMinutes: interval });
 }
 
@@ -133,6 +137,7 @@ async function refreshFeeds() {
   }
 }
 
+// Notificaciones e insignia.
 // En Android el contador del icono no se ve, así que las categorías marcadas para notificar avisan con una única notificación por actualización.
 async function notifyUpdatedCategories(tags) {
   if (!tags.length || !browser.notifications) return;

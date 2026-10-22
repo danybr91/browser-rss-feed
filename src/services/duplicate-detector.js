@@ -1,4 +1,53 @@
+/*
+ * Agrupación de entradas RSS/Atom
+ *
+ * La entrada más reciente encabeza cada grupo. Se utilizan título, URL, fecha y categorías RSS/Atom,
+ * sin depender de diccionarios por idioma ni de las etiquetas configuradas en la extensión.
+ *
+ * Método
+ * 1. URLs con mismo dominio y ruta se agrupan; se ignoran protocolo, query y fragmento. «Idénticas» termina aquí.
+ * 2. Los títulos se normalizan y dividen en trigramas. Sørensen-Dice ponderado por frecuencia reduce el peso de
+ *    fragmentos comunes; no requiere diccionarios ni listas de palabras por idioma.
+ * 3. Para evitar comparar todas las entradas entre sí, solo generan pares los trigramas presentes en 20 entradas o menos.
+ * 4. Los fragmentos frecuentes, como «Show HN» o «released», cuentan menos porque aportan poca información temática.
+ * 5. «Similares» y «Equivalentes» limitan a 48 horas la diferencia entre fechas del grupo. Si falta una fecha,
+ *    esa entrada se compara sin límite temporal. La identidad del enlace tiene prioridad sobre la fecha.
+ * 6. Los pares se unen de más a menos parecidos (union-find). Dos grupos solo se unen si al menos la mitad de sus
+ *    pares cruzados son similares, para evitar cadenas donde A~B y B~C pero A no se relaciona con C.
+ *
+ * Niveles
+ * - «Relacionadas»: categorías RSS/Atom y dc:subject; no usa etiquetas de la extensión. Normaliza mayúsculas y tildes.
+ *   Cada grupo mantiene una categoría común para evitar unir temas distintos mediante entradas con varias categorías.
+ *   Sin categorías, solo puede agruparse por URL idéntica. Categorías distintas no se traducen ni se tratan como sinónimos.
+ * - «Parecidas»: criterio amplio para versiones de una noticia; permite misma fuente y puede producir falsos positivos.
+ * - «Similares» (predeterminado): criterio intermedio, máximo 48 horas; no agrupa URLs distintas de una misma fuente.
+ * - «Equivalentes»: títulos más parecidos, máximo 48 horas; tampoco agrupa URLs distintas de una misma fuente.
+ * - «Idénticas»: solo coincide dominio y ruta, ignorando parámetros.
+ *
+ * Rendimiento
+ * Para n entradas y longitud media L, normalizar y extraer trigramas cuesta O(n·L). El límite de 20 entradas por
+ * trigrama acota cada lista a 190 pares; generar candidatos es O(n·L) con una constante acotada y evaluar cada par
+ * cuesta O(L). El tiempo observado crece casi linealmente con n, aunque el peor caso teórico sigue siendo O(n²·L).
+ * Optimizaciones
+ * - El límite de candidatos es fijo en 20. Antes era el 8 % de las entradas y crecía con n: con 774 entradas,
+ *   el 68 % de todos los pares posibles eran candidatos.
+ * - Se acumula el peso de los trigramas poco frecuentes compartidos para calcular una cota superior de similitud
+ *   y descartar sin más cálculo los pares que no pueden llegar al umbral.
+ * - Los pares se identifican con números en vez de cadenas, se precalcula el peso total de cada título y la
+ *   intersección recorre siempre el conjunto más pequeño. En los conjuntos de prueba, los grupos no cambiaron.
+ *
+ * Medición con Node.js, titulares reales de 19 feeds en español e inglés:
+ * entradas    versión anterior    algoritmo optimizado («Similares»)
+ * 250         188 ms              144 ms
+ * 500         645 ms              262 ms
+ * 1000        2872 ms             468 ms
+ *
+ * Casos de prueba: node docs/scripts/prueba-niveles-similitud.js
+ * Feeds reales en español e inglés: node docs/scripts/prueba-agrupamiento-en-vivo.js [nivel], por ejemplo «related».
+ * Los benchmarks están en tests/benchmarks/.
+ */
 (function (global) {
+  //#region Configuración y niveles de similitud
   const SIMILARITY_THRESHOLD = 0.82;
   const MIN_TITLE_LENGTH = 18;
   // Para unir dos grupos, al menos esta proporción de sus pares debe ser similar; evita cadenas A~B~C~D sin relación.
@@ -15,7 +64,9 @@
     related: { categoriesOnly: true },
     identical: { urlOnly: true }
   };
+  //#endregion
 
+  //#region Normalización y comparación de títulos
   function normalizeThreshold(value, fallback) {
     const threshold = Number(value);
     return Number.isFinite(threshold) ? Math.min(1, Math.max(0, threshold)) : fallback;
@@ -25,6 +76,7 @@
     try {
       const url = new URL(value);
       if (!['http:', 'https:'].includes(url.protocol)) return '';
+      // Los parámetros de consulta suelen ser rastreo o sesión; se comparan dominio y ruta.
       return url.hostname + url.pathname;
     } catch {
       return '';
@@ -86,7 +138,9 @@
     if (leftTitle.length < MIN_TITLE_LENGTH || rightTitle.length < MIN_TITLE_LENGTH) return 0;
     return diceSimilarity(getTrigrams(leftTitle), getTrigrams(rightTitle));
   }
+  //#endregion
 
+  //#region Agrupación de entradas
   function getTimestamp(value) {
     if (typeof value === 'number') return value < 1e12 ? value * 1000 : value;
     const date = String(value || '').trim();
@@ -280,6 +334,7 @@
 
     return collectGroups();
   }
+  //#endregion
 
   global.RssDuplicateDetector = { groupEntries, getTitleSimilarity, SIMILARITY_LEVELS };
 })(globalThis);

@@ -1,3 +1,4 @@
+// Análisis de solicitudes RSS.
 browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type !== "parse-rss-feed") return;
   try {

@@ -1,3 +1,4 @@
+// Vistas configuradas.
 const viewFiles = [
   "views/importer.html",
   "views/reader.html",
@@ -8,6 +9,7 @@ const viewFiles = [
   "views/settings/source-form.html"
 ];
 
+// Carga y arranque de la interfaz.
 async function loadViewFile(path) {
   const response = await fetch(path);
   if (!response.ok) throw new Error(`No se pudo cargar ${path}.`);
