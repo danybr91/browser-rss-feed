@@ -156,6 +156,11 @@ h1 { margin: 0; font-size: 17px; line-height: 1.2; }
 .last-updated { color: var(--muted); font-size: 10px; white-space: nowrap; }
 .toolbar { display: flex; gap: 6px; margin-left: auto; }
 .toolbar button { width: 36px; min-height: 36px; border: 0; padding: 0; font-size: 17px; }
+#refresh.is-refreshing .icon { animation: refresh-spin .9s linear infinite; }
+@keyframes refresh-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  #refresh.is-refreshing .icon { animation-duration: 2.4s; }
+}
 #open-reader-tab { border: 0; }
 .toolbar button[aria-pressed="true"], .toolbar button.is-active { border-color: var(--favorite-border); background: var(--favorite-bg); color: var(--favorite-text); }
 .toolbar button[aria-pressed="true"]:hover, .toolbar button.is-active:hover { background: var(--hover-bg); }

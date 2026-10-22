@@ -4,6 +4,7 @@ const DEFAULT_REFRESH_INTERVAL_MINUTES = 60;
 const extensionAction = browser.action || browser.browserAction;
 const extensionMenus = browser.menus || browser.contextMenus;
 let offscreenDocumentReady = null;
+let activeRefreshCount = 0;
 const refreshService = RSSRefreshService.create({
   getFeedsAndPreferences: () => browser.storage.local.get(["feeds", "preferences"]),
   clearDismissedErrors: () => browser.storage.local.remove("dismissedFeedErrors"),
@@ -68,6 +69,7 @@ updateUnreadBadge();
 
 browser.runtime.onMessage.addListener((message) => {
   if (message.type === "refresh") return refreshFeeds();
+  if (message.type === "refresh-status") return { refreshing: activeRefreshCount > 0 };
 });
 
 async function scheduleFeedRefresh() {
@@ -122,7 +124,13 @@ async function refreshAndSchedule() {
 }
 
 async function refreshFeeds() {
-  return refreshService.refresh();
+  activeRefreshCount++;
+  try {
+    return await refreshService.refresh();
+  } finally {
+    activeRefreshCount--;
+    if (!activeRefreshCount) browser.runtime.sendMessage({ type: "refresh-finished" }).catch(() => {});
+  }
 }
 
 // En Android el contador del icono no se ve, así que las categorías marcadas para notificar avisan con una única notificación por actualización.

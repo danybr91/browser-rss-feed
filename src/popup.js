@@ -1148,7 +1148,32 @@ $("add-feed").onclick = async () => {
   renderTagSuggestions();
   persistFeedDraft({ managerVisible: true, page: "source-form" });
 };
-$("refresh").onclick = async () => { $("refresh").disabled = true; await browser.runtime.sendMessage({ type: "refresh" }); await load(); $("refresh").disabled = false; };
+function setRefreshing(isRefreshing) {
+  const button = $("refresh");
+  button.disabled = isRefreshing;
+  button.classList.toggle("is-refreshing", isRefreshing);
+  button.setAttribute("aria-busy", String(isRefreshing));
+  const label = isRefreshing ? "Actualizando fuentes" : "Actualizar fuentes";
+  button.setAttribute("aria-label", label);
+  button.title = label;
+}
+
+async function syncRefreshState() {
+  try {
+    const { refreshing } = await browser.runtime.sendMessage({ type: "refresh-status" });
+    setRefreshing(Boolean(refreshing));
+  } catch {}
+}
+
+$("refresh").onclick = async () => {
+  setRefreshing(true);
+  try {
+    await browser.runtime.sendMessage({ type: "refresh" });
+    await load();
+  } finally {
+    await syncRefreshState();
+  }
+};
 $("show-favorites").onclick = async () => {
   if (showingFavorites) {
     await returnFromFavorites();
@@ -1744,8 +1769,11 @@ $("import-file").onchange = async (event) => {
 
 browser.runtime.onMessage.addListener((message) => {
   if (message.type === "refreshing") {
+    setRefreshing(true);
     dismissedFeedErrors.clear();
     render();
   } else if (message.type === "updated" || message.type === "imported") load();
+  else if (message.type === "refresh-finished") setRefreshing(false);
 });
+syncRefreshState();
 load();
