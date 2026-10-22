@@ -216,7 +216,7 @@ function updateReaderHeader() {
   if (!$("manager").hidden) return;
   $("last-updated").hidden = feeds.length === 0;
   $("app-title").textContent = showingFavorites ? "Favoritos" : "RSS";
-  $("panel-back").hidden = true;
+  $("panel-back").hidden = !showingFavorites;
   $("show-favorites").setAttribute("aria-pressed", String(showingFavorites));
   $("show-favorites").title = showingFavorites ? "Volver a todas las entradas" : "Mostrar favoritos";
   $("show-favorites").setAttribute("aria-label", $("show-favorites").title);
@@ -1087,6 +1087,14 @@ document.querySelectorAll("[data-settings-page]").forEach((tab) => {
   };
 });
 $("panel-back").onclick = async () => {
+  if (showingFavorites) {
+    showingFavorites = false;
+    detailNavigationStack.length = 0;
+    pendingDetailRestore = null;
+    await clearSelectedEntry();
+    render();
+    return;
+  }
   if (currentManagerPage === "source-form") {
     if (contextFeedAdd) {
       const { suspendedFeedDraft } = await browser.storage.local.get("suspendedFeedDraft");
