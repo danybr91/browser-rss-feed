@@ -85,6 +85,9 @@ let pendingDetailRestore = null;
 let selectedTags = [];
 let categoryClickTimer = null;
 let pendingCategoryTag = "";
+const CATEGORY_SIZE_MIN = 11;
+const CATEGORY_SIZE_MAX = 18;
+const CATEGORY_SIZE_CURVE = 0.3;
 const dismissedFeedErrors = new Set();
 const notificationToast = document.createElement("div");
 notificationToast.className = "notification-toast";
@@ -209,9 +212,16 @@ function showManagerPage(page) {
 }
 
 function getCategorySizes(categories) {
-  const values = categories.map((category) => category.unread);
-  const ranks = [...new Set(values)].sort((a, b) => a - b);
-  return values.map((value) => ranks.length < 2 ? 1 : 1 + Math.round((ranks.indexOf(value) / (ranks.length - 1)) * 2));
+  const unreadLevels = [...new Set(categories.map(({ unread }) => unread))].sort((a, b) => b - a);
+  if (unreadLevels.length < 2) return categories.map(() => (CATEGORY_SIZE_MIN + CATEGORY_SIZE_MAX) / 2);
+
+  const maxLogRank = Math.log1p(unreadLevels.length - 1);
+  const sizesByUnread = new Map(unreadLevels.map((unread, rank) => [
+    unread,
+    CATEGORY_SIZE_MAX - ((CATEGORY_SIZE_MAX - CATEGORY_SIZE_MIN)
+      * ((Math.log1p(rank) / maxLogRank) ** CATEGORY_SIZE_CURVE))
+  ]));
+  return categories.map(({ unread }) => sizesByUnread.get(unread));
 }
 
 function updateToolbarState() {
@@ -415,6 +425,7 @@ async function load() {
     entryDateRange: normalizeEntryDateRange(storedPreferences.entryDateRange),
     mediaDisplay: storedPreferences.mediaDisplay === "text" ? "text" : "media",
     showCategoriesInList: storedPreferences.showCategoriesInList !== false,
+    scaleCategoriesByUnread: storedPreferences.scaleCategoriesByUnread !== false,
     groupSimilarEntries: storedPreferences.groupSimilarEntries !== false,
     similarityLevel,
     entryDateFormat: ["short", "long", "iso"].includes(storedPreferences.entryDateFormat) ? storedPreferences.entryDateFormat : "short",
@@ -435,6 +446,7 @@ async function load() {
   $("refresh-interval").value = String(preferences.refreshIntervalMinutes);
   $("media-display").value = preferences.mediaDisplay;
   $("show-categories-in-list").checked = preferences.showCategoriesInList;
+  $("scale-categories-by-unread").checked = preferences.scaleCategoriesByUnread;
   $("entry-date-format").value = preferences.entryDateFormat;
   $("group-similar-entries").checked = preferences.groupSimilarEntries;
   $("similar-threshold").value = String(getSimilarityLevelIndex());
@@ -611,12 +623,15 @@ function render() {
     const sources = displayFeeds.filter((feed) => (feed.tags || []).includes(tag));
     return { tag, sources, unread: sources.reduce((sum, feed) => sum + (feed.items || []).filter((item) => item.unread).length, 0) };
   });
-  const sizes = getCategorySizes(categories);
+  const sizes = preferences.scaleCategoriesByUnread
+    ? getCategorySizes(categories)
+    : categories.map(() => (CATEGORY_SIZE_MIN + CATEGORY_SIZE_MAX) / 2);
   categories.forEach((category, index) => {
     const pill = document.createElement("button");
     const notificationsEnabled = preferences.badgeTags.includes(category.tag);
     pill.type = "button";
-    pill.className = `pill size-${sizes[index]}${notificationsEnabled ? " pill-notify" : ""}`;
+    pill.className = `pill${notificationsEnabled ? " pill-notify" : ""}`;
+    pill.style.setProperty("--pill-scale", String(sizes[index] / 13));
     const label = document.createElement("span");
     label.className = "pill-label";
     label.textContent = category.tag;
@@ -1250,6 +1265,11 @@ $("show-categories-in-list").onchange = async () => {
   await save();
   render();
 };
+$("scale-categories-by-unread").onchange = async () => {
+  preferences.scaleCategoriesByUnread = $("scale-categories-by-unread").checked;
+  await save();
+  render();
+};
 $("entry-date-format").onchange = async () => {
   preferences.entryDateFormat = ["short", "long", "iso"].includes($("entry-date-format").value)
     ? $("entry-date-format").value
@@ -1704,6 +1724,7 @@ $("import-file").onchange = async (event) => {
       delete preferences.relatedThresholdPercent;
       preferences.mediaDisplay = incomingPreferences.mediaDisplay === "text" ? "text" : "media";
       preferences.showCategoriesInList = incomingPreferences.showCategoriesInList !== false;
+      preferences.scaleCategoriesByUnread = incomingPreferences.scaleCategoriesByUnread !== false;
       preferences.groupSimilarEntries = typeof incomingPreferences.groupSimilarEntries === "boolean"
         ? incomingPreferences.groupSimilarEntries
         : currentGroupingPreference !== false;
@@ -1741,6 +1762,7 @@ $("import-file").onchange = async (event) => {
     $("refresh-interval").value = String(preferences.refreshIntervalMinutes);
     $("media-display").value = preferences.mediaDisplay;
     $("show-categories-in-list").checked = preferences.showCategoriesInList;
+    $("scale-categories-by-unread").checked = preferences.scaleCategoriesByUnread;
     $("entry-date-format").value = preferences.entryDateFormat;
     $("group-similar-entries").checked = preferences.groupSimilarEntries;
     $("similar-threshold").value = String(getSimilarityLevelIndex());

@@ -1,0 +1,92 @@
+[
+  {
+    "title": "BBC News · Portada",
+    "url": "https://feeds.bbci.co.uk/news/rss.xml",
+    "tags": ["Actualidad", "Mundo"]
+  },
+  {
+    "title": "BBC News · Mundo",
+    "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+    "tags": ["Mundo", "Europa"]
+  },
+  {
+    "title": "BBC News · Europa",
+    "url": "https://feeds.bbci.co.uk/news/world/europe/rss.xml",
+    "tags": ["Europa", "Actualidad"]
+  },
+  {
+    "title": "BBC News · Tecnología",
+    "url": "https://feeds.bbci.co.uk/news/technology/rss.xml",
+    "tags": ["Tecnología", "Ciencia"]
+  },
+  {
+    "title": "BBC News · Ciencia y medioambiente",
+    "url": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
+    "tags": ["Ciencia", "Clima", "Espacio"]
+  },
+  {
+    "title": "BBC News · Economía",
+    "url": "https://feeds.bbci.co.uk/news/business/rss.xml",
+    "tags": ["Economía", "Actualidad"]
+  },
+  {
+    "title": "BBC News · Salud",
+    "url": "https://feeds.bbci.co.uk/news/health/rss.xml",
+    "tags": ["Salud", "Ciencia"]
+  },
+  {
+    "title": "BBC News · Cultura",
+    "url": "https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml",
+    "tags": ["Cultura", "Actualidad"]
+  },
+  {
+    "title": "BBC Sport",
+    "url": "https://feeds.bbci.co.uk/sport/rss.xml",
+    "tags": ["Deportes"]
+  },
+  {
+    "title": "NASA · Noticias",
+    "url": "https://www.nasa.gov/news-release/feed/",
+    "tags": ["Espacio", "Ciencia", "Tecnología"]
+  },
+  {
+    "title": "NASA · Tecnología",
+    "url": "https://www.nasa.gov/technology/feed/",
+    "tags": ["Tecnología", "Ciencia"]
+  },
+  {
+    "title": "Debian · Noticias",
+    "url": "https://www.debian.org/News/news.en.rdf",
+    "tags": ["Linux", "Tecnología", "Actualidad"]
+  },
+  {
+    "title": "Debian · Avisos de seguridad",
+    "url": "https://www.debian.org/security/dsa.en.rdf",
+    "tags": ["Seguridad", "Linux", "Tecnología"]
+  },
+  {
+    "title": "Mozilla Add-ons Blog",
+    "url": "https://addons.mozilla.org/blog/feed.xml",
+    "tags": ["Tecnología", "Seguridad"]
+  },
+  {
+    "title": "Le Monde · Ciencia",
+    "url": "https://www.lemonde.fr/sciences/rss_full.xml",
+    "tags": ["Ciencia", "Salud"]
+  },
+  {
+    "title": "Le Monde · Economía",
+    "url": "https://www.lemonde.fr/economie/rss_full.xml",
+    "tags": ["Economía", "Actualidad"]
+  },
+  {
+    "title": "Le Monde · Planeta",
+    "url": "https://www.lemonde.fr/planete/rss_full.xml",
+    "tags": ["Clima", "Ciencia"]
+  },
+  {
+    "title": "Le Monde · Cultura",
+    "url": "https://www.lemonde.fr/culture/rss_full.xml",
+    "tags": ["Cultura"]
+  }
+]
