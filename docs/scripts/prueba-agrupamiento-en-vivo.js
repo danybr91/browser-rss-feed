@@ -1,6 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
-require("../../duplicate-detector.js");
+require("../../src/services/duplicate-detector.js");
 
 const feedFile = path.join(__dirname, "..", "ejemplo-feeds-agrupamiento.json");
 const feeds = fs.existsSync(feedFile) ? JSON.parse(fs.readFileSync(feedFile, "utf8")) : [

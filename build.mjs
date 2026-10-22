@@ -20,5 +20,5 @@ await build({
   platform: "browser",
   target: "es2022",
   format: "iife",
-  outfile: "feedsmith-bundle.js"
+  outfile: "src/services/feedsmith-bundle.js"
 });

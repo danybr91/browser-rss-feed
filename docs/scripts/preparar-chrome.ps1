@@ -3,11 +3,16 @@ $chromeManifest = Get-Content (Join-Path $extensionRoot "manifest.chrome.json") 
 $firefoxManifest = Get-Content (Join-Path $extensionRoot "manifest.json") -Raw | ConvertFrom-Json
 $chromeManifest.version = $firefoxManifest.version
 $outputDirectory = Join-Path $extensionRoot "dist\chrome"
+$resolvedOutputDirectory = [System.IO.Path]::GetFullPath($outputDirectory)
+$resolvedDistDirectory = [System.IO.Path]::GetFullPath((Join-Path $extensionRoot "dist")) + [System.IO.Path]::DirectorySeparatorChar
+if (-not $resolvedOutputDirectory.StartsWith($resolvedDistDirectory, [System.StringComparison]::OrdinalIgnoreCase)) {
+  throw "La ruta de salida queda fuera de dist: $resolvedOutputDirectory"
+}
 
+if (Test-Path $resolvedOutputDirectory) {
+  Remove-Item -LiteralPath $resolvedOutputDirectory -Recurse -Force
+}
 New-Item -ItemType Directory -Force -Path $outputDirectory | Out-Null
-Get-ChildItem -Path $extensionRoot -File | Where-Object { $_.Extension -in ".js", ".html" } |
-  Copy-Item -Destination $outputDirectory -Force
-Copy-Item (Join-Path $extensionRoot "popup.css") -Destination $outputDirectory -Force
 Copy-Item (Join-Path $extensionRoot "README.md") -Destination $outputDirectory -Force
-Copy-Item (Join-Path $extensionRoot "icons") -Destination $outputDirectory -Recurse -Force
+Copy-Item (Join-Path $extensionRoot "src") -Destination $outputDirectory -Recurse -Force
 $chromeManifest | ConvertTo-Json -Depth 20 | Set-Content (Join-Path $outputDirectory "manifest.json") -Encoding utf8

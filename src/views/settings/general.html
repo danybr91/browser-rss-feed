@@ -1,0 +1,41 @@
+<section id="general-settings-page" class="manager-page" hidden>
+      <section class="options-section">
+        <h3>Actualización automática</h3>
+        <label class="refresh-interval-label" for="refresh-interval">Intervalo en minutos<input id="refresh-interval" type="number" min="1" step="1" required></label>
+        <p class="hint">Las fuentes se actualizan al iniciar Firefox y con este intervalo mientras esté abierto.</p>
+      </section>
+      <section class="options-section">
+        <h3>Contenido de las entradas</h3>
+        <label for="media-display">Imágenes y vídeos<select id="media-display"><option value="media">Mostrar imágenes y otros medios</option><option value="text">Solo texto y enlaces a medios</option></select></label>
+        <label class="menu-checkbox"><input id="show-categories-in-list" type="checkbox"><span>Mostrar categorías en el listado</span></label>
+      </section>
+      <section class="options-section">
+        <h3>Formato de fecha</h3>
+        <label for="entry-date-format">Mostrar fechas como<select id="entry-date-format"><option value="short">Día/mes/año y hora</option><option value="long">Fecha larga y hora</option><option value="iso">Año-mes-día y hora</option></select></label>
+      </section>
+      <section class="options-section">
+        <h3 id="similarity-options-title">Agrupación de entradas</h3>
+        <label class="menu-checkbox"><input id="group-similar-entries" type="checkbox"><span>Activar agrupación</span></label>
+        <p id="similarity-options-hint" class="hint">La más reciente aparece primero; las demás se muestran como «Similares».</p>
+        <div id="similarity-threshold-label" class="threshold-label"><label for="similar-threshold">Nivel de agrupación</label><output id="similar-threshold-value" for="similar-threshold">Similares</output></div>
+        <div id="similarity-threshold-control" class="similarity-threshold-control">
+          <div class="similarity-threshold-track">
+            <span id="similarity-threshold-fill"></span>
+          </div>
+          <input id="similar-threshold" type="range" min="0" max="4" step="1" value="2" aria-label="Agrupar entradas" aria-describedby="similarity-level-help">
+        </div>
+        <div class="similarity-level-labels" aria-hidden="true"><span>Relacionadas</span><span>Parecidas</span><span>Similares</span><span>Equivalentes</span><span>Idénticas</span></div>
+        <p id="similarity-level-help" class="hint"></p>
+      </section>
+      <section class="options-section">
+        <h3>Importar y exportar</h3>
+        <p class="hint">Guarda ajustes generales, filtros y configuración de fuentes. No incluye sus entradas; los favoritos sí conservan su contenido.</p>
+        <div class="form-actions import-actions"><button id="export-json" type="button"><span class="icon" data-icon="download" aria-hidden="true"></span>Exportar JSON</button><button id="import-file-button" type="button"><span class="icon" data-icon="upload" aria-hidden="true"></span>Importar JSON</button></div>
+      </section>
+      <section class="options-section">
+        <h3>Acerca de</h3>
+        <p class="hint">Versión <span id="extension-version"></span></p>
+        <p class="hint">Tecnologías: <span id="build-technologies"></span></p>
+        <p class="hint">Compilación: <time id="build-time"></time></p>
+      </section>
+    </section>

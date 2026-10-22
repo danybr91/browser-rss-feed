@@ -47,14 +47,14 @@ Ayudar a una persona a localizar rápidamente sus fuentes favoritas y las notici
 ## Proyecto y convenciones
 
 - Extensión WebExtension Manifest V3, sin dependencias.
-- Interfaz en `popup.html`, estilos en `popup.css`, lógica en `popup.js`, actualizaciones de feeds en `background.js`.
+- Código de extensión bajo `src/`: popup principal en la raíz, lector e importador en `src/views/`, fragmentos de configuración en `src/views/settings/`, servicios en `src/services/`, integración con las API del navegador y parser offscreen en `src/background/`.
 - Preferir cambios pequeños y reutilizar el almacenamiento y patrones actuales.
 - No añadir dependencias ni cambiar la arquitectura para esta función.
 
 ## Comandos y verificación
 
-- Comprobar sintaxis: `node --check popup.js`.
-- Empaquetar desde PowerShell: incluir `manifest.json`, las páginas HTML de la raíz, `popup.css`, todos los archivos `*.js` de la raíz, `README.md` e `icons/` en el paquete de la extensión.
+- Comprobar sintaxis: `node --check src/popup.js` y `node --check src/background/background.js`.
+- Preparar Chrome desde PowerShell: `pwsh -NoProfile -ExecutionPolicy Bypass -File docs/scripts/preparar-chrome.ps1`.
 - Verificación manual en Firefox: cargar la extensión desde about:debugging y revisar autocompletado, filtros combinados, menú contextual, contador, portada e importación/exportación.
 - No crear pruebas automatizadas salvo petición explícita.
 

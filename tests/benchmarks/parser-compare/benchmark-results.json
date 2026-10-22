@@ -1,0 +1,429 @@
+{
+  "generatedAt": "2026-10-22T10:26:33.584Z",
+  "runtime": "v22.23.2",
+  "methodology": "Downloaded feeds measured in memory; network excluded. Warmup 8, 60 parses per feed. Output extraction included. rss-parser uses its async parseString API. Specific Feedsmith APIs dispatch by XML root. Bundle sizes are minified browser bundles.",
+  "results": [
+    {
+      "feed": "BBC RSS",
+      "inputBytes": 24830,
+      "fastXmlParser": {
+        "medianMs": 1.267,
+        "p95Ms": 3.046,
+        "items": 32,
+        "dated": 32,
+        "described": 32,
+        "categorized": 0,
+        "withMedia": 32
+      },
+      "feedsmith": {
+        "medianMs": 2.04,
+        "p95Ms": 3.236,
+        "items": 32,
+        "dated": 32,
+        "described": 32,
+        "categorized": 0,
+        "withMedia": 32
+      },
+      "feedsmithSpecific": {
+        "medianMs": 1.694,
+        "p95Ms": 2.378,
+        "items": 32,
+        "dated": 32,
+        "described": 32,
+        "categorized": 0,
+        "withMedia": 32
+      },
+      "rssParser": {
+        "medianMs": 1.274,
+        "p95Ms": 5.702,
+        "items": 32,
+        "dated": 32,
+        "described": 32,
+        "categorized": 0,
+        "withMedia": 0
+      }
+    },
+    {
+      "feed": "BBC RSS (×10)",
+      "inputBytes": 235475,
+      "fastXmlParser": {
+        "medianMs": 11.258,
+        "p95Ms": 12.043,
+        "items": 320,
+        "dated": 320,
+        "described": 320,
+        "categorized": 0,
+        "withMedia": 320
+      },
+      "feedsmith": {
+        "medianMs": 11.439,
+        "p95Ms": 12.677,
+        "items": 320,
+        "dated": 320,
+        "described": 320,
+        "categorized": 0,
+        "withMedia": 320
+      },
+      "feedsmithSpecific": {
+        "medianMs": 11.509,
+        "p95Ms": 12.422,
+        "items": 320,
+        "dated": 320,
+        "described": 320,
+        "categorized": 0,
+        "withMedia": 320
+      },
+      "rssParser": {
+        "medianMs": 10.206,
+        "p95Ms": 11.065,
+        "items": 320,
+        "dated": 320,
+        "described": 320,
+        "categorized": 0,
+        "withMedia": 0
+      }
+    },
+    {
+      "feed": "NASA RSS con medios",
+      "inputBytes": 49305,
+      "fastXmlParser": {
+        "medianMs": 2.507,
+        "p95Ms": 3.212,
+        "items": 60,
+        "dated": 60,
+        "described": 60,
+        "categorized": 0,
+        "withMedia": 60
+      },
+      "feedsmith": {
+        "medianMs": 2.663,
+        "p95Ms": 3.53,
+        "items": 60,
+        "dated": 60,
+        "described": 60,
+        "categorized": 0,
+        "withMedia": 60
+      },
+      "feedsmithSpecific": {
+        "medianMs": 2.432,
+        "p95Ms": 3.272,
+        "items": 60,
+        "dated": 60,
+        "described": 60,
+        "categorized": 0,
+        "withMedia": 60
+      },
+      "rssParser": {
+        "medianMs": 2.394,
+        "p95Ms": 3.416,
+        "items": 60,
+        "dated": 60,
+        "described": 60,
+        "categorized": 0,
+        "withMedia": 60
+      }
+    },
+    {
+      "feed": "NASA RSS con medios (×10)",
+      "inputBytes": 483618,
+      "fastXmlParser": {
+        "medianMs": 24.643,
+        "p95Ms": 25.989,
+        "items": 600,
+        "dated": 600,
+        "described": 600,
+        "categorized": 0,
+        "withMedia": 600
+      },
+      "feedsmith": {
+        "medianMs": 21.65,
+        "p95Ms": 22.568,
+        "items": 600,
+        "dated": 600,
+        "described": 600,
+        "categorized": 0,
+        "withMedia": 600
+      },
+      "feedsmithSpecific": {
+        "medianMs": 21.766,
+        "p95Ms": 22.927,
+        "items": 600,
+        "dated": 600,
+        "described": 600,
+        "categorized": 0,
+        "withMedia": 600
+      },
+      "rssParser": {
+        "medianMs": 24.05,
+        "p95Ms": 25.012,
+        "items": 600,
+        "dated": 600,
+        "described": 600,
+        "categorized": 0,
+        "withMedia": 600
+      }
+    },
+    {
+      "feed": "GitHub Atom",
+      "inputBytes": 29600,
+      "fastXmlParser": {
+        "medianMs": 1.205,
+        "p95Ms": 2.052,
+        "items": 10,
+        "dated": 10,
+        "described": 10,
+        "categorized": 0,
+        "withMedia": 10
+      },
+      "feedsmith": {
+        "medianMs": 1.261,
+        "p95Ms": 2.318,
+        "items": 10,
+        "dated": 10,
+        "described": 10,
+        "categorized": 0,
+        "withMedia": 10
+      },
+      "feedsmithSpecific": {
+        "medianMs": 1.148,
+        "p95Ms": 2.182,
+        "items": 10,
+        "dated": 10,
+        "described": 10,
+        "categorized": 0,
+        "withMedia": 10
+      },
+      "rssParser": {
+        "medianMs": 1.212,
+        "p95Ms": 1.373,
+        "items": 10,
+        "dated": 10,
+        "described": 10,
+        "categorized": 0,
+        "withMedia": 0
+      }
+    },
+    {
+      "feed": "GitHub Atom (×10)",
+      "inputBytes": 290843,
+      "fastXmlParser": {
+        "medianMs": 12.236,
+        "p95Ms": 12.589,
+        "items": 100,
+        "dated": 100,
+        "described": 100,
+        "categorized": 0,
+        "withMedia": 100
+      },
+      "feedsmith": {
+        "medianMs": 7.752,
+        "p95Ms": 9.694,
+        "items": 100,
+        "dated": 100,
+        "described": 100,
+        "categorized": 0,
+        "withMedia": 100
+      },
+      "feedsmithSpecific": {
+        "medianMs": 7.139,
+        "p95Ms": 8.89,
+        "items": 100,
+        "dated": 100,
+        "described": 100,
+        "categorized": 0,
+        "withMedia": 100
+      },
+      "rssParser": {
+        "medianMs": 11.611,
+        "p95Ms": 12.744,
+        "items": 100,
+        "dated": 100,
+        "described": 100,
+        "categorized": 0,
+        "withMedia": 0
+      }
+    },
+    {
+      "feed": "RSS con categorías y multimedia",
+      "inputBytes": 589,
+      "fastXmlParser": {
+        "medianMs": 0.063,
+        "p95Ms": 0.078,
+        "items": 1,
+        "dated": 1,
+        "described": 1,
+        "categorized": 1,
+        "withMedia": 1
+      },
+      "feedsmith": {
+        "medianMs": 0.443,
+        "p95Ms": 0.897,
+        "items": 1,
+        "dated": 1,
+        "described": 1,
+        "categorized": 1,
+        "withMedia": 1
+      },
+      "feedsmithSpecific": {
+        "medianMs": 0.442,
+        "p95Ms": 0.568,
+        "items": 1,
+        "dated": 1,
+        "described": 1,
+        "categorized": 1,
+        "withMedia": 1
+      },
+      "rssParser": {
+        "medianMs": 0.069,
+        "p95Ms": 0.077,
+        "items": 1,
+        "dated": 1,
+        "described": 1,
+        "categorized": 1,
+        "withMedia": 0
+      }
+    },
+    {
+      "feed": "RSS con categorías y multimedia (×500)",
+      "inputBytes": 210668,
+      "fastXmlParser": {
+        "medianMs": 18.986,
+        "p95Ms": 20.329,
+        "items": 500,
+        "dated": 500,
+        "described": 500,
+        "categorized": 500,
+        "withMedia": 500
+      },
+      "feedsmith": {
+        "medianMs": 19.258,
+        "p95Ms": 19.747,
+        "items": 500,
+        "dated": 500,
+        "described": 500,
+        "categorized": 500,
+        "withMedia": 500
+      },
+      "feedsmithSpecific": {
+        "medianMs": 19.33,
+        "p95Ms": 20.231,
+        "items": 500,
+        "dated": 500,
+        "described": 500,
+        "categorized": 500,
+        "withMedia": 500
+      },
+      "rssParser": {
+        "medianMs": 17.797,
+        "p95Ms": 18.855,
+        "items": 500,
+        "dated": 500,
+        "described": 500,
+        "categorized": 500,
+        "withMedia": 0
+      }
+    },
+    {
+      "feed": "Atom con categorías y multimedia",
+      "inputBytes": 456,
+      "fastXmlParser": {
+        "medianMs": 0.057,
+        "p95Ms": 0.078,
+        "items": 1,
+        "dated": 1,
+        "described": 1,
+        "categorized": 1,
+        "withMedia": 1
+      },
+      "feedsmith": {
+        "medianMs": 0.447,
+        "p95Ms": 0.557,
+        "items": 1,
+        "dated": 1,
+        "described": 1,
+        "categorized": 1,
+        "withMedia": 1
+      },
+      "feedsmithSpecific": {
+        "medianMs": 0.434,
+        "p95Ms": 0.458,
+        "items": 1,
+        "dated": 1,
+        "described": 1,
+        "categorized": 1,
+        "withMedia": 1
+      },
+      "rssParser": {
+        "medianMs": 0.056,
+        "p95Ms": 0.062,
+        "items": 1,
+        "dated": 1,
+        "described": 1,
+        "categorized": 0,
+        "withMedia": 0
+      }
+    },
+    {
+      "feed": "Atom con categorías y multimedia (×500)",
+      "inputBytes": 169617,
+      "fastXmlParser": {
+        "medianMs": 17.774,
+        "p95Ms": 18.218,
+        "items": 500,
+        "dated": 500,
+        "described": 500,
+        "categorized": 500,
+        "withMedia": 500
+      },
+      "feedsmith": {
+        "medianMs": 18.661,
+        "p95Ms": 20.106,
+        "items": 500,
+        "dated": 500,
+        "described": 500,
+        "categorized": 500,
+        "withMedia": 500
+      },
+      "feedsmithSpecific": {
+        "medianMs": 18.133,
+        "p95Ms": 18.8,
+        "items": 500,
+        "dated": 500,
+        "described": 500,
+        "categorized": 500,
+        "withMedia": 500
+      },
+      "rssParser": {
+        "medianMs": 16.505,
+        "p95Ms": 17.45,
+        "items": 500,
+        "dated": 500,
+        "described": 500,
+        "categorized": 0,
+        "withMedia": 0
+      }
+    }
+  ],
+  "bundleResults": [
+    {
+      "parser": "feedsmith",
+      "bundleBytes": 177726,
+      "gzipBytes": 63645
+    },
+    {
+      "parser": "feedsmith-specific",
+      "bundleBytes": 175198,
+      "gzipBytes": 62899
+    },
+    {
+      "parser": "fast-xml-parser",
+      "bundleBytes": 63635,
+      "gzipBytes": 21348
+    },
+    {
+      "parser": "rss-parser",
+      "bundleBytes": 153293,
+      "gzipBytes": 42216
+    }
+  ]
+}

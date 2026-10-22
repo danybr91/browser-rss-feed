@@ -7,24 +7,24 @@
     "extension_pages": "script-src 'self'; object-src 'none'; img-src 'self' http: https:; media-src http: https:"
   },
   "icons": {
-    "16": "icons/rss-16.png",
-    "32": "icons/rss-32.png",
-    "48": "icons/rss-48.png",
-    "128": "icons/rss-128.png"
+    "16": "src/assets/icons/rss-16.png",
+    "32": "src/assets/icons/rss-32.png",
+    "48": "src/assets/icons/rss-48.png",
+    "128": "src/assets/icons/rss-128.png"
   },
   "permissions": ["storage", "alarms", "contextMenus", "notifications"],
   "host_permissions": ["http://*/*", "https://*/*"],
   "action": {
     "default_title": "Lector RSS",
-    "default_popup": "popup.html",
+    "default_popup": "src/popup.html",
     "default_icon": {
-      "16": "icons/rss-16.png",
-      "32": "icons/rss-32.png"
+      "16": "src/assets/icons/rss-16.png",
+      "32": "src/assets/icons/rss-32.png"
     }
   },
   "background": {
-    "scripts": ["feedsmith-bundle.js", "feed-parser.js", "background.js"],
-    "service_worker": "background.js"
+    "scripts": ["src/services/feedsmith-bundle.js", "src/services/feed-parser.js", "src/services/rss-refresh-service.js", "src/background/background.js"],
+    "service_worker": "src/background/background.js"
   },
   "browser_specific_settings": {
     "gecko": {

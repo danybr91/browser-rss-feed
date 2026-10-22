@@ -30,7 +30,7 @@ Extensión de navegador para consultar fuentes RSS desde una lista unificada. Pe
 
 La lista puede agrupar las entradas que cuentan la misma noticia o tratan el mismo tema, aunque vengan de fuentes distintas. La más reciente aparece como principal y las demás quedan disponibles desde ella. Todo se calcula en el navegador, con los títulos, URLs, fechas y categorías RSS de las entradas.
 
-El algoritmo, en [`duplicate-detector.js`](duplicate-detector.js), sigue estos pasos:
+El algoritmo, en [`src/services/duplicate-detector.js`](src/services/duplicate-detector.js), sigue estos pasos:
 
 1. **Coincidencias de enlace:** las entradas con el mismo dominio y ruta siempre van juntas. Se ignoran el protocolo, los parámetros de la URL y el fragmento. El nivel «Idénticas» termina aquí, sin comparar titulares.
 2. **Comparación de títulos:** cada título se divide en trigramas de caracteres (grupos de tres caracteres seguidos). La similitud se calcula con el coeficiente de Sørensen-Dice ponderado por la frecuencia de esos fragmentos. No requiere diccionarios ni listas de palabras por idioma.
@@ -85,5 +85,5 @@ En Firefox para Android, el lector se abre con una web cargada desde el menú **
 
 ## Desarrollo
 
-Los archivos de la extensión se encuentran en la raíz del proyecto. Instala las dependencias y genera el bundle local de Feedsmith con `npm ci` y `npm run build` antes de cargarla. Para cargarla durante el desarrollo, utiliza el mecanismo de instalación temporal de complementos de tu navegador. El identificador de la extensión y los permisos requeridos se declaran en `manifest.json`.
+El código de la extensión está en `src/`: el popup y el cargador están en la raíz; `views/` contiene las vistas y `views/settings/` los fragmentos de configuración; `assets/` los iconos; `services/` el parser, la agrupación y la actualización de feeds; y `background/` el proceso que conecta esos servicios con las API del navegador. Los menús contextuales están junto al popup. Inicio, favoritos e importador usan una sola vista cada uno. Los benchmarks están en `tests/benchmarks/`. Instala las dependencias y genera el bundle local de Feedsmith con `npm ci` y `npm run build` antes de cargarla. Para cargarla durante el desarrollo, utiliza el mecanismo de instalación temporal de complementos de tu navegador. El identificador de la extensión y los permisos requeridos se declaran en `manifest.json`.
 

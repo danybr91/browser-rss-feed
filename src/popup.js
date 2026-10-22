@@ -3,7 +3,7 @@ let standaloneImport = new URLSearchParams(location.search).get("import") === "1
 const pageParameters = new URLSearchParams(location.search);
 const standaloneReader = pageParameters.get("reader") === "1";
 function setIcon(element, name) {
-  element.style.setProperty("--icon-url", `url("icons/lucide/${name}.svg")`);
+  element.style.setProperty("--icon-url", `url("assets/icons/lucide/${name}.svg")`);
 }
 
 function createIcon(name) {
@@ -1090,7 +1090,7 @@ $("settings").onclick = async () => {
 $("open-reader-tab").onclick = async () => {
   const favoritesParameter = showingFavorites ? "&favorites=1" : "";
   try {
-    await browser.tabs.create({ url: browser.runtime.getURL("popup.html") + "?reader=1" + favoritesParameter });
+    await browser.tabs.create({ url: browser.runtime.getURL("src/popup.html") + "?reader=1" + favoritesParameter });
   } catch (error) {
     showNotification(`No se pudo abrir el lector en una pestaña: ${error.message}`);
   }
@@ -1600,7 +1600,7 @@ async function deleteFeed(feedId) {
 }
 
 function openImporter() {
-  const url = `${browser.runtime.getURL("popup.html")}?import=1`;
+  const url = `${browser.runtime.getURL("src/popup.html")}?import=1`;
   // Firefox Android no permite crear ventanas emergentes.
   const opening = browser.windows ? browser.windows.create({ type: "popup", url, width: 460, height: 470 }) : browser.tabs.create({ url });
   opening.catch((error) => showNotification(`No se pudo abrir el importador: ${error.message}`));
