@@ -203,7 +203,9 @@ function showManagerPage(page) {
     ? ($("feed-id").value ? "Editar fuente" : "Añadir fuente")
     : page === "general-settings" ? "General" : "Fuentes";
   $("panel-back").hidden = false;
-  $("reader-actions").hidden = true;
+  $("last-updated").hidden = true;
+  $("reader-actions").hidden = false;
+  updateToolbarState();
 }
 
 function getCategorySizes(categories) {
@@ -212,15 +214,24 @@ function getCategorySizes(categories) {
   return values.map((value) => ranks.length < 2 ? 1 : 1 + Math.round((ranks.indexOf(value) / (ranks.length - 1)) * 2));
 }
 
+function updateToolbarState() {
+  const managerVisible = !$("manager").hidden;
+  const isSourceForm = managerVisible && currentManagerPage === "source-form";
+  $("add-feed").classList.toggle("is-active", isSourceForm);
+  $("settings").classList.toggle("is-active", managerVisible && !isSourceForm);
+  $("show-favorites").classList.toggle("is-active", !managerVisible && showingFavorites);
+  $("show-favorites").setAttribute("aria-pressed", String(!managerVisible && showingFavorites));
+}
+
 function updateReaderHeader() {
   if (!$("manager").hidden) return;
   $("last-updated").hidden = feeds.length === 0;
   $("app-title").textContent = showingFavorites ? "Favoritos" : "RSS";
   $("panel-back").hidden = !showingFavorites;
-  $("show-favorites").setAttribute("aria-pressed", String(showingFavorites));
   $("show-favorites").title = showingFavorites ? "Volver a todas las entradas" : "Mostrar favoritos";
   $("show-favorites").setAttribute("aria-label", $("show-favorites").title);
   $("reader-actions").hidden = false;
+  updateToolbarState();
 }
 
 function updateLastUpdated(timestamp) {
@@ -276,6 +287,16 @@ async function clearSelectedEntry() {
   selectedEntryId = "";
   selectedEntryFeedId = "";
   await browser.storage.local.remove("selectedEntry");
+}
+
+async function returnFromFavorites() {
+  showingFavorites = false;
+  detailNavigationStack.length = 0;
+  pendingDetailRestore = null;
+  await clearSelectedEntry();
+  $("manager").hidden = true;
+  $("reader").hidden = false;
+  render();
 }
 
 function getAvailableTags() {
@@ -1088,11 +1109,7 @@ document.querySelectorAll("[data-settings-page]").forEach((tab) => {
 });
 $("panel-back").onclick = async () => {
   if (showingFavorites) {
-    showingFavorites = false;
-    detailNavigationStack.length = 0;
-    pendingDetailRestore = null;
-    await clearSelectedEntry();
-    render();
+    await returnFromFavorites();
     return;
   }
   if (currentManagerPage === "source-form") {
@@ -1106,8 +1123,15 @@ $("panel-back").onclick = async () => {
       return;
     }
     await browser.storage.local.remove("feedDraft");
-    showManagerPage("source-list");
-    renderFeedList();
+    if ($("feed-id").value) {
+      showManagerPage("source-list");
+      renderFeedList();
+    } else {
+      $("manager").hidden = true;
+      $("reader").hidden = false;
+      render();
+      updateReaderHeader();
+    }
     return;
   }
   await browser.storage.local.remove("feedDraft");
@@ -1126,7 +1150,13 @@ $("add-feed").onclick = async () => {
 };
 $("refresh").onclick = async () => { $("refresh").disabled = true; await browser.runtime.sendMessage({ type: "refresh" }); await load(); $("refresh").disabled = false; };
 $("show-favorites").onclick = async () => {
-  showingFavorites = !showingFavorites;
+  if (showingFavorites) {
+    await returnFromFavorites();
+    return;
+  }
+  showingFavorites = true;
+  detailNavigationStack.length = 0;
+  pendingDetailRestore = null;
   await clearSelectedEntry();
   $("manager").hidden = true;
   $("reader").hidden = false;
