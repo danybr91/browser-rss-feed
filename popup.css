@@ -348,7 +348,7 @@ h1 { margin: 0; font-size: 17px; line-height: 1.2; }
 .empty-state p { margin: 0 0 16px; color: var(--muted); }
 .empty-actions { display: flex; flex-direction: column; gap: 8px; }
 .primary-button, .form-actions button[type="submit"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
-.primary-button:hover, .form-actions button[type="submit"]:hover { background: var(--hover-bg); }
+.primary-button:hover, .form-actions button[type="submit"]:hover { background: var(--hover-bg); color: var(--text); }
 
 #entry-detail { min-height: 0; flex: 1; overflow-y: auto; padding: 0 16px 20px; }
 .detail-media { display: grid; gap: 8px; margin: 12px 0 16px; }
