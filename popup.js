@@ -455,12 +455,12 @@ async function load() {
     $("manager").hidden = false;
     showManagerPage("source-form");
     requestAnimationFrame(() => { $("manager").scrollTop = draft.scrollTop || 0; });
-    renderFeedList();
     if (state.pendingFeedLink) {
       await persistFeedDraft({ managerVisible: true, page: "source-form", contextAdd: true });
       await browser.storage.local.remove("pendingFeedLink");
     }
   }
+  renderFeedList();
   render();
 }
 
@@ -1693,6 +1693,7 @@ $("import-file").onchange = async (event) => {
     progress.hidden = true;
     status.textContent = "La configuración se importó correctamente.";
     result.hidden = false;
+    try { await browser.runtime.sendMessage({ type: "imported" }); } catch {}
     try { await browser.runtime.sendMessage({ type: "refresh" }); } catch {}
   } catch (error) {
     progress.hidden = true;
@@ -1707,6 +1708,6 @@ browser.runtime.onMessage.addListener((message) => {
   if (message.type === "refreshing") {
     dismissedFeedErrors.clear();
     render();
-  } else if (message.type === "updated") load();
+  } else if (message.type === "updated" || message.type === "imported") load();
 });
 load();
