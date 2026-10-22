@@ -93,6 +93,12 @@
         <p class="hint">Guarda ajustes generales, filtros y configuración de fuentes. No incluye sus entradas; los favoritos sí conservan su contenido.</p>
         <div class="form-actions import-actions"><button id="export-json" type="button"><span class="icon" data-icon="download" aria-hidden="true"></span>Exportar JSON</button><button id="import-file-button" type="button"><span class="icon" data-icon="upload" aria-hidden="true"></span>Importar JSON</button></div>
       </section>
+      <section class="options-section">
+        <h3>Acerca de</h3>
+        <p class="hint">Versión <span id="extension-version"></span></p>
+        <p class="hint">Tecnologías: <span id="build-technologies"></span></p>
+        <p class="hint">Compilación: <time id="build-time"></time></p>
+      </section>
     </section>
     <section id="source-form-page" class="manager-page" hidden>
       <form id="feed-form">
@@ -107,6 +113,7 @@
       <p class="hint">Para mantener el inicio de sesión, consulta la <a id="session-help" target="_blank" rel="noopener noreferrer">ayuda de cookies del navegador</a>. La extensión no guarda la contraseña.</p>
     </section>
   </section>
+  <script src="feedsmith-bundle.js"></script>
   <script src="feed-parser.js"></script>
   <script src="duplicate-detector.js"></script>
   <script src="popup.js"></script>

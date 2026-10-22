@@ -1,4 +1,4 @@
-if (typeof importScripts === "function") importScripts("feed-parser.js");
+if (typeof importScripts === "function") importScripts("feedsmith-bundle.js", "feed-parser.js");
 
 const DEFAULT_REFRESH_INTERVAL_MINUTES = 60;
 const extensionAction = browser.action || browser.browserAction;

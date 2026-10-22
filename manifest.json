@@ -23,7 +23,7 @@
     }
   },
   "background": {
-    "scripts": ["feed-parser.js", "background.js"],
+    "scripts": ["feedsmith-bundle.js", "feed-parser.js", "background.js"],
     "service_worker": "background.js"
   },
   "browser_specific_settings": {

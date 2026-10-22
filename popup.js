@@ -356,6 +356,12 @@ function resizeTagInput() {
 }
 
 async function load() {
+  const buildInfo = globalThis.RSSBuildInfo;
+  $("extension-version").textContent = browser.runtime.getManifest().version;
+  $("build-technologies").textContent = buildInfo ? `${buildInfo.parser}, ${buildInfo.bundler}` : "No disponible";
+  const buildTime = $("build-time");
+  buildTime.textContent = buildInfo ? new Date(buildInfo.builtAt).toLocaleString("es-ES") : "No disponible";
+  if (buildInfo) buildTime.dateTime = buildInfo.builtAt;
   const state = await browser.storage.local.get(["feeds", "favorites", "preferences", "feedDraft", "pendingFeedLink", "selectedEntry", "lastUpdated", "lastRefreshNewCount", "dismissedFeedErrors", "importNotice"]);
   favorites = Array.isArray(state.favorites) ? state.favorites.filter((item) => item && item.id && item.title && isSafeFavoriteUrl(item.url)) : [];
   dismissedFeedErrors.clear();
@@ -1049,15 +1055,10 @@ async function validateFeed(url) {
     throw new Error("No se pudo acceder al feed. Comprueba la URL, la conexión o la autenticación.");
   }
   if (!response.ok) throw new Error(`El servidor respondió con HTTP ${response.status}.`);
-  const xml = new DOMParser().parseFromString(await response.text(), "text/xml");
-  if (xml.querySelector("parsererror")) throw new Error("La respuesta no contiene XML válido.");
-  const root = xml.documentElement?.localName?.toLowerCase();
-  if (root === "html") throw new Error("El servidor devolvió una página HTML. Inicia sesión o comprueba la URL del feed.");
-  if (!["rss", "feed", "rdf"].includes(root)) throw new Error("La respuesta no parece un feed RSS o Atom.");
-  return [...xml.querySelectorAll("item, entry")].map((node) => {
-    const item = parseFeedItem(node, "", url);
-    return item.title && item.id && isHttpUrl(item.url) ? { ...item, unread: true } : null;
-  }).filter(Boolean).slice(0, 150);
+  return parseFeedItems(await response.text(), url, "")
+    .filter((item) => item.title && item.id && isHttpUrl(item.url))
+    .map((item) => ({ ...item, unread: true }))
+    .slice(0, 150);
 }
 
 $("settings").onclick = async () => {

@@ -85,5 +85,5 @@ En Firefox para Android, el lector se abre con una web cargada desde el menú **
 
 ## Desarrollo
 
-Los archivos de la extensión se encuentran en la raíz del proyecto. Para cargarla durante el desarrollo, utiliza el mecanismo de instalación temporal de complementos de tu navegador. El identificador de la extensión y los permisos requeridos se declaran en `manifest.json`.
+Los archivos de la extensión se encuentran en la raíz del proyecto. Instala las dependencias y genera el bundle local de Feedsmith con `npm ci` y `npm run build` antes de cargarla. Para cargarla durante el desarrollo, utiliza el mecanismo de instalación temporal de complementos de tu navegador. El identificador de la extensión y los permisos requeridos se declaran en `manifest.json`.
 

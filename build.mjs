@@ -1,0 +1,24 @@
+import { build } from "esbuild";
+import { readFile } from "node:fs/promises";
+
+const packageJson = JSON.parse(await readFile("package.json", "utf8"));
+const buildInfo = {
+  parser: `Feedsmith ${packageJson.dependencies.feedsmith}`,
+  bundler: `esbuild ${packageJson.devDependencies.esbuild}`,
+  builtAt: new Date().toISOString()
+};
+
+await build({
+  stdin: {
+    contents: `import { parseFeed } from "feedsmith"; globalThis.RSSFeedParser = parseFeed; globalThis.RSSBuildInfo = ${JSON.stringify(buildInfo)};`,
+    resolveDir: process.cwd(),
+    sourcefile: "feedsmith-browser.js"
+  },
+  bundle: true,
+  minify: true,
+  legalComments: "inline",
+  platform: "browser",
+  target: "es2022",
+  format: "iife",
+  outfile: "feedsmith-bundle.js"
+});
