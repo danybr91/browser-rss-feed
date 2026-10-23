@@ -4,7 +4,7 @@
 <title>Pruebas del parser RSS y Atom</title>
 <pre id="results">Ejecutando…</pre>
 <script src="../../src/services/feed-parser.js"></script>
-<script src="../../src/services/duplicate-detector.js"></script>
+<script src="../../src/services/entry-grouping.js"></script>
 <script>
   const results = [];
   function check(name, callback) {
@@ -39,7 +39,7 @@
       parse('<rss><channel><item><title>Se anuncia un juego de aventuras</title><link>https://games.test/estreno</link><category>Vídeojuegos</category></item></channel></rss>'),
       parse('<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Análisis de una consola portátil</title><link href="https://reviews.test/consola"/><category term="videojuegos"/></entry></feed>')
     ].map((item, index) => ({ feed: { id: String(index) }, item }));
-    equal(RssDuplicateDetector.groupEntries(items, { level: "related" }).map((group) => group.length), [2]);
+    equal(RssEntryGrouping.groupEntries(items, { level: "related" }).map((group) => group.length), [2]);
   });
   document.getElementById("results").textContent = results.join("\n");
   document.title = results.some((result) => result.startsWith("ERROR")) ? "ERROR en las pruebas" : "Pruebas correctas";

@@ -1,6 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
-require("../../src/services/duplicate-detector.js");
+require("../../src/services/entry-grouping.js");
 
 const feedFile = path.join(__dirname, "..", "ejemplo-feeds-agrupamiento.json");
 const feeds = fs.existsSync(feedFile) ? JSON.parse(fs.readFileSync(feedFile, "utf8")) : [
@@ -75,12 +75,12 @@ async function main() {
   console.log(`\nTotal: ${entries.length} entradas de ${results.filter((result) => result.entries).length} feeds.`);
   for (const [level, label] of [["related", "Relacionadas"], ["slightly-similar", "Parecidas"], ["somewhat-similar", "Similares"], ["very-similar", "Equivalentes"], ["identical", "Idénticas"]]) {
     const start = performance.now();
-    const duplicates = globalThis.RssDuplicateDetector.groupEntries(entries, { level }).filter((group) => group.length > 1);
+    const duplicates = globalThis.RssEntryGrouping.groupEntries(entries, { level }).filter((group) => group.length > 1);
     console.log(`${label}: ${duplicates.length} grupos, ${duplicates.reduce((sum, group) => sum + group.length, 0)} entradas agrupadas, ${Math.round(performance.now() - start)} ms.`);
   }
   const level = process.argv[2] || "somewhat-similar";
-  if (!globalThis.RssDuplicateDetector.SIMILARITY_LEVELS[level]) throw new Error(`Nivel desconocido: ${level}`);
-  const groups = globalThis.RssDuplicateDetector.groupEntries(entries, { level });
+  if (!globalThis.RssEntryGrouping.SIMILARITY_LEVELS[level]) throw new Error(`Nivel desconocido: ${level}`);
+  const groups = globalThis.RssEntryGrouping.groupEntries(entries, { level });
   const duplicates = groups.filter((group) => group.length > 1);
   console.log(`\nDetalle del nivel ${level}: ${duplicates.length} grupos.`);
   for (const group of duplicates) {
@@ -95,7 +95,7 @@ async function main() {
     for (let left = 0; left < entries.length; left += 1) {
       for (let right = left + 1; right < entries.length; right += 1) {
         if (entries[left].feed.id === entries[right].feed.id) continue;
-        candidates.push({ left: entries[left], right: entries[right], score: globalThis.RssDuplicateDetector.getTitleSimilarity(entries[left].item.title, entries[right].item.title) });
+        candidates.push({ left: entries[left], right: entries[right], score: globalThis.RssEntryGrouping.getTitleSimilarity(entries[left].item.title, entries[right].item.title) });
       }
     }
     candidates.sort((left, right) => right.score - left.score);

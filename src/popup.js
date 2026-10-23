@@ -146,7 +146,7 @@ function showEntryContextMenu(event, feed, item) {
   $("toggle-entry-read").hidden = feed.id === FAVORITES_FEED_ID;
   setIconLabel($("toggle-entry-read"), item.unread ? "check" : "mail", item.unread ? "Marcar como leída" : "Marcar como no leída");
   const similarReadButton = $("mark-entry-and-similars-read");
-  const similarGroup = feed.id === FAVORITES_FEED_ID || !preferences.groupSimilarEntries ? [] : RssDuplicateDetector.groupEntries(
+  const similarGroup = feed.id === FAVORITES_FEED_ID || !preferences.groupSimilarEntries ? [] : RssEntryGrouping.groupEntries(
     feeds.flatMap((sourceFeed) => (sourceFeed.items || []).map((sourceItem) => ({ feed: sourceFeed, item: sourceItem }))),
     { level: preferences.similarityLevel }
   ).find((group) => group.some((entry) => entry.feed.id === feed.id && entry.item.id === item.id)) || [];
@@ -759,7 +759,7 @@ function renderAllEntries(visibleFeeds = feeds) {
   const filterSimilarOnly = preferences.similarOnly && preferences.groupSimilarEntries && !showingFavorites;
   const detectedGroups = showingFavorites || !preferences.groupSimilarEntries
     ? []
-    : RssDuplicateDetector.groupEntries(allEntries, { level: preferences.similarityLevel });
+    : RssEntryGrouping.groupEntries(allEntries, { level: preferences.similarityLevel });
   const similarGroupByEntry = new Map();
   for (const group of detectedGroups) {
     for (const entry of group) similarGroupByEntry.set(getEntryKey(entry), group);
@@ -1045,7 +1045,7 @@ function renderEntryDetail(item) {
   similarList.hidden = true;
   $("detail-back").hidden = detailNavigationStack.length === 0;
   const similarGroup = detailFeed && detailFeed.id !== FAVORITES_FEED_ID && preferences.groupSimilarEntries
-    ? RssDuplicateDetector.groupEntries(
+    ? RssEntryGrouping.groupEntries(
       feeds.flatMap((feed) => (feed.items || []).map((entry) => ({ feed, item: entry }))),
       { level: preferences.similarityLevel }
     )
@@ -1329,7 +1329,7 @@ function updateThresholdDisplay() {
   const similarInput = $("similar-threshold");
   const index = Number(similarInput.value);
   const level = SIMILARITY_LEVELS[index] || SIMILARITY_LEVELS[getSimilarityLevelIndex()];
-  const criteria = RssDuplicateDetector.SIMILARITY_LEVELS[level.id];
+  const criteria = RssEntryGrouping.SIMILARITY_LEVELS[level.id];
   $("similar-threshold-value").value = level.label;
   similarInput.disabled = !preferences.groupSimilarEntries;
   $("similarity-threshold-label").classList.toggle("is-disabled", !preferences.groupSimilarEntries);

@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
-require("../../src/services/duplicate-detector.js");
+require("../../src/services/entry-grouping.js");
 
-const { groupEntries } = globalThis.RssDuplicateDetector;
+const { groupEntries } = globalThis.RssEntryGrouping;
 const entry = (feedId, itemId, title) => ({
   feed: { id: feedId, title: feedId },
   item: { id: itemId, title, url: `https://example.test/${feedId}/${itemId}` }

@@ -336,5 +336,5 @@
   }
   //#endregion
 
-  global.RssDuplicateDetector = { groupEntries, getTitleSimilarity, SIMILARITY_LEVELS };
+  global.RssEntryGrouping = { groupEntries, getTitleSimilarity, SIMILARITY_LEVELS };
 })(globalThis);
