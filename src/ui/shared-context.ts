@@ -2,7 +2,7 @@
  * Mantiene el estado, las utilidades y la navegación que comparten las vistas.
  */
 // Estado compartido, utilidades y navegación de la interfaz.
-const $ = (id) => document.getElementById(id);
+const $ = (id: string): AppElement => document.getElementById(id) as AppElement;
 let standaloneImport = new URLSearchParams(location.search).get("import") === "1";
 const pageParameters = new URLSearchParams(location.search);
 const standaloneReader = pageParameters.get("reader") === "1";
@@ -28,9 +28,9 @@ function setIconLabel(button, name, label) {
   button.replaceChildren(createIcon(name), text);
 }
 
-function normalizeEntryDateRange(value) {
+function normalizeEntryDateRange(value: unknown): NonNullable<RSSPreferences["entryDateRange"]> {
   const range = String(value ?? "");
-  if (["12h", "1d", "3d", "7d", "all"].includes(range)) return range;
+  if (["12h", "1d", "3d", "7d", "all"].includes(range)) return range as NonNullable<RSSPreferences["entryDateRange"]>;
   if (range === "1") return "1d";
   return "7d";
 }
@@ -45,9 +45,11 @@ const SIMILARITY_LEVELS = [
 ];
 const DEFAULT_SIMILARITY_LEVEL = "somewhat-similar";
 
-function normalizeSimilarityLevel(value, fallback) {
+function normalizeSimilarityLevel(value: unknown, fallback: NonNullable<RSSPreferences["similarityLevel"]>): NonNullable<RSSPreferences["similarityLevel"]> {
   if (value === "quite-similar") return "very-similar";
-  return SIMILARITY_LEVELS.some((level) => level.id === value) ? value : fallback;
+  return SIMILARITY_LEVELS.some((level) => level.id === value)
+    ? value as NonNullable<RSSPreferences["similarityLevel"]>
+    : fallback;
 }
 
 function getSimilarityLevelLabel() {
@@ -55,7 +57,7 @@ function getSimilarityLevelLabel() {
 }
 
 // Convierte el umbral en porcentaje de versiones anteriores al nivel equivalente.
-function getSimilarityLevelFromPercent(value, fallback) {
+function getSimilarityLevelFromPercent(value: unknown, fallback: NonNullable<RSSPreferences["similarityLevel"]>): NonNullable<RSSPreferences["similarityLevel"]> {
   const threshold = value === null || value === "" ? NaN : Number(value);
   if (!Number.isFinite(threshold)) return fallback;
   if (threshold >= 42) return "very-similar";
@@ -74,11 +76,11 @@ if (standaloneReader) document.body.classList.add("standalone-reader");
 browser.runtime.getPlatformInfo().then(({ os }) => {
   if (os === "android" && !standaloneImport) document.body.classList.add("standalone-reader");
 });
-let feeds = [];
-let favorites = [];
+let feeds: RSSFeed[] = [];
+let favorites: RSSFeedItem[] = [];
 let showingFavorites = pageParameters.get("favorites") === "1";
 const FAVORITES_FEED_ID = "extension-favorites";
-let preferences = {};
+let preferences: RSSPreferences = {};
 let currentManagerPage = "source-list";
 let selectedEntryId = "";
 let selectedEntryFeedId = "";
@@ -90,7 +92,7 @@ let pendingCategoryTag = "";
 const CATEGORY_SIZE_MIN = 11;
 const CATEGORY_SIZE_MAX = 18;
 const CATEGORY_SIZE_CURVE = 0.3;
-const dismissedFeedErrors = new Set();
+const dismissedFeedErrors = new Set<string>();
 const notificationToast = document.createElement("div");
 notificationToast.className = "notification-toast";
 notificationToast.setAttribute("role", "status");
@@ -215,14 +217,14 @@ function showManagerPage(page) {
   updateToolbarState();
 }
 
-function getCategorySizes(categories) {
+function getCategorySizes(categories: Array<{ unread: number }>): number[] {
   // Escala por rangos distintos de no leídas para que categorías empatadas conserven el mismo tamaño.
   const unreadLevels = [...new Set(categories.map(({ unread }) => unread))].sort((a, b) => b - a);
   if (unreadLevels.length < 2) return categories.map(() => (CATEGORY_SIZE_MIN + CATEGORY_SIZE_MAX) / 2);
 
   // La curva depende del puesto relativo, no del número absoluto de entradas sin leer.
   const maxLogRank = Math.log1p(unreadLevels.length - 1);
-  const sizesByUnread = new Map(unreadLevels.map((unread, rank) => [
+  const sizesByUnread = new Map<number, number>(unreadLevels.map((unread, rank) => [
     unread,
     CATEGORY_SIZE_MAX - ((CATEGORY_SIZE_MAX - CATEGORY_SIZE_MIN)
       * ((Math.log1p(rank) / maxLogRank) ** CATEGORY_SIZE_CURVE))

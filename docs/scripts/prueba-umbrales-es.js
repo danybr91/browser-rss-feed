@@ -3,7 +3,7 @@
  */
 
 const assert = require("node:assert/strict");
-require("../../src/services/entry-grouping.js");
+require("../../dist/firefox/src/services/entry-grouping.js");
 
 const { groupEntries } = globalThis.RssEntryGrouping;
 const entry = (feedId, itemId, title) => ({

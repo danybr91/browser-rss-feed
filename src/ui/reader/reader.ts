@@ -197,7 +197,7 @@ function render() {
   const errorArea = $("feed-errors");
   errorArea.replaceChildren();
   const errorFeeds = feeds.filter((item) => item.error);
-  const currentErrorKeys = new Set(errorFeeds.map((feed) => `${feed.id}:${feed.error}`));
+  const currentErrorKeys = new Set<string>(errorFeeds.map((feed) => `${feed.id}:${feed.error}`));
   let dismissedErrorsChanged = false;
   for (const key of dismissedFeedErrors) {
     if (!currentErrorKeys.has(key)) {
@@ -343,9 +343,9 @@ function renderAllEntries(visibleFeeds = feeds) {
   selectedEntryFeedId = "";
   const items = getFilteredEntries(visibleFeeds);
   const visibleEntryKeys = new Set(items.map(getEntryKey));
-  const entryOrder = new Map(items.map((entry, index) => [getEntryKey(entry), index]));
+  const entryOrder = new Map<string, number>(items.map((entry, index) => [getEntryKey(entry), index]));
   const allEntries = showingFavorites ? items : feeds.flatMap((feed) => (feed.items || []).map((item) => ({ feed, item })));
-  const allEntryOrder = new Map(allEntries.map((entry, index) => [getEntryKey(entry), index]));
+  const allEntryOrder = new Map<string, number>(allEntries.map((entry, index) => [getEntryKey(entry), index]));
   const newestFirst = (left, right) => {
     const leftDate = getEntryTimestamp(left.item.date);
     const rightDate = getEntryTimestamp(right.item.date);
@@ -357,7 +357,7 @@ function renderAllEntries(visibleFeeds = feeds) {
   const detectedGroups = showingFavorites || !preferences.groupSimilarEntries
     ? []
     : RssEntryGrouping.groupEntries(allEntries, { level: preferences.similarityLevel });
-  const similarGroupByEntry = new Map();
+  const similarGroupByEntry = new Map<string, typeof detectedGroups[number]>();
   for (const group of detectedGroups) {
     for (const entry of group) similarGroupByEntry.set(getEntryKey(entry), group);
   }
@@ -446,7 +446,7 @@ function createSimilarEntriesList(entries, unreadCount) {
   return { toggle, list };
 }
 
-function getEntryKey({ feed, item }) {
+function getEntryKey({ feed, item }: { feed?: RSSFeed; item: RSSFeedItem }): string {
   return `${feed.id}\u0000${item.id}`;
 }
 
@@ -498,8 +498,12 @@ function createEntryButton(feed, item, onNavigate = null) {
   title.className = "entry-title";
   title.textContent = item.title;
   content.append(title);
-  const categories = preferences.showCategoriesInList
-    ? [...new Set((Array.isArray(item.categories) ? item.categories : []).filter((category) => typeof category === "string" && category.trim()))]
+  const rawCategories: unknown[] = Array.isArray(item.categories) ? item.categories : [];
+  const categories: string[] = preferences.showCategoriesInList
+    ? [...new Set(rawCategories.reduce<string[]>((valid, category) => {
+      if (typeof category === "string" && category.trim()) valid.push(category);
+      return valid;
+    }, []))]
     : [];
   if (categories.length) {
     const categoryList = document.createElement("span");
@@ -563,7 +567,7 @@ function formatEntryDate(value) {
   }
   const parts = new Intl.DateTimeFormat("es-ES", {
     day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
-  }).formatToParts(date).reduce((result, part) => ({ ...result, [part.type]: part.value }), {});
+  }).formatToParts(date).reduce<Record<string, string>>((result, part) => ({ ...result, [part.type]: part.value }), {});
   return preferences.entryDateFormat === "iso"
     ? `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`
     : `${parts.day}/${parts.month}/${parts.year} ${parts.hour}:${parts.minute}`;
@@ -617,14 +621,18 @@ function renderEntryDetail(item) {
       video.controls = true;
       video.preload = "metadata";
       video.playsInline = true;
-      video.referrerPolicy = "no-referrer";
+      (video as HTMLVideoElement & { referrerPolicy: string }).referrerPolicy = "no-referrer";
       video.setAttribute("aria-label", item.title);
       mediaContainer.append(video);
     }
   }
   mediaContainer.hidden = !mediaContainer.childElementCount;
   $("detail-description").textContent = getEntryBodyText(item.description) || "Esta entrada no tiene descripción.";
-  const categories = [...new Set((Array.isArray(item.categories) ? item.categories : []).filter((category) => typeof category === "string" && category.trim()))];
+  const rawCategories: unknown[] = Array.isArray(item.categories) ? item.categories : [];
+  const categories: string[] = [...new Set(rawCategories.reduce<string[]>((valid, category) => {
+    if (typeof category === "string" && category.trim()) valid.push(category);
+    return valid;
+  }, []))];
   const categoryList = $("detail-categories");
   categoryList.replaceChildren();
   for (const category of categories) {
@@ -784,7 +792,7 @@ $("entry-search").oninput = () => {
   render();
 };
 $("entry-date-range").onclick = async (event) => {
-  const button = event.target.closest("[data-date-range]");
+  const button = (event.target as Element).closest("[data-date-range]") as HTMLElement;
   if (!button) return;
   preferences.entryDateRange = normalizeEntryDateRange(button.dataset.dateRange);
   renderEntryDateRangeFilter();
@@ -941,8 +949,8 @@ $("open-entry-tab").onclick = async () => {
 document.addEventListener("pointerdown", (event) => {
   const categoryMenu = $("category-context-menu");
   const entryMenu = $("entry-context-menu");
-  if (!categoryMenu.hidden && !categoryMenu.contains(event.target)) closeCategoryContextMenu();
-  if (!entryMenu.hidden && !entryMenu.contains(event.target)) closeEntryContextMenu();
+  if (!categoryMenu.hidden && !categoryMenu.contains(event.target as Node)) closeCategoryContextMenu();
+  if (!entryMenu.hidden && !entryMenu.contains(event.target as Node)) closeEntryContextMenu();
 });
 
 document.addEventListener("keydown", (event) => {

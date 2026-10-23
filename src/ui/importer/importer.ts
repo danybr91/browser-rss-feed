@@ -6,7 +6,7 @@ function openImporter() {
   const url = `${browser.runtime.getURL("src/main.html")}?import=1`;
   // Firefox Android no permite crear ventanas emergentes.
   const opening = browser.windows ? browser.windows.create({ type: "popup", url, width: 460, height: 470 }) : browser.tabs.create({ url });
-  opening.catch((error) => showNotification(`No se pudo abrir el importador: ${error.message}`));
+  opening.catch((error) => showNotification(`No se pudo abrir el importador: ${error instanceof Error ? error.message : String(error)}`));
 }
 $("import-file-button").onclick = openImporter;
 $("select-import-file").onclick = () => {
@@ -38,7 +38,8 @@ $("export-json").onclick = () => {
   download("feeds.json", JSON.stringify({ version: 1, feeds: feedSettings, preferences: preferenceSettings, filters, favorites }, null, 2), "application/json");
 };
 $("import-file").onchange = async (event) => {
-  const file = event.target.files[0]; if (!file) return;
+  const input = event.currentTarget as HTMLInputElement;
+  const file = input.files?.[0]; if (!file) return;
   const selectFile = $("select-import-file");
   const progress = $("import-progress");
   const status = $("import-status");
@@ -98,7 +99,7 @@ $("import-file").onchange = async (event) => {
         ? incomingPreferences.refreshIntervalMinutes
         : preferences.refreshIntervalMinutes;
       preferences.badgeTags = Array.isArray(incomingPreferences.badgeTags)
-        ? [...new Set(incomingPreferences.badgeTags.filter((tag) => typeof tag === "string" && availableTags.has(tag)))]
+        ? [...new Set<string>(incomingPreferences.badgeTags.filter((tag): tag is string => typeof tag === "string" && availableTags.has(tag)))]
         : preferences.badgeTags.filter((tag) => availableTags.has(tag));
     }
     if (incomingFilters) {
@@ -130,7 +131,7 @@ $("import-file").onchange = async (event) => {
     await save();
     const importNotice = `Importación completada: ${normalized.length} fuentes y ${normalizedFavorites.length} favoritos.`;
     await browser.storage.local.set({ importNotice });
-    renderFeedList(); render(); event.target.value = "";
+    renderFeedList(); render(); input.value = "";
     $("import-feed-count").textContent = String(normalized.length);
     $("import-favorite-count").textContent = String(normalizedFavorites.length);
     progress.hidden = true;
@@ -141,7 +142,7 @@ $("import-file").onchange = async (event) => {
   } catch (error) {
     progress.hidden = true;
     status.textContent = "No se pudo completar la importación.";
-    errorMessage.textContent = error.message || "El archivo no es válido.";
+    errorMessage.textContent = error instanceof Error ? error.message : "El archivo no es válido.";
     errorMessage.hidden = false;
     selectFile.disabled = false;
   }

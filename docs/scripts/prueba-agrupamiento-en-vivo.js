@@ -4,7 +4,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-require("../../src/services/entry-grouping.js");
+require("../../dist/firefox/src/services/entry-grouping.js");
 
 const feedFile = path.join(__dirname, "..", "ejemplo-feeds-agrupamiento.json");
 const feeds = fs.existsSync(feedFile) ? JSON.parse(fs.readFileSync(feedFile, "utf8")) : [

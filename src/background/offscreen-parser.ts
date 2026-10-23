@@ -7,7 +7,7 @@ browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   try {
     sendResponse({ items: parseFeedItems(message.xmlText, message.feedUrl) });
   } catch (error) {
-    sendResponse({ error: error.message });
+    sendResponse({ error: error instanceof Error ? error.message : String(error) });
   }
   return true;
 });

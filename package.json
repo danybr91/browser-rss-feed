@@ -2,12 +2,14 @@
   "name": "rss-reader",
   "private": true,
   "scripts": {
-    "build": "node build.mjs"
+    "build": "npm run check:types && node build.mjs",
+    "check:types": "tsc --noEmit"
   },
   "dependencies": {
     "feedsmith": "3.0.1"
   },
   "devDependencies": {
-    "esbuild": "0.27.2"
+    "esbuild": "0.27.2",
+    "typescript": "7.0.2"
   }
 }

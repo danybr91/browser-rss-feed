@@ -16,7 +16,7 @@ Mostrar una lista global de noticias filtrable por categorías. Cada categoría 
 
 ## Verificación técnica
 
-- Comprobar sintaxis con node --check src/main.js y node --check src/background/background.js.
+- Comprobar sintaxis con node --check dist/firefox/src/main.js y node --check dist/firefox/src/background/background.js.
 - Regenerar dist/lector-rss.xpi.
 
 ## Riesgos y decisiones

@@ -13,7 +13,7 @@ $("open-reader-tab").onclick = async () => {
   try {
     await browser.tabs.create({ url: browser.runtime.getURL("src/main.html") + "?reader=1" + favoritesParameter });
   } catch (error) {
-    showNotification(`No se pudo abrir el lector en una pestaña: ${error.message}`);
+    showNotification(`No se pudo abrir el lector en una pestaña: ${error instanceof Error ? error.message : String(error)}`);
   }
 };
 document.querySelectorAll("[data-settings-page]").forEach((tab) => {

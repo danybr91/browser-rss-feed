@@ -20,7 +20,8 @@ async function validateFeed(url) {
 
 $("feed-form").onsubmit = async (event) => {
   event.preventDefault();
-  const submit = event.submitter || event.target.querySelector("button[type='submit']");
+  const form = event.currentTarget as HTMLFormElement;
+  const submit = (event as SubmitEvent).submitter as HTMLButtonElement | null || form.querySelector<HTMLButtonElement>("button[type='submit']");
   const errorBox = $("feed-error");
   const statusBox = $("feed-status");
   errorBox.hidden = true;
@@ -63,14 +64,14 @@ $("feed-form").onsubmit = async (event) => {
     } else {
       await browser.storage.local.remove("feedDraft");
     }
-    event.target.reset(); $("feed-id").value = ""; resizeTagInput();
+    form.reset(); $("feed-id").value = ""; resizeTagInput();
     $("manager").hidden = true;
     $("reader").hidden = false;
     updateReaderHeader();
     render();
   } catch (error) {
     statusBox.hidden = true;
-    errorBox.textContent = error.message || "No se pudo validar el feed.";
+    errorBox.textContent = error instanceof Error ? error.message : "No se pudo validar el feed.";
     errorBox.hidden = false;
   } finally {
     submit.disabled = false;
@@ -96,7 +97,7 @@ $("feed-tags").addEventListener("input", () => { renderTagSuggestions(undefined,
 $("feed-tags").addEventListener("click", () => renderTagSuggestions(undefined, true));
 $("feed-tags").addEventListener("change", persistFeedDraft);
 document.addEventListener("pointerdown", (event) => {
-  if (!$("tag-suggestions").contains(event.target) && event.target !== $("feed-tags")) $("tag-suggestions").hidden = true;
+  if (!$("tag-suggestions").contains(event.target as Node) && event.target !== $("feed-tags")) $("tag-suggestions").hidden = true;
 });
 $("feed-url").addEventListener("input", () => { $("feed-error").hidden = true; });
 $("manager").addEventListener("scroll", () => persistFeedDraft());

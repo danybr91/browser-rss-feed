@@ -47,6 +47,25 @@
  * Los benchmarks están en tests/benchmarks/.
  */
 (function (global) {
+  type GroupingEntry = {
+    feed?: { id?: string; url?: string; title?: string; [key: string]: any };
+    item: { date?: string; title?: string; url?: string; categories?: string[]; [key: string]: any };
+  };
+  type GroupingLevel = 'very-similar' | 'somewhat-similar' | 'slightly-similar' | 'related' | 'identical';
+  type GroupingOptions = {
+    level?: GroupingLevel;
+    similarityThreshold?: number;
+    maxTimeDifferenceHours?: number;
+    [key: string]: any;
+  };
+  type SimilarityConfig = GroupingOptions & {
+    urlOnly?: boolean;
+    categoriesOnly?: boolean;
+    differentFeedsOnly?: boolean;
+    weightCommonFragments?: boolean;
+    avoidChains?: boolean;
+  };
+
   //#region Configuración y niveles de similitud
   const SIMILARITY_THRESHOLD = 0.82;
   const MIN_TITLE_LENGTH = 18;
@@ -54,7 +73,7 @@
   const MIN_LINKED_PAIR_SHARE = 0.5;
   // Solo los fragmentos presentes en pocas entradas generan pares candidatos; un límite fijo mantiene el coste casi lineal.
   const MAX_CANDIDATE_GRAM_FREQUENCY = 20;
-  const SIMILARITY_LEVELS = {
+  const SIMILARITY_LEVELS: Record<GroupingLevel, SimilarityConfig> = {
     // Misma noticia con un titular casi igual.
     'very-similar': { similarityThreshold: 0.5, weightCommonFragments: true, maxTimeDifferenceHours: 48, avoidChains: true, differentFeedsOnly: true },
     // Misma noticia contada con otras palabras.
@@ -93,16 +112,16 @@
       .replace(/\s+/g, ' ');
   }
 
-  function getTrigrams(value) {
+  function getTrigrams(value): Set<string> {
     const characters = Array.from(value);
-    const grams = new Set();
+    const grams = new Set<string>();
     for (let index = 0; index <= characters.length - 3; index += 1) {
       grams.add(characters.slice(index, index + 3).join(''));
     }
     return grams;
   }
 
-  function diceSimilarity(leftGrams, rightGrams, getWeight = () => 1) {
+  function diceSimilarity(leftGrams, rightGrams, getWeight = (_gram: string) => 1) {
     if (!leftGrams.size || !rightGrams.size) return 0;
     let shared = 0;
     let total = 0;
@@ -152,8 +171,8 @@
     return Number.isFinite(timestamp) ? timestamp : NaN;
   }
 
-  function groupEntries(entries, groupingOptions = {}) {
-    const options = { ...SIMILARITY_LEVELS[groupingOptions.level], ...groupingOptions };
+  function groupEntries(entries: GroupingEntry[], groupingOptions: GroupingOptions = {}) {
+    const options: SimilarityConfig = { ...(groupingOptions.level ? SIMILARITY_LEVELS[groupingOptions.level] : {}), ...groupingOptions };
     const titleSimilarityThreshold = normalizeThreshold(options.similarityThreshold, SIMILARITY_THRESHOLD);
     // Las versiones de una misma noticia se publican casi a la vez; más separadas suelen ser otra entrega de una serie.
     const maxTimeDifferenceMs = Number(options.maxTimeDifferenceHours) > 0 ? options.maxTimeDifferenceHours * 60 * 60 * 1000 : Infinity;
@@ -181,7 +200,7 @@
       return true;
     };
     const titleKeys = entries.map(({ item }) => normalizeTitle(item.title));
-    const entryOrder = new Map(entries.map((entry, index) => [entry, index]));
+    const entryOrder = new Map<GroupingEntry, number>(entries.map((entry, index) => [entry, index]));
     const collectGroups = () => {
       const groups = new Map();
       entries.forEach((entry, index) => {
@@ -197,7 +216,7 @@
         return entryOrder.get(left) - entryOrder.get(right);
       }));
     };
-    const exactMatches = new Map();
+    const exactMatches = new Map<string, number | number[]>();
     const sourceKeys = entries.map(({ feed }) => feed.id ?? feed.url ?? feed.title ?? null);
     const sourceUrlKeys = entries.map(({ item }) => normalizeUrl(item.url));
 
@@ -208,7 +227,7 @@
       for (const key of keys) {
         if (!key) continue;
         if (key.startsWith('title:') && options.differentFeedsOnly) {
-          const matches = exactMatches.get(key) || [];
+          const matches = exactMatches.get(key) as number[] | undefined || [];
           for (const match of matches) {
             if (sourceKeys[index] === null || sourceKeys[index] !== sourceKeys[match]) union(index, match, true);
           }
@@ -216,7 +235,7 @@
           exactMatches.set(key, matches);
           continue;
         }
-        if (!exactMatches.has(key) || !union(index, exactMatches.get(key), key.startsWith('title:'))) exactMatches.set(key, index);
+        if (!exactMatches.has(key) || !union(index, exactMatches.get(key) as number, key.startsWith('title:'))) exactMatches.set(key, index);
       }
     });
     if (options.urlOnly) return collectGroups();
@@ -246,26 +265,26 @@
       return collectGroups();
     }
 
-    const titleGrams = titleKeys.map((title) => title.length >= MIN_TITLE_LENGTH ? getTrigrams(title) : new Set());
-    const postings = new Map();
+    const titleGrams: Set<string>[] = titleKeys.map((title) => title.length >= MIN_TITLE_LENGTH ? getTrigrams(title) : new Set<string>());
+    const postings = new Map<string, number[]>();
     titleGrams.forEach((grams, index) => {
       for (const gram of grams) {
         if (!postings.has(gram)) postings.set(gram, []);
         postings.get(gram).push(index);
       }
     });
-    const gramFrequencies = new Map([...postings].map(([gram, indexes]) => [gram, indexes.length]));
+    const gramFrequencies = new Map<string, number>([...postings].map(([gram, indexes]) => [gram, indexes.length]));
     const commonFrequency = Math.max(4, Math.ceil(entries.length * 0.05));
     const gramWeight = options.weightCommonFragments ? getRarityWeight(gramFrequencies, commonFrequency) : undefined;
     const maxCommonGramFrequency = MAX_CANDIDATE_GRAM_FREQUENCY;
-    const weightOfGram = gramWeight || (() => 1);
-    const gramTotals = titleGrams.map((grams) => [...grams].reduce((total, gram) => total + weightOfGram(gram), 0));
+    const weightOfGram: (gram: string) => number = gramWeight || (() => 1);
+    const gramTotals = titleGrams.map((grams) => [...grams].reduce<number>((total, gram) => total + weightOfGram(gram), 0));
     // Peso de los fragmentos demasiado frecuentes para generar candidatos; acota lo que dos títulos pueden compartir además de lo contado.
     const frequentGramTotals = titleGrams.map((grams) => [...grams]
       .filter((gram) => postings.get(gram).length > maxCommonGramFrequency)
-      .reduce((total, gram) => total + weightOfGram(gram), 0));
+      .reduce<number>((total, gram) => total + weightOfGram(gram), 0));
     // Clave numérica izquierda * n + derecha, con izquierda < derecha; acumula el peso compartido de fragmentos poco frecuentes.
-    const sharedRareWeights = new Map();
+    const sharedRareWeights = new Map<number, number>();
     for (const [gram, indexes] of postings) {
       if (indexes.length > maxCommonGramFrequency) continue;
       const weight = weightOfGram(gram);
@@ -336,5 +355,5 @@
   }
   //#endregion
 
-  global.RssEntryGrouping = { groupEntries, getTitleSimilarity, SIMILARITY_LEVELS };
+  (global as typeof globalThis & { RssEntryGrouping: typeof RssEntryGrouping }).RssEntryGrouping = { groupEntries, getTitleSimilarity, SIMILARITY_LEVELS };
 })(globalThis);

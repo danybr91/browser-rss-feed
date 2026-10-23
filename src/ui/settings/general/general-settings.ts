@@ -30,7 +30,7 @@ $("scale-categories-by-unread").onchange = async () => {
 };
 $("entry-date-format").onchange = async () => {
   preferences.entryDateFormat = ["short", "long", "iso"].includes($("entry-date-format").value)
-    ? $("entry-date-format").value
+    ? $("entry-date-format").value as RSSPreferences["entryDateFormat"]
     : "short";
   await save();
   render();
@@ -73,7 +73,7 @@ function updateThresholdDisplay() {
 }
 
 async function saveThresholdSettings() {
-  preferences.similarityLevel = SIMILARITY_LEVELS[Number($("similar-threshold").value)]?.id || DEFAULT_SIMILARITY_LEVEL;
+  preferences.similarityLevel = SIMILARITY_LEVELS[Number($("similar-threshold").value)]?.id as RSSPreferences["similarityLevel"] || DEFAULT_SIMILARITY_LEVEL;
   await save();
   render();
 }
