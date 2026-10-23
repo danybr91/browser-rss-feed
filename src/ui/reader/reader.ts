@@ -193,12 +193,18 @@ function createCategoryPill(category, size) {
       void applyCategorySelection(category.tag);
     }, 250);
   };
-  pill.ondblclick = () => {
+  const selectOnly = () => {
     if (appState.categoryClickTimer) clearTimeout(appState.categoryClickTimer);
     appState.categoryClickTimer = null;
     appState.pendingCategoryTag = "";
     void applyCategorySelection(category.tag, true);
   };
+  pill.ondblclick = selectOnly;
+  pill.addEventListener("auxclick", (event) => {
+    if (event.button !== 1) return;
+    event.preventDefault();
+    selectOnly();
+  });
   pill.addEventListener("contextmenu", (event) => showCategoryContextMenu(event, category.tag));
   return pill;
 }
