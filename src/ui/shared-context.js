@@ -1,3 +1,6 @@
+/*
+ * Mantiene el estado, las utilidades y la navegación que comparten las vistas.
+ */
 // Estado compartido, utilidades y navegación de la interfaz.
 const $ = (id) => document.getElementById(id);
 let standaloneImport = new URLSearchParams(location.search).get("import") === "1";

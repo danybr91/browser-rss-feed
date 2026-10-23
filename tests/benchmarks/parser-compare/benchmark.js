@@ -1,3 +1,7 @@
+/*
+ * Compara tamaño y rendimiento de varios parsers con feeds reales y sintéticos.
+ */
+
 import { gzipSync } from "node:zlib";
 import { performance } from "node:perf_hooks";
 import { build } from "esbuild";

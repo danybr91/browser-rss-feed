@@ -1,3 +1,6 @@
+/*
+ * Dibuja la lista de fuentes y gestiona su edición y borrado.
+ */
 // Renderizado y acciones de la lista de fuentes.
 
 function appendButtonIcon(button, iconName, label) {

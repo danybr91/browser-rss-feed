@@ -1,5 +1,7 @@
-// Proceso de fondo: coordina eventos del navegador y conecta las API de WebExtensions con los servicios.
-// La lógica de actualización y sus cálculos viven en rss-refresh-service.js; aquí quedan sus adaptadores de navegador.
+/*
+ * Proceso de fondo: conecta los eventos y las API del navegador con los servicios.
+ * La lógica de actualización vive en rss-refresh-service.js.
+ */
 if (typeof importScripts === "function") importScripts("../services/feedsmith-bundle.js", "../services/feed-parser.js", "../services/rss-refresh-service.js");
 
 const extensionAction = browser.action || browser.browserAction;

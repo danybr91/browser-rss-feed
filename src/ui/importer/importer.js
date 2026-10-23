@@ -1,3 +1,6 @@
+/*
+ * Gestiona la importación y exportación de fuentes, filtros, ajustes y favoritos.
+ */
 // Controlador de importación y exportación.
 function openImporter() {
   const url = `${browser.runtime.getURL("src/main.html")}?import=1`;

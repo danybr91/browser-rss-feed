@@ -1,3 +1,6 @@
+/*
+ * Gestiona la navegación entre las secciones de ajustes.
+ */
 // Navegación y estado de la sección de ajustes.
 
 $("settings").onclick = async () => {

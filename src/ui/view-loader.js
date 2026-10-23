@@ -1,3 +1,6 @@
+/*
+ * Carga las vistas HTML y arranca el contenedor cuando están listas.
+ */
 // Vistas configuradas.
 const viewFiles = [
   "ui/importer/importer.html",

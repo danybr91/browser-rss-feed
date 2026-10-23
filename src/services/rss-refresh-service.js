@@ -1,3 +1,7 @@
+/*
+ * Actualiza las fuentes, conserva las entradas conocidas y calcula notificaciones y estado de actualización.
+ */
+
 globalThis.RSSRefreshService = (() => {
   const DEFAULT_REFRESH_INTERVAL_MINUTES = 60;
 

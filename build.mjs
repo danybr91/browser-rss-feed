@@ -1,3 +1,7 @@
+/*
+ * Construye el bundle local de Feedsmith y añade metadatos de compilación.
+ */
+
 import { build } from "esbuild";
 import { readFile } from "node:fs/promises";
 

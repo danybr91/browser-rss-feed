@@ -1,3 +1,6 @@
+/*
+ * Guarda las preferencias generales y configura el nivel de agrupación.
+ */
 // Preferencias generales y nivel de agrupación.
 
 $("refresh-interval").onchange = async () => {

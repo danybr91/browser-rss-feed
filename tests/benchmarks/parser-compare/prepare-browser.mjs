@@ -1,3 +1,7 @@
+/*
+ * Prepara bundles locales para comparar los parsers en un navegador.
+ */
+
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { build } from "esbuild";

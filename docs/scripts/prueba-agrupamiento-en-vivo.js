@@ -1,3 +1,7 @@
+/*
+ * Descarga feeds de ejemplo y permite observar el agrupamiento con noticias actuales.
+ */
+
 const fs = require("node:fs");
 const path = require("node:path");
 require("../../src/services/entry-grouping.js");

@@ -1,3 +1,6 @@
+/*
+ * Responde a las solicitudes del proceso de fondo y analiza feeds RSS/Atom.
+ */
 // Análisis de solicitudes RSS.
 browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type !== "parse-rss-feed") return;

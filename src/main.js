@@ -1,3 +1,6 @@
+/*
+ * Contenedor y arranque de la interfaz; carga los controladores antes de inicializar el lector.
+ */
 // Contenedor de la UI: carga sus vistas y controladores en el popup o en la pestaña del lector.
 const popupControllers = [
   "ui/shared-context.js",

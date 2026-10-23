@@ -1,3 +1,6 @@
+/*
+ * Gestiona el listado, los filtros, el detalle y las acciones de lectura.
+ */
 // Controlador de la vista de lectura y detalle.
 async function load() {
   const buildInfo = globalThis.RSSBuildInfo;

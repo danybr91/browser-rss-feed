@@ -1,3 +1,7 @@
+/*
+ * Sirve localmente la página y los recursos del benchmark de parsers.
+ */
+
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";

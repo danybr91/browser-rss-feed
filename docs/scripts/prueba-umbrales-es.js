@@ -1,3 +1,7 @@
+/*
+ * Comprueba el agrupamiento de titulares españoles con umbrales de similitud.
+ */
+
 const assert = require("node:assert/strict");
 require("../../src/services/entry-grouping.js");
 

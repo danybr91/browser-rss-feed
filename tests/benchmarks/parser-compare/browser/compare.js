@@ -1,3 +1,7 @@
+/*
+ * Adapta las salidas de los parsers y muestra los resultados de la comparación en el navegador.
+ */
+
 function asList(value) {
   return value == null ? [] : Array.isArray(value) ? value : [value];
 }

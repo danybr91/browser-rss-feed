@@ -1,3 +1,7 @@
+/*
+ * Comprueba los niveles de similitud con ejemplos de titulares variados.
+ */
+
 const assert = require("node:assert/strict");
 require("../../src/services/entry-grouping.js");
 

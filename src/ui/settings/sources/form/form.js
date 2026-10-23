@@ -1,3 +1,6 @@
+/*
+ * Valida, crea y edita fuentes, y conserva el borrador del formulario.
+ */
 // Validación, alta, edición y borrador del formulario de fuentes.
 
 async function validateFeed(url) {
