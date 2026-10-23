@@ -1,15 +1,55 @@
 globalThis.RSSRefreshService = (() => {
+  const DEFAULT_REFRESH_INTERVAL_MINUTES = 60;
+
   //#region Categorías de notificación
   function getBadgeTags(feeds, preferences) {
     return new Set(Array.isArray(preferences.badgeTags)
       ? preferences.badgeTags
       : feeds.filter((feed) => feed.notify).flatMap((feed) => feed.tags?.length ? feed.tags : ["General"]));
   }
+
+  function getUnreadCount(feeds, preferences) {
+    const badgeTags = getBadgeTags(feeds, preferences);
+    return feeds
+      .filter((feed) => (feed.tags || []).some((tag) => badgeTags.has(tag)))
+      .reduce((total, feed) => total + (feed.items || []).filter((item) => item.unread).length, 0);
+  }
+
+  function getRefreshIntervalMinutes(preferences) {
+    const interval = preferences.refreshIntervalMinutes;
+    return Number.isSafeInteger(interval) && interval >= 1 ? interval : DEFAULT_REFRESH_INTERVAL_MINUTES;
+  }
   //#endregion
 
   //#region Servicio de actualización
-  function create({ getFeedsAndPreferences, clearDismissedErrors, fetchFeedItems, saveRefreshResult, notifyRefreshing, notifyUpdated, notifyUpdatedCategories }) {
+  function create({ getFeedsAndPreferences, clearDismissedErrors, fetchFeedItems, saveRefreshResult, notifyRefreshing, notifyUpdated, notifyUpdatedCategories, notifyRefreshFinished, scheduleNextRefresh, reportRefreshError }) {
+    let activeRefreshCount = 0;
+
     async function refresh() {
+      activeRefreshCount += 1;
+      try {
+        return await refreshFeeds();
+      } finally {
+        activeRefreshCount -= 1;
+        if (!activeRefreshCount) notifyRefreshFinished();
+      }
+    }
+
+    async function refreshAndSchedule() {
+      try {
+        await refresh();
+      } catch (error) {
+        reportRefreshError(error);
+      } finally {
+        await scheduleNextRefresh();
+      }
+    }
+
+    function isRefreshing() {
+      return activeRefreshCount > 0;
+    }
+
+    async function refreshFeeds() {
       const { feeds = [], preferences = {} } = await getFeedsAndPreferences();
       await clearDismissedErrors();
       notifyRefreshing();
@@ -52,9 +92,9 @@ globalThis.RSSRefreshService = (() => {
       notifyUpdatedCategories([...updatedBadgeTags]);
     }
 
-    return { refresh };
+    return { isRefreshing, refresh, refreshAndSchedule };
   }
   //#endregion
 
-  return { create, getBadgeTags };
+  return { create, getBadgeTags, getRefreshIntervalMinutes, getUnreadCount };
 })();

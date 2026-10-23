@@ -1,11 +1,10 @@
-// Dependencias, estado y servicio.
+// Proceso de fondo: coordina eventos del navegador y conecta las API de WebExtensions con los servicios.
+// La lógica de actualización y sus cálculos viven en rss-refresh-service.js; aquí quedan sus adaptadores de navegador.
 if (typeof importScripts === "function") importScripts("../services/feedsmith-bundle.js", "../services/feed-parser.js", "../services/rss-refresh-service.js");
 
-const DEFAULT_REFRESH_INTERVAL_MINUTES = 60;
 const extensionAction = browser.action || browser.browserAction;
 const extensionMenus = browser.menus || browser.contextMenus;
 let offscreenDocumentReady = null;
-let activeRefreshCount = 0;
 const refreshService = RSSRefreshService.create({
   getFeedsAndPreferences: () => browser.storage.local.get(["feeds", "preferences"]),
   clearDismissedErrors: () => browser.storage.local.remove("dismissedFeedErrors"),
@@ -17,7 +16,10 @@ const refreshService = RSSRefreshService.create({
   saveRefreshResult: (result) => browser.storage.local.set(result),
   notifyRefreshing: () => browser.runtime.sendMessage({ type: "refreshing" }).catch(() => {}),
   notifyUpdated: () => browser.runtime.sendMessage({ type: "updated" }).catch(() => {}),
-  notifyUpdatedCategories
+  notifyUpdatedCategories,
+  notifyRefreshFinished: () => browser.runtime.sendMessage({ type: "refresh-finished" }).catch(() => {}),
+  scheduleNextRefresh: scheduleFeedRefresh,
+  reportRefreshError: (error) => console.error("No se pudieron actualizar las fuentes RSS.", error)
 });
 
 // Eventos del navegador.
@@ -50,13 +52,13 @@ extensionMenus?.onClicked.addListener(async (info) => {
 });
 
 browser.runtime.onInstalled.addListener(async () => {
-  await refreshAndSchedule();
+  await refreshService.refreshAndSchedule();
 });
 browser.alarms.onAlarm.addListener(async (alarm) => {
-  if (alarm.name === "rss-poll") await refreshAndSchedule();
+  if (alarm.name === "rss-poll") await refreshService.refreshAndSchedule();
 });
 browser.runtime.onStartup.addListener(async () => {
-  await refreshAndSchedule();
+  await refreshService.refreshAndSchedule();
 });
 
 browser.storage.onChanged.addListener(async (changes, areaName) => {
@@ -70,16 +72,14 @@ browser.storage.onChanged.addListener(async (changes, areaName) => {
 updateUnreadBadge();
 
 browser.runtime.onMessage.addListener((message) => {
-  if (message.type === "refresh") return refreshFeeds();
-  if (message.type === "refresh-status") return { refreshing: activeRefreshCount > 0 };
+  if (message.type === "refresh") return refreshService.refresh();
+  if (message.type === "refresh-status") return { refreshing: refreshService.isRefreshing() };
 });
 
 // Programación y actualización de fuentes.
 async function scheduleFeedRefresh() {
   const { preferences = {} } = await browser.storage.local.get("preferences");
-  const interval = Number.isSafeInteger(preferences.refreshIntervalMinutes) && preferences.refreshIntervalMinutes >= 1
-    ? preferences.refreshIntervalMinutes
-    : DEFAULT_REFRESH_INTERVAL_MINUTES;
+  const interval = RSSRefreshService.getRefreshIntervalMinutes(preferences);
   await browser.alarms.clear("rss-poll");
   // Las alarmas son de una sola ejecución: cada refresco programa la siguiente aunque falle.
   await browser.alarms.create("rss-poll", { delayInMinutes: interval });
@@ -117,26 +117,6 @@ async function ensureOffscreenParser() {
   }
 }
 
-async function refreshAndSchedule() {
-  try {
-    await refreshFeeds();
-  } catch (error) {
-    console.error("No se pudieron actualizar las fuentes RSS.", error);
-  } finally {
-    await scheduleFeedRefresh();
-  }
-}
-
-async function refreshFeeds() {
-  activeRefreshCount++;
-  try {
-    return await refreshService.refresh();
-  } finally {
-    activeRefreshCount--;
-    if (!activeRefreshCount) browser.runtime.sendMessage({ type: "refresh-finished" }).catch(() => {});
-  }
-}
-
 // Notificaciones e insignia.
 // En Android el contador del icono no se ve, así que las categorías marcadas para notificar avisan con una única notificación por actualización.
 async function notifyUpdatedCategories(tags) {
@@ -161,10 +141,7 @@ browser.notifications?.onClicked.addListener(async (notificationId) => {
 
 async function updateUnreadBadge() {
   const { feeds = [], preferences = {} } = await browser.storage.local.get(["feeds", "preferences"]);
-  const badgeTags = RSSRefreshService.getBadgeTags(feeds, preferences);
-  const unreadCount = feeds
-    .filter((feed) => (feed.tags || []).some((tag) => badgeTags.has(tag)))
-    .reduce((total, feed) => total + (feed.items || []).filter((item) => item.unread).length, 0);
+  const unreadCount = RSSRefreshService.getUnreadCount(feeds, preferences);
   await extensionAction.setBadgeText({ text: unreadCount ? String(unreadCount) : "" });
   if (unreadCount) await extensionAction.setBadgeBackgroundColor({ color: "#2673c9" });
 }
