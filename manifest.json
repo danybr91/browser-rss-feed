@@ -16,7 +16,7 @@
   "host_permissions": ["http://*/*", "https://*/*"],
   "action": {
     "default_title": "Lector RSS",
-    "default_popup": "src/popup.html",
+    "default_popup": "src/main.html",
     "default_icon": {
       "16": "src/assets/icons/rss-16.png",
       "32": "src/assets/icons/rss-32.png"

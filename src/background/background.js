@@ -136,7 +136,7 @@ browser.notifications?.onClicked.addListener(async (notificationId) => {
   browser.notifications.clear(notificationId);
   // Abre la lista de categorías y entradas, no la última entrada consultada.
   await browser.storage.local.remove("selectedEntry");
-  browser.tabs.create({ url: browser.runtime.getURL("src/popup.html") + "?reader=1" });
+  browser.tabs.create({ url: browser.runtime.getURL("src/main.html") + "?reader=1" });
 });
 
 async function updateUnreadBadge() {

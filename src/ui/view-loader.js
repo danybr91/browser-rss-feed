@@ -1,12 +1,12 @@
 // Vistas configuradas.
 const viewFiles = [
-  "views/importer.html",
-  "views/reader.html",
-  "context-menus.html",
-  "views/settings/settings.html",
-  "views/settings/source-list.html",
-  "views/settings/general.html",
-  "views/settings/source-form.html"
+  "ui/importer/importer.html",
+  "ui/reader/reader.html",
+  "ui/reader/context-menus.html",
+  "ui/settings/settings.html",
+  "ui/settings/sources/list/list.html",
+  "ui/settings/general/general.html",
+  "ui/settings/sources/form/form.html"
 ];
 
 // Carga y arranque de la interfaz.
@@ -22,7 +22,7 @@ async function loadViews() {
   const settings = settingsShell.replace("<!-- SETTINGS_PAGES -->", `${sourceList}${generalSettings}${sourceForm}`);
   document.body.insertAdjacentHTML("beforeend", `${importer}${reader}${contextMenus}${settings}`);
   const appScript = document.createElement("script");
-  appScript.src = "popup.js";
+  appScript.src = "main.js";
   document.body.append(appScript);
 }
 
