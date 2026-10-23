@@ -3,9 +3,8 @@
  */
 
 const assert = require("node:assert/strict");
-require("../../dist/firefox/src/services/entry-grouping.js");
-
-const { groupEntries } = globalThis.RssEntryGrouping;
+async function main() {
+const { RssEntryGrouping: { groupEntries } } = await import("../../dist/firefox/src/services/entry-grouping.mjs");
 let nextId = 0;
 const entry = (feedId, title, date) => ({
   feed: { id: feedId, title: feedId },
@@ -115,3 +114,9 @@ const exactGroup = groupEntries([exactA, exactB], { level: "identical" })[0];
 assert.equal(exactGroup[0], exactB, "La entrada más reciente sigue siendo la principal.");
 
 console.log("Casos de niveles de similitud: correctos.");
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

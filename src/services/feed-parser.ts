@@ -1,9 +1,11 @@
 /*
  * Adapta los resultados de Feedsmith al modelo de entradas y extrae sus metadatos multimedia.
  */
+import { parseFeed } from "feedsmith";
+import { i18n } from "./localization";
 
 //#region Validación de URL
-function isHttpUrl(value) {
+export function isHttpUrl(value: string) {
   try {
     return ["http:", "https:"].includes(new URL(value).protocol);
   } catch {
@@ -103,16 +105,16 @@ function normalizeFeedItem(item, feedUrl, fallbackTitle) {
   };
 }
 
-function parseFeedItems(xmlText, feedUrl, fallbackTitle = "Sin título") {
+export function parseFeedItems(xmlText: string, feedUrl: string, fallbackTitle = i18n("untitled", "Sin título")) {
   const source = xmlText.replace(/^\uFEFF/, "");
   let feed;
   try {
-    ({ feed } = RSSFeedParser(source));
+    ({ feed } = parseFeed(source));
   } catch {
     if (/<!doctype\s+html\b|<html\b/i.test(source.slice(0, 4096))) {
-      throw new Error("El servidor devolvió una página HTML; inicia sesión y comprueba la URL RSS.");
+      throw new Error(i18n("htmlFeedResponse", "El servidor devolvió una página HTML; inicia sesión y comprueba la URL RSS."));
     }
-    throw new Error("RSS/XML no válido");
+    throw new Error(i18n("invalidRssResponse", "RSS/XML no válido"));
   }
   return (feed.items || feed.entries || [])
     .map((item) => normalizeFeedItem(item, feedUrl, fallbackTitle))

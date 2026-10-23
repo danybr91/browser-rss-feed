@@ -2,6 +2,13 @@
  * Valida, crea y edita fuentes, y conserva el borrador del formulario.
  */
 // Validación, alta, edición y borrador del formulario de fuentes.
+import { appState } from "../../../app-state";
+import { dataRepository } from "../../../../services/data-repository";
+import { i18n } from "../../../../services/localization";
+import { $, getAvailableTags, parseFeedTags, persistFeedDraft, renderTagSuggestions, resizeTagInput, save, updateReaderHeader } from "../../../shared-context";
+import { isHttpUrl, parseFeedItems } from "../../../../services/feed-parser";
+import { render } from "../../../reader/reader";
+
 
 async function validateFeed(url) {
   // El permiso global HTTP(S) se solicita al instalar para evitar avisos por dominio y mantener el alta en el popup.
@@ -9,9 +16,9 @@ async function validateFeed(url) {
   try {
     response = await fetch(url, { credentials: "include", cache: "no-store" });
   } catch {
-    throw new Error("No se pudo acceder al feed. Comprueba la URL, la conexión o la autenticación.");
+    throw new Error(i18n("feedAccessError", "No se pudo acceder al feed. Comprueba la URL, la conexión o la autenticación."));
   }
-  if (!response.ok) throw new Error(`El servidor respondió con HTTP ${response.status}.`);
+  if (!response.ok) throw new Error(i18n("httpStatusError", "El servidor respondió con HTTP {0}.", String(response.status)));
   return parseFeedItems(await response.text(), url, "")
     .filter((item) => item.title && item.id && isHttpUrl(item.url))
     .map((item) => ({ ...item, unread: true }))
@@ -30,14 +37,14 @@ $("feed-form").onsubmit = async (event) => {
   const tags = parseFeedTags($("feed-tags").value);
   submit.disabled = true;
   try {
-    if (!tags.length) throw new Error("Añade al menos una categoría.");
+    if (!tags.length) throw new Error(i18n("categoryRequired", "Añade al menos una categoría."));
     const parsed = new URL(url);
-    if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error("Usa una URL HTTP(S) sin credenciales incrustadas.");
-    statusBox.textContent = "Comprobando la URL del feed…";
+    if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error(i18n("httpUrlRequired", "Usa una URL HTTP(S) sin credenciales incrustadas."));
+    statusBox.textContent = i18n("checkingFeed", "Comprobando la URL del feed…");
     statusBox.hidden = false;
     const checkedItems = await validateFeed(url);
     const id = $("feed-id").value || crypto.randomUUID();
-    const previous = feeds.find((feed) => feed.id === id);
+    const previous = appState.feeds.find((feed) => feed.id === id);
     const sameUrl = previous?.url === url;
     const feed = {
       id, title: $("feed-title").value.trim(), url, tags,
@@ -47,22 +54,22 @@ $("feed-form").onsubmit = async (event) => {
       error: ""
     };
     const existingTags = new Set(getAvailableTags());
-    feeds = previous ? feeds.map((item) => item.id === id ? feed : item) : [...feeds, feed];
+    appState.feeds = previous ? appState.feeds.map((item) => item.id === id ? feed : item) : [...appState.feeds, feed];
     const availableTags = new Set(getAvailableTags());
     const newTags = [...availableTags].filter((tag) => !existingTags.has(tag));
-    selectedTags = [...new Set([...selectedTags.filter((tag) => availableTags.has(tag)), ...newTags])];
-    preferences.selectedTags = selectedTags;
-    preferences.badgeTags = preferences.badgeTags.filter((tag) => availableTags.has(tag));
+    appState.selectedTags = [...new Set([...appState.selectedTags.filter((tag) => availableTags.has(tag)), ...newTags])];
+    appState.preferences.selectedTags = appState.selectedTags;
+    appState.preferences.badgeTags = appState.preferences.badgeTags.filter((tag) => availableTags.has(tag));
     renderTagSuggestions();
     await save();
-    if (contextFeedAdd) {
-      const { suspendedFeedDraft } = await browser.storage.local.get("suspendedFeedDraft");
-      if (suspendedFeedDraft) await browser.storage.local.set({ feedDraft: suspendedFeedDraft });
-      else await browser.storage.local.remove("feedDraft");
-      await browser.storage.local.remove(["pendingFeedLink", "suspendedFeedDraft"]);
-      contextFeedAdd = false;
+    if (appState.contextFeedAdd) {
+      const { suspendedFeedDraft } = await dataRepository.read("suspendedFeedDraft");
+      if (suspendedFeedDraft) await dataRepository.write({ feedDraft: suspendedFeedDraft });
+      else await dataRepository.delete("feedDraft");
+      await dataRepository.delete(["pendingFeedLink", "suspendedFeedDraft"]);
+      appState.contextFeedAdd = false;
     } else {
-      await browser.storage.local.remove("feedDraft");
+      await dataRepository.delete("feedDraft");
     }
     form.reset(); $("feed-id").value = ""; resizeTagInput();
     $("manager").hidden = true;
@@ -71,24 +78,12 @@ $("feed-form").onsubmit = async (event) => {
     render();
   } catch (error) {
     statusBox.hidden = true;
-    errorBox.textContent = error instanceof Error ? error.message : "No se pudo validar el feed.";
+    errorBox.textContent = error instanceof Error ? error.message : i18n("feedValidationError", "No se pudo validar el feed.");
     errorBox.hidden = false;
   } finally {
     submit.disabled = false;
   }
 };
-const persistFeedDraft = (extra = {}) => currentManagerPage !== "source-form"
-  ? browser.storage.local.remove("feedDraft")
-  : browser.storage.local.set({ feedDraft: {
-  id: $("feed-id").value,
-  title: $("feed-title").value,
-  url: $("feed-url").value,
-  tags: $("feed-tags").value,
-  scrollTop: $("manager").scrollTop,
-  page: currentManagerPage,
-  contextAdd: contextFeedAdd,
-  ...extra
-} });
 ["feed-title", "feed-url"].forEach((id) => {
   $(id).addEventListener("input", persistFeedDraft);
   $(id).addEventListener("change", persistFeedDraft);
@@ -103,28 +98,30 @@ $("feed-url").addEventListener("input", () => { $("feed-error").hidden = true; }
 $("manager").addEventListener("scroll", () => persistFeedDraft());
 const sessionHelp = $("session-help");
 const userAgent = navigator.userAgent;
+
 if (/Firefox\//.test(userAgent)) {
-  sessionHelp.href = "https://support.mozilla.org/es/kb/limpiar-el-historial-de-navegacion-busquedas-y-des";
-  sessionHelp.textContent = "ayuda de Firefox para conservar datos de sitios";
+  sessionHelp.href = `https://support.mozilla.org/${browser.i18n.getUILanguage()}/kb/limpiar-el-historial-de-navegacion-busquedas-y-des`;
+  sessionHelp.textContent = i18n("helpFirefox", "ayuda de Firefox para conservar datos de sitios");
 } else if (/Edg\//.test(userAgent)) {
   sessionHelp.href = "https://support.microsoft.com/es-es/edge/manage-cookies-in-microsoft-edge-view-allow-block-delete-and-use";
-  sessionHelp.textContent = "ayuda de Edge para administrar cookies";
+  sessionHelp.textContent = i18n("helpEdge", "ayuda de Edge para administrar cookies");
 } else if (/Chrome\//.test(userAgent)) {
-  sessionHelp.href = "https://support.google.com/chrome/answer/14114868?hl=es";
-  sessionHelp.textContent = "ayuda de Chrome para administrar datos de sitios";
+  sessionHelp.href = `https://support.google.com/chrome/answer/14114868?hl=${browser.i18n.getUILanguage()}`;
+  sessionHelp.textContent = i18n("helpChrome", "ayuda de Chrome para administrar datos de sitios");
 } else if (/Safari\//.test(userAgent)) {
   sessionHelp.href = "https://support.apple.com/es-es/guide/safari/sfri11471/mac";
-  sessionHelp.textContent = "ayuda de Safari para administrar cookies";
+  sessionHelp.textContent = i18n("helpSafari", "ayuda de Safari para administrar cookies");
 } else {
   sessionHelp.href = "https://support.mozilla.org/es/kb/limpiar-el-historial-de-navegacion-busquedas-y-des";
+  sessionHelp.textContent = i18n("helpBrowser", "ayuda del navegador para administrar cookies");
 }
 $("login").onclick = () => {
   let feedUrl;
   try {
     feedUrl = new URL($("feed-url").value.trim());
   } catch {
-    return alert("Escribe primero una URL de feed válida.");
+    return alert(i18n("enterFeedUrl", "Escribe primero una URL de feed válida."));
   }
-  if (!["http:", "https:"].includes(feedUrl.protocol)) return alert("La URL debe empezar por http:// o https://.");
+  if (!["http:", "https:"].includes(feedUrl.protocol)) return alert(i18n("httpUrlProtocol", "La URL debe empezar por http:// o https://."));
   browser.tabs.create({ url: feedUrl.origin });
 };

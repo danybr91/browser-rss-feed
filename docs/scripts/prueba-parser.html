@@ -3,9 +3,10 @@
 <meta charset="utf-8">
 <title>Pruebas del parser RSS y Atom</title>
 <pre id="results">Ejecutando…</pre>
-<script src="../../dist/firefox/src/services/feed-parser.js"></script>
-<script src="../../dist/firefox/src/services/entry-grouping.js"></script>
-<script>
+<script type="module">
+  import { parseFeedItems } from "../../dist/firefox/src/services/feed-parser.mjs";
+  import { RssEntryGrouping } from "../../dist/firefox/src/services/entry-grouping.mjs";
+
   const results = [];
   function check(name, callback) {
     try { callback(); results.push(`OK: ${name}`); }
@@ -15,9 +16,7 @@
     if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(JSON.stringify({ actual, expected }));
   }
   function parse(xml) {
-    const document = new DOMParser().parseFromString(xml, "text/xml");
-    if (document.querySelector("parsererror")) throw new Error("Fixture XML no válido");
-    return parseFeedItem(document.querySelector("item, entry"));
+    return parseFeedItems(xml, "https://example.test/feed")[0];
   }
   check("Categorías RSS, sin duplicados ni categorías de medios", () => {
     const item = parse('<rss xmlns:media="http://search.yahoo.com/mrss/"><channel><item><title>Estreno</title><link>https://games.test/estreno</link><category>Videojuegos</category><category>Estrenos</category><category>Videojuegos</category><category> </category><media:category>Medios</media:category><media:group><media:category>Vídeos</media:category></media:group></item></channel></rss>');

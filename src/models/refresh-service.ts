@@ -1,10 +1,14 @@
-type RSSRefreshResult = {
+import type { RSSFeed } from "./feed";
+import type { RSSFeedItem } from "./feed-item";
+import type { RSSPreferences } from "./preferences";
+
+export type RSSRefreshResult = {
   feeds: RSSFeed[];
   lastUpdated: number;
   lastRefreshNewCount: number;
 };
 
-type RSSRefreshDependencies = {
+export type RSSRefreshDependencies = {
   getFeedsAndPreferences: () => Promise<{ feeds?: RSSFeed[]; preferences?: RSSPreferences }>;
   clearDismissedErrors: () => Promise<unknown>;
   fetchFeedItems: (feed: RSSFeed) => Promise<RSSFeedItem[]>;
@@ -17,14 +21,14 @@ type RSSRefreshDependencies = {
   reportRefreshError: (error: unknown) => void;
 };
 
-type RSSRefreshService = {
+export type RSSRefreshServiceContract = {
   isRefreshing: () => boolean;
   refresh: () => Promise<void>;
   refreshAndSchedule: () => Promise<void>;
 };
 
-type RSSRefreshServiceApi = {
-  create: (dependencies: RSSRefreshDependencies) => RSSRefreshService;
+export type RSSRefreshServiceApi = {
+  create: (dependencies: RSSRefreshDependencies) => RSSRefreshServiceContract;
   getBadgeTags: (feeds: RSSFeed[], preferences: RSSPreferences) => Set<string>;
   getRefreshIntervalMinutes: (preferences: RSSPreferences) => number;
   getUnreadCount: (feeds: RSSFeed[], preferences: RSSPreferences) => number;

@@ -2,6 +2,11 @@
  * Dibuja la lista de fuentes y gestiona su edición y borrado.
  */
 // Renderizado y acciones de la lista de fuentes.
+import { appState } from "../../../app-state";
+import { i18n } from "../../../../services/localization";
+import { $, clearSelectedEntry, createIcon, getAvailableTags, persistFeedDraft, renderTagSuggestions, save, showManagerPage } from "../../../shared-context";
+import { render } from "../../../reader/reader";
+
 
 function appendButtonIcon(button, iconName, label) {
   button.append(createIcon(iconName), document.createTextNode(label));
@@ -10,7 +15,7 @@ function appendButtonIcon(button, iconName, label) {
 function renderFeedList() {
   const list = $("feed-list");
   list.replaceChildren();
-  for (const feed of feeds) {
+  for (const feed of appState.feeds) {
     const row = document.createElement("li");
     row.className = "feed-row";
 
@@ -20,12 +25,12 @@ function renderFeedList() {
     row.append(name);
 
     const edit = document.createElement("button");
-    appendButtonIcon(edit, "pencil", "Editar");
+    appendButtonIcon(edit, "pencil", i18n("edit", "Editar"));
     edit.onclick = () => editFeed(feed.id);
     row.append(edit);
 
     const remove = document.createElement("button");
-    appendButtonIcon(remove, "trash", "Borrar");
+    appendButtonIcon(remove, "trash", i18n("delete", "Borrar"));
     remove.onclick = () => deleteFeed(feed.id);
     row.append(remove);
     list.append(row);
@@ -34,7 +39,7 @@ function renderFeedList() {
 
 async function editFeed(feedId) {
   await clearSelectedEntry();
-  const feed = feeds.find((item) => item.id === feedId);
+  const feed = appState.feeds.find((item) => item.id === feedId);
   if (!feed) return;
   $("feed-id").value = feed.id;
   $("feed-title").value = feed.title;
@@ -49,14 +54,16 @@ async function editFeed(feedId) {
 }
 
 async function deleteFeed(feedId) {
-  if (!feeds.some((feed) => feed.id === feedId)) return;
-  feeds = feeds.filter((feed) => feed.id !== feedId);
+  if (!appState.feeds.some((feed) => feed.id === feedId)) return;
+  appState.feeds = appState.feeds.filter((feed) => feed.id !== feedId);
   const availableTags = new Set(getAvailableTags());
-  selectedTags = selectedTags.filter((tag) => availableTags.has(tag));
-  preferences.selectedTags = selectedTags;
-  preferences.badgeTags = preferences.badgeTags.filter((tag) => availableTags.has(tag));
+  appState.selectedTags = appState.selectedTags.filter((tag) => availableTags.has(tag));
+  appState.preferences.selectedTags = appState.selectedTags;
+  appState.preferences.badgeTags = appState.preferences.badgeTags.filter((tag) => availableTags.has(tag));
   renderTagSuggestions();
   await save();
   renderFeedList();
   render();
 }
+
+export { renderFeedList };

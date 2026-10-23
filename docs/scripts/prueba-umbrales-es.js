@@ -3,9 +3,8 @@
  */
 
 const assert = require("node:assert/strict");
-require("../../dist/firefox/src/services/entry-grouping.js");
-
-const { groupEntries } = globalThis.RssEntryGrouping;
+async function main() {
+const { RssEntryGrouping: { groupEntries } } = await import("../../dist/firefox/src/services/entry-grouping.mjs");
 const entry = (feedId, itemId, title) => ({
   feed: { id: feedId, title: feedId },
   item: { id: itemId, title, url: `https://example.test/${feedId}/${itemId}` }
@@ -22,3 +21,9 @@ assert.equal(groupEntries([duplicateC, duplicateD], { similarityThreshold: 0.82 
 assert.equal(groupEntries([duplicateA, duplicateB], { similarityThreshold: 0.98 }).filter((group) => group.length > 1).length, 0, "El umbral configurado afecta a la agrupación de similares.");
 
 console.log("Casos de agrupación de titulares en español: correctos.");
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

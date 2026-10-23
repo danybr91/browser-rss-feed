@@ -1,4 +1,4 @@
-interface RSSPreferences {
+export interface RSSPreferences {
   selectedTags?: string[];
   badgeTags?: string[];
   entryOrder?: "asc" | "desc";

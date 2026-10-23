@@ -1,21 +1,24 @@
 /*
  * Proceso de fondo: conecta los eventos y las API del navegador con los servicios.
- * La lógica de actualización vive en rss-refresh-service.js.
+ * La lógica de actualización vive en rss-refresh-service.ts.
  */
-if (typeof importScripts === "function") importScripts("../services/feedsmith-bundle.js", "../services/feed-parser.js", "../services/rss-refresh-service.js");
+import { parseFeedItems } from "../services/feed-parser";
+import { dataRepository } from "../services/data-repository";
+import { RSSRefreshService } from "../services/rss-refresh-service";
+import { i18n } from "../services/localization";
 
 const extensionAction = browser.action || browser.browserAction;
 const extensionMenus = browser.menus || browser.contextMenus;
 let offscreenDocumentReady = null;
 const refreshService = RSSRefreshService.create({
-  getFeedsAndPreferences: () => browser.storage.local.get(["feeds", "preferences"]),
-  clearDismissedErrors: () => browser.storage.local.remove("dismissedFeedErrors"),
+  getFeedsAndPreferences: () => dataRepository.read(["feeds", "preferences"]),
+  clearDismissedErrors: () => dataRepository.delete("dismissedFeedErrors"),
   fetchFeedItems: async (feed) => {
     const response = await fetch(feed.url, { credentials: "include", cache: "no-store" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return parseFeedResponse(await response.text(), feed.url);
   },
-  saveRefreshResult: (result) => browser.storage.local.set(result),
+  saveRefreshResult: (result) => dataRepository.write(result),
   notifyRefreshing: () => browser.runtime.sendMessage({ type: "refreshing" }).catch(() => {}),
   notifyUpdated: () => browser.runtime.sendMessage({ type: "updated" }).catch(() => {}),
   notifyUpdatedCategories,
@@ -32,7 +35,7 @@ browser.runtime.onInstalled.addListener(async () => {
   await extensionMenus.removeAll();
   extensionMenus.create({
     id: "rss-add-link-source",
-    title: "Añadir enlace como fuente RSS",
+    title: i18n("addLinkContextMenu", "Añadir enlace como fuente RSS"),
     contexts: ["link"]
   });
 });
@@ -42,8 +45,8 @@ extensionMenus?.onClicked.addListener(async (info) => {
   try {
     const url = new URL(info.linkUrl);
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || info.linkUrl.length > 2048) return;
-    const { feedDraft } = await browser.storage.local.get("feedDraft");
-    await browser.storage.local.set({
+    const { feedDraft } = await dataRepository.read("feedDraft");
+    await dataRepository.write({
       pendingFeedLink: { url: url.href, title: (info.linkText || "").trim().slice(0, 200) },
       suspendedFeedDraft: feedDraft || null
     });
@@ -80,7 +83,7 @@ browser.runtime.onMessage.addListener((message) => {
 
 // Programación y actualización de fuentes.
 async function scheduleFeedRefresh() {
-  const { preferences = {} } = await browser.storage.local.get("preferences");
+  const { preferences = {} } = await dataRepository.read("preferences");
   const interval = RSSRefreshService.getRefreshIntervalMinutes(preferences);
   await browser.alarms.clear("rss-poll");
   // Las alarmas son de una sola ejecución: cada refresco programa la siguiente aunque falle.
@@ -89,7 +92,7 @@ async function scheduleFeedRefresh() {
 
 async function parseFeedResponse(xmlText, feedUrl) {
   if (typeof DOMParser !== "undefined") return parseFeedItems(xmlText, feedUrl);
-  if (!browser.offscreen) throw new Error("Este navegador no permite analizar feeds desde el proceso de fondo.");
+  if (!browser.offscreen) throw new Error(i18n("noOffscreenSupport", "Este navegador no permite analizar feeds desde el proceso de fondo."));
   await ensureOffscreenParser();
   const result = await browser.runtime.sendMessage({ type: "parse-rss-feed", xmlText, feedUrl });
   if (result?.error) throw new Error(result.error);
@@ -128,7 +131,7 @@ async function notifyUpdatedCategories(tags) {
   browser.notifications.create("rss-new-entries", {
     type: "basic",
     iconUrl: browser.runtime.getURL("src/assets/icons/rss-128.png"),
-    title: tags.length === 1 ? "Novedades en 1 categoría" : `Novedades en ${tags.length} categorías`,
+    title: tags.length === 1 ? i18n("newInOneCategory", "Novedades en 1 categoría") : i18n("newInCategories", "Novedades en {0} categorías", String(tags.length)),
     message: tags.join(", ")
   });
 }
@@ -137,12 +140,12 @@ browser.notifications?.onClicked.addListener(async (notificationId) => {
   if (notificationId !== "rss-new-entries") return;
   browser.notifications.clear(notificationId);
   // Abre la lista de categorías y entradas, no la última entrada consultada.
-  await browser.storage.local.remove("selectedEntry");
+  await dataRepository.delete("selectedEntry");
   browser.tabs.create({ url: browser.runtime.getURL("src/main.html") + "?reader=1" });
 });
 
 async function updateUnreadBadge() {
-  const { feeds = [], preferences = {} } = await browser.storage.local.get(["feeds", "preferences"]);
+  const { feeds = [], preferences = {} } = await dataRepository.read(["feeds", "preferences"]);
   const unreadCount = RSSRefreshService.getUnreadCount(feeds, preferences);
   await extensionAction.setBadgeText({ text: unreadCount ? String(unreadCount) : "" });
   if (unreadCount) await extensionAction.setBadgeBackgroundColor({ color: "#2673c9" });

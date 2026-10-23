@@ -1,6 +1,13 @@
 /*
  * Actualiza las fuentes, conserva las entradas conocidas y calcula notificaciones y estado de actualización.
  */
+import type { RSSPreferences } from "../models/preferences";
+import type { RSSFeed } from "../models/feed";
+import type {
+  RSSRefreshDependencies,
+  RSSRefreshServiceContract,
+  RSSRefreshServiceApi
+} from "../models/refresh-service";
 
 const DEFAULT_REFRESH_INTERVAL_MINUTES = 60;
 
@@ -27,10 +34,10 @@ function getRefreshIntervalMinutes(preferences: RSSPreferences): number {
 //#endregion
 
 //#region Servicio de actualización
-class RSSRefreshServiceImpl implements RSSRefreshService {
+class RSSRefreshServiceImpl implements RSSRefreshServiceContract {
   private activeRefreshCount = 0;
 
-  constructor(private readonly dependencies: RSSRefreshDependencies) {}
+  constructor(private readonly dependencies: RSSRefreshDependencies) { }
 
   isRefreshing(): boolean {
     return this.activeRefreshCount > 0;
@@ -103,8 +110,7 @@ class RSSRefreshServiceImpl implements RSSRefreshService {
 }
 //#endregion
 
-const refreshServiceGlobal = globalThis as typeof globalThis & { RSSRefreshService: RSSRefreshServiceApi };
-refreshServiceGlobal.RSSRefreshService = {
+export const RSSRefreshService: RSSRefreshServiceApi = {
   create: (dependencies) => new RSSRefreshServiceImpl(dependencies),
   getBadgeTags,
   getRefreshIntervalMinutes,

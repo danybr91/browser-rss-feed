@@ -1,11 +1,15 @@
 /*
  * Mantiene el estado, las utilidades y la navegación que comparten las vistas.
  */
-// Estado compartido, utilidades y navegación de la interfaz.
+// Utilidades compartidas y navegación de la interfaz.
+import { appState } from "./app-state";
+import { dataRepository } from "../services/data-repository";
+import { i18n } from "../services/localization";
+import { RssEntryGrouping } from "../services/entry-grouping";
+import { getEntryKey, getEntryTimestamp, getFilteredEntries, render } from "./reader/reader";
+import type { RSSPreferences } from "../models/preferences";
+
 const $ = (id: string): AppElement => document.getElementById(id) as AppElement;
-let standaloneImport = new URLSearchParams(location.search).get("import") === "1";
-const pageParameters = new URLSearchParams(location.search);
-const standaloneReader = pageParameters.get("reader") === "1";
 function setIcon(element, name) {
   element.style.setProperty("--icon-url", `url("assets/icons/lucide/${name}.svg")`);
 }
@@ -37,11 +41,11 @@ function normalizeEntryDateRange(value: unknown): NonNullable<RSSPreferences["en
 
 // Ordenados de menos a más exigente, igual que las posiciones del control deslizante.
 const SIMILARITY_LEVELS = [
-  { id: "related", label: "Relacionadas" },
-  { id: "slightly-similar", label: "Parecidas" },
-  { id: "somewhat-similar", label: "Similares" },
-  { id: "very-similar", label: "Equivalentes" },
-  { id: "identical", label: "Idénticas" }
+  { id: "related", label: i18n("related", "Relacionadas") },
+  { id: "slightly-similar", label: i18n("somewhatSimilar", "Parecidas") },
+  { id: "somewhat-similar", label: i18n("similar", "Similares") },
+  { id: "very-similar", label: i18n("equivalent", "Equivalentes") },
+  { id: "identical", label: i18n("identical", "Idénticas") }
 ];
 const DEFAULT_SIMILARITY_LEVEL = "somewhat-similar";
 
@@ -53,7 +57,7 @@ function normalizeSimilarityLevel(value: unknown, fallback: NonNullable<RSSPrefe
 }
 
 function getSimilarityLevelLabel() {
-  return SIMILARITY_LEVELS.find((level) => level.id === preferences.similarityLevel)?.label || "Similares";
+  return SIMILARITY_LEVELS.find((level) => level.id === appState.preferences.similarityLevel)?.label || i18n("similar", "Similares");
 }
 
 // Convierte el umbral en porcentaje de versiones anteriores al nivel equivalente.
@@ -65,54 +69,27 @@ function getSimilarityLevelFromPercent(value: unknown, fallback: NonNullable<RSS
   return threshold >= 30 ? "slightly-similar" : "related";
 }
 document.querySelectorAll("[data-icon]").forEach((icon) => setIcon(icon, icon.dataset.icon));
-if (standaloneImport) {
+if (appState.standaloneImport) {
   document.body.classList.add("standalone-import");
-  document.title = "Importar configuración · Lector RSS";
-  $("app-title").textContent = "Importar configuración";
+  document.title = i18n("importTitle", "Importar configuración · Lector RSS");
+  $("app-title").textContent = i18n("importConfiguration", "Importar configuración");
   $("importer").hidden = false;
 }
-if (standaloneReader) document.body.classList.add("standalone-reader");
+if (appState.standaloneReader) document.body.classList.add("standalone-reader");
 // En Android el popup ocupa toda la pantalla, así que usa el diseño de pestaña.
 browser.runtime.getPlatformInfo().then(({ os }) => {
-  if (os === "android" && !standaloneImport) document.body.classList.add("standalone-reader");
+  if (os === "android" && !appState.standaloneImport) document.body.classList.add("standalone-reader");
 });
-let feeds: RSSFeed[] = [];
-let favorites: RSSFeedItem[] = [];
-let showingFavorites = pageParameters.get("favorites") === "1";
 const FAVORITES_FEED_ID = "extension-favorites";
-let preferences: RSSPreferences = {};
-let currentManagerPage = "source-list";
-let selectedEntryId = "";
-let selectedEntryFeedId = "";
-const detailNavigationStack = [];
-let pendingDetailRestore = null;
-let selectedTags = [];
-let categoryClickTimer = null;
-let pendingCategoryTag = "";
 const CATEGORY_SIZE_MIN = 11;
 const CATEGORY_SIZE_MAX = 18;
 const CATEGORY_SIZE_CURVE = 0.3;
-const dismissedFeedErrors = new Set<string>();
-const notificationToast = document.createElement("div");
-notificationToast.className = "notification-toast";
-notificationToast.setAttribute("role", "status");
-notificationToast.setAttribute("aria-live", "polite");
-const notificationMessage = document.createElement("span");
-const notificationProgress = document.createElement("span");
-notificationProgress.className = "notification-progress";
-notificationProgress.setAttribute("aria-hidden", "true");
-notificationToast.append(notificationMessage, notificationProgress);
-notificationToast.hidden = true;
-$("entries").after(notificationToast);
-let notificationTimer = 0;
-let contextCategoryTag = "";
-let contextFeedAdd = false;
-let contextEntry = null;
+$("entries").after(appState.notificationToast);
 function showCategoryContextMenu(event, tag) {
   event.preventDefault();
   closeEntryContextMenu();
-  contextCategoryTag = tag;
-  const enabled = preferences.badgeTags.includes(tag);
+  appState.contextCategoryTag = tag;
+  const enabled = appState.preferences.badgeTags.includes(tag);
   $("toggle-category-badge").checked = enabled;
   const menu = $("category-context-menu");
   menu.hidden = false;
@@ -123,35 +100,35 @@ function showCategoryContextMenu(event, tag) {
 
 function closeCategoryContextMenu() {
   $("category-context-menu").hidden = true;
-  contextCategoryTag = "";
+  appState.contextCategoryTag = "";
 }
 
 function closeEntryContextMenu() {
   $("entry-context-menu").hidden = true;
-  contextEntry?.element?.classList.remove("context-menu-open");
-  contextEntry = null;
+  appState.contextEntry?.element?.classList.remove("context-menu-open");
+  appState.contextEntry = null;
 }
 
 function showEntryContextMenu(event, feed, item) {
   event.preventDefault();
   closeCategoryContextMenu();
   closeEntryContextMenu();
-  contextEntry = { feedId: feed.id, itemId: item.id, element: event.currentTarget };
-  contextEntry.element.classList.add("context-menu-open");
+  appState.contextEntry = { feedId: feed.id, itemId: item.id, element: event.currentTarget };
+  appState.contextEntry.element.classList.add("context-menu-open");
   const isFavorite = isFavoriteItem(feed, item);
   const favoriteButton = $("toggle-entry-favorite");
-  setIconLabel(favoriteButton, "star", isFavorite ? "Quitar de favoritos" : "Guardar en favoritos");
+  setIconLabel(favoriteButton, "star", i18n(isFavorite ? "removeFavorite" : "saveFavorite", isFavorite ? "Quitar de favoritos" : "Guardar en favoritos"));
   favoriteButton.disabled = !isSafeFavoriteUrl(item.url);
   $("toggle-entry-read").hidden = feed.id === FAVORITES_FEED_ID;
-  setIconLabel($("toggle-entry-read"), item.unread ? "check" : "mail", item.unread ? "Marcar como leída" : "Marcar como no leída");
+  setIconLabel($("toggle-entry-read"), item.unread ? "check" : "mail", i18n(item.unread ? "markRead" : "markUnread", item.unread ? "Marcar como leída" : "Marcar como no leída"));
   const similarReadButton = $("mark-entry-and-similars-read");
-  const similarGroup = feed.id === FAVORITES_FEED_ID || !preferences.groupSimilarEntries ? [] : RssEntryGrouping.groupEntries(
-    feeds.flatMap((sourceFeed) => (sourceFeed.items || []).map((sourceItem) => ({ feed: sourceFeed, item: sourceItem }))),
-    { level: preferences.similarityLevel }
+  const similarGroup = feed.id === FAVORITES_FEED_ID || !appState.preferences.groupSimilarEntries ? [] : RssEntryGrouping.groupEntries(
+    appState.feeds.flatMap((sourceFeed) => (sourceFeed.items || []).map((sourceItem) => ({ feed: sourceFeed, item: sourceItem }))),
+    { level: appState.preferences.similarityLevel }
   ).find((group) => group.some((entry) => entry.feed.id === feed.id && entry.item.id === item.id)) || [];
-  const allEntries = feeds.flatMap((sourceFeed) => (sourceFeed.items || []).map((sourceItem) => ({ feed: sourceFeed, item: sourceItem })));
+  const allEntries = appState.feeds.flatMap((sourceFeed) => (sourceFeed.items || []).map((sourceItem) => ({ feed: sourceFeed, item: sourceItem })));
   const allEntryOrder = new Map(allEntries.map((entry, index) => [getEntryKey(entry), index]));
-  const visibleFeeds = feeds.filter((sourceFeed) => (sourceFeed.tags || []).some((tag) => selectedTags.includes(tag)));
+  const visibleFeeds = appState.feeds.filter((sourceFeed) => (sourceFeed.tags || []).some((tag) => appState.selectedTags.includes(tag)));
   const visibleEntryKeys = new Set(getFilteredEntries(visibleFeeds).map(getEntryKey));
   const newestFirst = (left, right) => {
     const leftDate = getEntryTimestamp(left.item.date);
@@ -162,19 +139,19 @@ function showEntryContextMenu(event, feed, item) {
   };
   const mainEntry = similarGroup.filter((entry) => visibleEntryKeys.has(getEntryKey(entry))).sort(newestFirst)[0];
   const isMainEntry = mainEntry?.feed.id === feed.id && mainEntry?.item.id === item.id;
-  contextEntry.similarKeys = similarGroup.map((entry) => `${entry.feed.id}:${entry.item.id}`);
+  appState.contextEntry.similarKeys = similarGroup.map((entry) => `${entry.feed.id}:${entry.item.id}`);
   similarReadButton.hidden = similarGroup.length < 2 || !isMainEntry;
-  setIconLabel(similarReadButton, "check", `Marcar la entrada y sus «${getSimilarityLevelLabel()}» como leídas`);
+  setIconLabel(similarReadButton, "check", i18n("markEntryAndSimilarRead", "Marcar la entrada y sus «{0}» como leídas", getSimilarityLevelLabel()));
   const similarUnreadButton = $("mark-entry-and-similars-unread");
   similarUnreadButton.hidden = similarGroup.length < 2 || !isMainEntry;
-  setIconLabel(similarUnreadButton, "mail", `Marcar la entrada y sus «${getSimilarityLevelLabel()}» como no leídas`);
+  setIconLabel(similarUnreadButton, "mail", i18n("markEntryAndSimilarUnread", "Marcar la entrada y sus «{0}» como no leídas", getSimilarityLevelLabel()));
   $("similar-actions-separator").hidden = similarReadButton.hidden && similarUnreadButton.hidden;
   const markOlderButton = $("mark-older-entries-read");
   markOlderButton.hidden = feed.id === FAVORITES_FEED_ID;
-  setIconLabel(markOlderButton, "check", "Marcar como leídas esta entrada y las siguientes");
+  setIconLabel(markOlderButton, "check", i18n("markThisAndFollowingRead", "Marcar como leídas esta entrada y las siguientes"));
   const markFollowingUnreadButton = $("mark-older-entries-unread");
   markFollowingUnreadButton.hidden = feed.id === FAVORITES_FEED_ID;
-  setIconLabel(markFollowingUnreadButton, "mail", "Marcar como no leídas esta entrada y las siguientes");
+  setIconLabel(markFollowingUnreadButton, "mail", i18n("markThisAndFollowingUnread", "Marcar como no leídas esta entrada y las siguientes"));
   const menu = $("entry-context-menu");
   menu.hidden = false;
   const rect = menu.getBoundingClientRect();
@@ -184,18 +161,18 @@ function showEntryContextMenu(event, feed, item) {
 
 async function applyCategorySelection(tag, selectOnly = false) {
   await clearSelectedEntry();
-  selectedTags = selectOnly
+  appState.selectedTags = selectOnly
     ? [tag]
-    : selectedTags.includes(tag)
-      ? selectedTags.filter((selectedTag) => selectedTag !== tag)
-      : [...selectedTags, tag];
-  preferences.selectedTags = selectedTags;
+    : appState.selectedTags.includes(tag)
+      ? appState.selectedTags.filter((selectedTag) => selectedTag !== tag)
+      : [...appState.selectedTags, tag];
+  appState.preferences.selectedTags = appState.selectedTags;
   await save();
   render();
 }
 
 function showManagerPage(page) {
-  currentManagerPage = page;
+  appState.currentManagerPage = page;
   document.querySelectorAll(".manager-page").forEach((section) => { section.hidden = true; });
   const pages = { "source-list": "source-list-page", "general-settings": "general-settings-page", "source-form": "source-form-page" };
   $(pages[page] || pages["source-list"]).hidden = false;
@@ -209,8 +186,8 @@ function showManagerPage(page) {
     });
   }
   $("app-title").textContent = isForm
-    ? ($("feed-id").value ? "Editar fuente" : "Añadir fuente")
-    : page === "general-settings" ? "General" : "Fuentes";
+    ? i18n($("feed-id").value ? "editFeed" : "addFeedTitle", $("feed-id").value ? "Editar fuente" : "Añadir fuente")
+    : page === "general-settings" ? i18n("general", "General") : i18n("sources", "Fuentes");
   $("panel-back").hidden = false;
   $("last-updated").hidden = true;
   $("reader-actions").hidden = false;
@@ -234,19 +211,19 @@ function getCategorySizes(categories: Array<{ unread: number }>): number[] {
 
 function updateToolbarState() {
   const managerVisible = !$("manager").hidden;
-  const isSourceForm = managerVisible && currentManagerPage === "source-form";
+  const isSourceForm = managerVisible && appState.currentManagerPage === "source-form";
   $("add-feed").classList.toggle("is-active", isSourceForm);
   $("settings").classList.toggle("is-active", managerVisible && !isSourceForm);
-  $("show-favorites").classList.toggle("is-active", !managerVisible && showingFavorites);
-  $("show-favorites").setAttribute("aria-pressed", String(!managerVisible && showingFavorites));
+  $("show-favorites").classList.toggle("is-active", !managerVisible && appState.showingFavorites);
+  $("show-favorites").setAttribute("aria-pressed", String(!managerVisible && appState.showingFavorites));
 }
 
 function updateReaderHeader() {
   if (!$("manager").hidden) return;
-  $("last-updated").hidden = feeds.length === 0;
-  $("app-title").textContent = showingFavorites ? "Favoritos" : "RSS";
-  $("panel-back").hidden = !showingFavorites;
-  $("show-favorites").title = showingFavorites ? "Volver a todas las entradas" : "Mostrar favoritos";
+  $("last-updated").hidden = appState.feeds.length === 0;
+  $("app-title").textContent = appState.showingFavorites ? i18n("favorites", "Favoritos") : i18n("rss", "RSS");
+  $("panel-back").hidden = !appState.showingFavorites;
+  $("show-favorites").title = i18n(appState.showingFavorites ? "returnEntries" : "showFavorites", appState.showingFavorites ? "Volver a todas las entradas" : "Mostrar favoritos");
   $("show-favorites").setAttribute("aria-label", $("show-favorites").title);
   $("reader-actions").hidden = false;
   updateToolbarState();
@@ -255,62 +232,63 @@ function updateReaderHeader() {
 function updateLastUpdated(timestamp) {
   const label = $("last-updated");
   if (!Number.isFinite(timestamp) || timestamp <= 0) {
-    label.textContent = "Sin actualizar";
+    label.textContent = i18n("updatedNever", "Sin actualizar");
     label.removeAttribute("datetime");
     label.removeAttribute("title");
     return;
   }
   const date = new Date(timestamp);
   label.dateTime = date.toISOString();
-  label.textContent = `Actualizado ${new Intl.DateTimeFormat("es-ES", { dateStyle: "short", timeStyle: "medium" }).format(date)}`;
-  label.title = `Última actualización: ${new Intl.DateTimeFormat("es-ES", { dateStyle: "short", timeStyle: "medium" }).format(date)}`;
+  const formattedDate = new Intl.DateTimeFormat(browser.i18n.getUILanguage(), { dateStyle: "short", timeStyle: "medium" }).format(date);
+  label.textContent = i18n("updatedAt", "Actualizado {0}", formattedDate);
+  label.title = i18n("lastUpdated", "Última actualización: {0}", formattedDate);
 }
 
 function showEntryUpdateToast(count, updatedAt) {
   const age = Date.now() - updatedAt;
   const duration = 4000;
-  if (!feeds.length || !Number.isFinite(count) || count <= 0 || !Number.isFinite(updatedAt) || age < 0 || age >= duration) {
+  if (!appState.feeds.length || !Number.isFinite(count) || count <= 0 || !Number.isFinite(updatedAt) || age < 0 || age >= duration) {
     hideNotification();
     return;
   }
-  const message = `Se agreg${count === 1 ? "ó" : "aron"} ${count} ${count === 1 ? "entrada nueva" : "entradas nuevas"}.`;
+  const message = count === 1 ? i18n("newItemToast", "Se agregó 1 entrada nueva.") : i18n("newItemsToast", "Se agregaron {0} entradas nuevas.", String(count));
   showNotification(message, duration - age);
 }
 
 function showNotification(message, duration = 4000) {
-  clearTimeout(notificationTimer);
-  notificationMessage.textContent = message;
-  notificationToast.hidden = false;
-  notificationProgress.style.animation = "none";
-  void notificationProgress.offsetWidth;
-  notificationProgress.style.animation = `notification-countdown ${duration}ms linear forwards`;
-  notificationTimer = setTimeout(() => { notificationToast.hidden = true; }, duration);
+  clearTimeout(appState.notificationTimer);
+  appState.notificationMessage.textContent = message;
+  appState.notificationToast.hidden = false;
+  appState.notificationProgress.style.animation = "none";
+  void appState.notificationProgress.offsetWidth;
+  appState.notificationProgress.style.animation = `notification-countdown ${duration}ms linear forwards`;
+  appState.notificationTimer = setTimeout(() => { appState.notificationToast.hidden = true; }, duration);
 }
 
 function hideNotification() {
-  clearTimeout(notificationTimer);
-  notificationToast.hidden = true;
+  clearTimeout(appState.notificationTimer);
+  appState.notificationToast.hidden = true;
 }
 
-async function updateCategorySelection(nextSelection) {
+async function updateCategorySelection(nextSelection: string[]) {
   const availableTags = getAvailableTags();
-  selectedTags = [...new Set(nextSelection.filter((tag) => availableTags.includes(tag)))];
-  preferences.selectedTags = selectedTags;
+  appState.selectedTags = [...new Set(nextSelection.filter((tag) => availableTags.includes(tag)))];
+  appState.preferences.selectedTags = appState.selectedTags;
   await clearSelectedEntry();
   await save();
   render();
 }
 
 async function clearSelectedEntry() {
-  selectedEntryId = "";
-  selectedEntryFeedId = "";
-  await browser.storage.local.remove("selectedEntry");
+  appState.selectedEntryId = "";
+  appState.selectedEntryFeedId = "";
+  await dataRepository.delete("selectedEntry");
 }
 
 async function returnFromFavorites() {
-  showingFavorites = false;
-  detailNavigationStack.length = 0;
-  pendingDetailRestore = null;
+  appState.showingFavorites = false;
+  appState.detailNavigationStack.length = 0;
+  appState.pendingDetailRestore = null;
   await clearSelectedEntry();
   $("manager").hidden = true;
   $("reader").hidden = false;
@@ -322,7 +300,7 @@ function getAvailableTags() {
 }
 
 function getFeedTags() {
-  return [...new Set(feeds.flatMap((feed) => feed.tags || []))];
+  return [...new Set(appState.feeds.flatMap((feed) => feed.tags || []))];
 }
 
 function isSafeFavoriteUrl(value) {
@@ -335,17 +313,17 @@ function isSafeFavoriteUrl(value) {
 }
 
 function getFavoritesFeed() {
-  return { id: FAVORITES_FEED_ID, title: "Favoritos", tags: [], items: favorites };
+  return { id: FAVORITES_FEED_ID, title: i18n("favorites", "Favoritos"), tags: [], items: appState.favorites };
 }
 
 function findDisplayFeed(feedId) {
-  return feedId === FAVORITES_FEED_ID ? getFavoritesFeed() : feeds.find((feed) => feed.id === feedId);
+  return feedId === FAVORITES_FEED_ID ? getFavoritesFeed() : appState.feeds.find((feed) => feed.id === feedId);
 }
 
 function favoriteKey(feed, item) { return `${feed.id}:${item.id}`; }
 
 function isFavoriteItem(feed, item) {
-  return feed.id === FAVORITES_FEED_ID || favorites.some((favorite) => favorite.id === favoriteKey(feed, item));
+  return feed.id === FAVORITES_FEED_ID || appState.favorites.some((favorite) => favorite.id === favoriteKey(feed, item));
 }
 
 function parseFeedTags(input) {
@@ -394,23 +372,90 @@ function resizeTagInput() {
   input.style.height = `${Math.max(input.scrollHeight, 36)}px`;
 }
 
+function persistFeedDraft(extra = {}) {
+  if (appState.currentManagerPage !== "source-form") return dataRepository.delete("feedDraft");
+  return dataRepository.write({ feedDraft: {
+    id: $("feed-id").value,
+    title: $("feed-title").value,
+    url: $("feed-url").value,
+    tags: $("feed-tags").value,
+    scrollTop: $("manager").scrollTop,
+    page: appState.currentManagerPage,
+    contextAdd: appState.contextFeedAdd,
+    ...extra
+  } });
+}
+
+function openImporter() {
+  const url = `${browser.runtime.getURL("src/main.html")}?import=1`;
+  const opening = browser.windows
+    ? browser.windows.create({ type: "popup", url, width: 460, height: 470 })
+    : browser.tabs.create({ url });
+  opening.catch((error) => showNotification(`${i18n("openImporterFailed", "No se pudo abrir el importador:")} ${error instanceof Error ? error.message : String(error)}`));
+}
+
 
 
 // Persistencia y acción compartida de favoritos.
-function save() { return browser.storage.local.set({ feeds, favorites, preferences }); }
+function save() { return dataRepository.write({ feeds: appState.feeds, favorites: appState.favorites, preferences: appState.preferences }); }
 
 async function toggleFavorite(feed, item) {
   if (!feed || !item || !isSafeFavoriteUrl(item.url)) return;
   if (feed.id === FAVORITES_FEED_ID) {
-    favorites = favorites.filter((favorite) => favorite.id !== item.id);
+    appState.favorites = appState.favorites.filter((favorite) => favorite.id !== item.id);
   } else {
     const id = favoriteKey(feed, item);
-    const existing = favorites.some((favorite) => favorite.id === id);
-    favorites = existing ? favorites.filter((favorite) => favorite.id !== id) : [
-      ...favorites,
+    const existing = appState.favorites.some((favorite) => favorite.id === id);
+    appState.favorites = existing ? appState.favorites.filter((favorite) => favorite.id !== id) : [
+      ...appState.favorites,
       { ...item, id, sourceFeedId: feed.id, sourceTitle: feed.title, unread: false }
     ];
   }
-  await browser.storage.local.set({ favorites });
+  await dataRepository.write({ favorites: appState.favorites });
   render();
 }
+
+export {
+  $,
+  applyCategorySelection,
+  CATEGORY_SIZE_MAX,
+  CATEGORY_SIZE_MIN,
+  clearSelectedEntry,
+  closeCategoryContextMenu,
+  closeEntryContextMenu,
+  createIcon,
+  DEFAULT_SIMILARITY_LEVEL,
+  FAVORITES_FEED_ID,
+  findDisplayFeed,
+  getAvailableTags,
+  getCategorySizes,
+  getFeedTags,
+  getFavoritesFeed,
+  getSimilarityLevelFromPercent,
+  getSimilarityLevelLabel,
+  hideNotification,
+  isFavoriteItem,
+  isSafeFavoriteUrl,
+  normalizeEntryDateRange,
+  normalizeSimilarityLevel,
+  openImporter,
+  parseFeedTags,
+  persistFeedDraft,
+  renderTagSuggestions,
+  replaceIcon,
+  resizeTagInput,
+  returnFromFavorites,
+  save,
+  setIconLabel,
+  showCategoryContextMenu,
+  showEntryContextMenu,
+  showManagerPage,
+  showNotification,
+  SIMILARITY_LEVELS,
+  toggleFavorite,
+  updateCategorySelection,
+  updateLastUpdated,
+  updateReaderHeader,
+  updateToolbarState,
+  showEntryUpdateToast
+};

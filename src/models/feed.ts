@@ -1,4 +1,6 @@
-interface RSSFeed {
+import type { RSSFeedItem } from "./feed-item";
+
+export interface RSSFeed {
   id: string;
   title?: string;
   url?: string;

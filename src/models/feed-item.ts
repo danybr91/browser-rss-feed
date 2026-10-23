@@ -1,10 +1,10 @@
-interface RSSFeedMedia {
+export interface RSSFeedMedia {
   url: string;
   kind: string;
   type?: string;
 }
 
-interface RSSFeedItem {
+export interface RSSFeedItem {
   id: string;
   title?: string;
   description?: string;

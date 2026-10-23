@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Lector y Agregador RSS",
+  "default_locale": "es",
+  "name": "__MSG_extensionName__",
   "version": "1.0.4",
-  "description": "Lector y agregador RSS sencillo con contador de entradas sin leer.",
+  "description": "__MSG_extensionDescription__",
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'none'; img-src 'self' http: https:; media-src http: https:"
   },
@@ -15,7 +16,7 @@
   "permissions": ["storage", "alarms", "contextMenus", "notifications"],
   "host_permissions": ["http://*/*", "https://*/*"],
   "action": {
-    "default_title": "Lector RSS",
+    "default_title": "__MSG_rss__",
     "default_popup": "src/main.html",
     "default_icon": {
       "16": "src/assets/icons/rss-16.png",
@@ -23,7 +24,7 @@
     }
   },
   "background": {
-    "scripts": ["src/services/feedsmith-bundle.js", "src/services/feed-parser.js", "src/services/rss-refresh-service.js", "src/background/background.js"],
+    "scripts": ["src/background/background.js"],
     "service_worker": "src/background/background.js"
   },
   "browser_specific_settings": {

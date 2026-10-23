@@ -2,18 +2,25 @@
  * Gestiona la navegación entre las secciones de ajustes.
  */
 // Navegación y estado de la sección de ajustes.
+import { appState } from "../app-state";
+import { dataRepository } from "../../services/data-repository";
+import { i18n } from "../../services/localization";
+import { $, clearSelectedEntry, persistFeedDraft, renderTagSuggestions, returnFromFavorites, showManagerPage, showNotification, updateReaderHeader } from "../shared-context";
+import { load, render } from "../reader/reader";
+import { renderFeedList } from "./sources/list/list";
+
 
 $("settings").onclick = async () => {
-  await browser.storage.local.remove("feedDraft");
-  showingFavorites = false;
+  await dataRepository.delete("feedDraft");
+  appState.showingFavorites = false;
   $("reader").hidden = true; $("manager").hidden = false; showManagerPage("source-list"); renderFeedList();
 };
 $("open-reader-tab").onclick = async () => {
-  const favoritesParameter = showingFavorites ? "&favorites=1" : "";
+  const favoritesParameter = appState.showingFavorites ? "&favorites=1" : "";
   try {
     await browser.tabs.create({ url: browser.runtime.getURL("src/main.html") + "?reader=1" + favoritesParameter });
   } catch (error) {
-    showNotification(`No se pudo abrir el lector en una pestaña: ${error instanceof Error ? error.message : String(error)}`);
+    showNotification(`${i18n("browserTabOpenError", "No se pudo abrir el lector en una pestaña:")} ${error instanceof Error ? error.message : String(error)}`);
   }
 };
 document.querySelectorAll("[data-settings-page]").forEach((tab) => {
@@ -29,21 +36,21 @@ document.querySelectorAll("[data-settings-page]").forEach((tab) => {
   };
 });
 $("panel-back").onclick = async () => {
-  if (showingFavorites) {
+  if (appState.showingFavorites) {
     await returnFromFavorites();
     return;
   }
-  if (currentManagerPage === "source-form") {
-    if (contextFeedAdd) {
-      const { suspendedFeedDraft } = await browser.storage.local.get("suspendedFeedDraft");
-      if (suspendedFeedDraft) await browser.storage.local.set({ feedDraft: suspendedFeedDraft });
-      else await browser.storage.local.remove("feedDraft");
-      await browser.storage.local.remove(["pendingFeedLink", "suspendedFeedDraft"]);
-      contextFeedAdd = false;
+  if (appState.currentManagerPage === "source-form") {
+    if (appState.contextFeedAdd) {
+      const { suspendedFeedDraft } = await dataRepository.read("suspendedFeedDraft");
+      if (suspendedFeedDraft) await dataRepository.write({ feedDraft: suspendedFeedDraft });
+      else await dataRepository.delete("feedDraft");
+      await dataRepository.delete(["pendingFeedLink", "suspendedFeedDraft"]);
+      appState.contextFeedAdd = false;
       await load();
       return;
     }
-    await browser.storage.local.remove("feedDraft");
+    await dataRepository.delete("feedDraft");
     if ($("feed-id").value) {
       showManagerPage("source-list");
       renderFeedList();
@@ -55,12 +62,12 @@ $("panel-back").onclick = async () => {
     }
     return;
   }
-  await browser.storage.local.remove("feedDraft");
+  await dataRepository.delete("feedDraft");
   $("manager").hidden = true; $("reader").hidden = false; render();
   updateReaderHeader();
 };
 $("add-feed").onclick = async () => {
-  showingFavorites = false;
+  appState.showingFavorites = false;
   await clearSelectedEntry();
   $("reader").hidden = true;
   $("manager").hidden = false;
