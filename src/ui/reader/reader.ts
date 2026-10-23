@@ -4,7 +4,7 @@
 // Controlador de la vista de lectura y detalle.
 import { appState } from "../app-state";
 import { dataRepository } from "../../services/data-repository";
-import { i18n } from "../../services/localization";
+import { getUILanguage, i18n } from "../../services/localization";
 import { RssEntryGrouping } from "../../services/entry-grouping";
 import { isHttpUrl } from "../../services/feed-parser";
 import {
@@ -13,6 +13,7 @@ import {
   getCategorySizes, getFavoritesFeed, getSimilarityLevelFromPercent, getSimilarityLevelLabel,
   isFavoriteItem, isSafeFavoriteUrl, normalizeEntryDateRange, normalizeSimilarityLevel,
   openImporter, parseFeedTags, persistFeedDraft, renderTagSuggestions, replaceIcon, returnFromFavorites, save, setIconLabel,
+  registerReaderActions,
   showCategoryContextMenu, showEntryContextMenu, showManagerPage, showNotification,
   toggleFavorite, updateCategorySelection, updateLastUpdated, updateReaderHeader, updateToolbarState,
   showEntryUpdateToast
@@ -27,7 +28,7 @@ async function load() {
   $("extension-version").textContent = browser.runtime.getManifest().version;
   $("build-technologies").textContent = buildInfo ? `${buildInfo.parser}, ${buildInfo.bundler}` : i18n("noAvailableInfo", "No disponible");
   const buildTime = $("build-time");
-  buildTime.textContent = buildInfo ? new Date(buildInfo.builtAt).toLocaleString(browser.i18n.getUILanguage()) : i18n("noAvailableInfo", "No disponible");
+  buildTime.textContent = buildInfo ? new Date(buildInfo.builtAt).toLocaleString(getUILanguage()) : i18n("noAvailableInfo", "No disponible");
   if (buildInfo) buildTime.dateTime = buildInfo.builtAt;
   const state = await dataRepository.read(["feeds", "favorites", "preferences", "feedDraft", "pendingFeedLink", "selectedEntry", "lastUpdated", "lastRefreshNewCount", "dismissedFeedErrors", "importNotice"]);
   appState.favorites = Array.isArray(state.favorites) ? state.favorites.filter((item) => item && item.id && item.title && isSafeFavoriteUrl(item.url)) : [];
@@ -583,9 +584,9 @@ function formatEntryDate(value) {
   const date = new Date(value);
   if (!value || !Number.isFinite(date.getTime())) return value;
   if (appState.preferences.entryDateFormat === "long") {
-    return new Intl.DateTimeFormat(browser.i18n.getUILanguage(), { dateStyle: "medium", timeStyle: "short" }).format(date);
+    return new Intl.DateTimeFormat(getUILanguage(), { dateStyle: "medium", timeStyle: "short" }).format(date);
   }
-  const parts = new Intl.DateTimeFormat(browser.i18n.getUILanguage(), {
+  const parts = new Intl.DateTimeFormat(getUILanguage(), {
     day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
   }).formatToParts(date).reduce<Record<string, string>>((result, part) => ({ ...result, [part.type]: part.value }), {});
   return appState.preferences.entryDateFormat === "iso"
@@ -952,6 +953,8 @@ export {
   setRefreshing,
   syncRefreshState
 };
+
+registerReaderActions({ getEntryKey, getEntryTimestamp, getFilteredEntries, render });
 $("mark-older-entries-read").onclick = () => setFollowingEntriesReadState(false);
 $("mark-older-entries-unread").onclick = () => setFollowingEntriesReadState(true);
 $("toggle-entry-favorite").onclick = async () => {

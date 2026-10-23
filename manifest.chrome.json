@@ -1,5 +1,6 @@
 {
   "manifest_version": 3,
+  "default_locale": "es",
   "name": "Lector y Agregador RSS",
   "version": "1.0.4",
   "description": "Lector y agregador RSS sencillo con contador de entradas sin leer.",

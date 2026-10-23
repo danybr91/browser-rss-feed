@@ -4,9 +4,8 @@
 // Preferencias generales y nivel de agrupación.
 import { appState } from "../../app-state";
 import { i18n } from "../../../services/localization";
-import { $, DEFAULT_SIMILARITY_LEVEL, save, SIMILARITY_LEVELS } from "../../shared-context";
+import { $, DEFAULT_SIMILARITY_LEVEL, refreshReader, save, SIMILARITY_LEVELS } from "../../shared-context";
 import { RssEntryGrouping } from "../../../services/entry-grouping";
-import { render } from "../../reader/reader";
 import type { RSSPreferences } from "../../../models/preferences";
 
 
@@ -23,30 +22,30 @@ $("refresh-interval").onchange = async () => {
 $("media-display").onchange = async () => {
   appState.preferences.mediaDisplay = $("media-display").value === "text" ? "text" : "media";
   await save();
-  render();
+  refreshReader();
 };
 $("show-categories-in-list").onchange = async () => {
   appState.preferences.showCategoriesInList = $("show-categories-in-list").checked;
   await save();
-  render();
+  refreshReader();
 };
 $("scale-categories-by-unread").onchange = async () => {
   appState.preferences.scaleCategoriesByUnread = $("scale-categories-by-unread").checked;
   await save();
-  render();
+  refreshReader();
 };
 $("entry-date-format").onchange = async () => {
   appState.preferences.entryDateFormat = ["short", "long", "iso"].includes($("entry-date-format").value)
     ? $("entry-date-format").value as RSSPreferences["entryDateFormat"]
     : "short";
   await save();
-  render();
+  refreshReader();
 };
 $("group-similar-entries").onchange = async () => {
   appState.preferences.groupSimilarEntries = $("group-similar-entries").checked;
   updateThresholdDisplay();
   await save();
-  render();
+  refreshReader();
 };
 function getSimilarityLevelIndex() {
   return Math.max(0, SIMILARITY_LEVELS.findIndex((level) => level.id === appState.preferences.similarityLevel));
@@ -82,7 +81,7 @@ function updateThresholdDisplay() {
 async function saveThresholdSettings() {
   appState.preferences.similarityLevel = SIMILARITY_LEVELS[Number($("similar-threshold").value)]?.id as RSSPreferences["similarityLevel"] || DEFAULT_SIMILARITY_LEVEL;
   await save();
-  render();
+  refreshReader();
 }
 
 export { getSimilarityLevelIndex, updateThresholdDisplay };

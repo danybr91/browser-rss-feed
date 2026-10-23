@@ -4,8 +4,7 @@
 // Renderizado y acciones de la lista de fuentes.
 import { appState } from "../../../app-state";
 import { i18n } from "../../../../services/localization";
-import { $, clearSelectedEntry, createIcon, getAvailableTags, persistFeedDraft, renderTagSuggestions, save, showManagerPage } from "../../../shared-context";
-import { render } from "../../../reader/reader";
+import { $, clearSelectedEntry, createIcon, getAvailableTags, persistFeedDraft, refreshReader, renderTagSuggestions, save, showManagerPage } from "../../../shared-context";
 
 
 function appendButtonIcon(button, iconName, label) {
@@ -63,7 +62,7 @@ async function deleteFeed(feedId) {
   renderTagSuggestions();
   await save();
   renderFeedList();
-  render();
+  refreshReader();
 }
 
 export { renderFeedList };

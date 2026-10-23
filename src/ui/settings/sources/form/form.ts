@@ -4,7 +4,7 @@
 // Validación, alta, edición y borrador del formulario de fuentes.
 import { appState } from "../../../app-state";
 import { dataRepository } from "../../../../services/data-repository";
-import { i18n } from "../../../../services/localization";
+import { getUILanguage, i18n } from "../../../../services/localization";
 import { $, getAvailableTags, parseFeedTags, persistFeedDraft, renderTagSuggestions, resizeTagInput, save, updateReaderHeader } from "../../../shared-context";
 import { isHttpUrl, parseFeedItems } from "../../../../services/feed-parser";
 import { render } from "../../../reader/reader";
@@ -100,13 +100,13 @@ const sessionHelp = $("session-help");
 const userAgent = navigator.userAgent;
 
 if (/Firefox\//.test(userAgent)) {
-  sessionHelp.href = `https://support.mozilla.org/${browser.i18n.getUILanguage()}/kb/limpiar-el-historial-de-navegacion-busquedas-y-des`;
+  sessionHelp.href = `https://support.mozilla.org/${getUILanguage()}/kb/limpiar-el-historial-de-navegacion-busquedas-y-des`;
   sessionHelp.textContent = i18n("helpFirefox", "ayuda de Firefox para conservar datos de sitios");
 } else if (/Edg\//.test(userAgent)) {
   sessionHelp.href = "https://support.microsoft.com/es-es/edge/manage-cookies-in-microsoft-edge-view-allow-block-delete-and-use";
   sessionHelp.textContent = i18n("helpEdge", "ayuda de Edge para administrar cookies");
 } else if (/Chrome\//.test(userAgent)) {
-  sessionHelp.href = `https://support.google.com/chrome/answer/14114868?hl=${browser.i18n.getUILanguage()}`;
+  sessionHelp.href = `https://support.google.com/chrome/answer/14114868?hl=${getUILanguage()}`;
   sessionHelp.textContent = i18n("helpChrome", "ayuda de Chrome para administrar datos de sitios");
 } else if (/Safari\//.test(userAgent)) {
   sessionHelp.href = "https://support.apple.com/es-es/guide/safari/sfri11471/mac";

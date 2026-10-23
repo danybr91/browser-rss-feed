@@ -16,5 +16,6 @@ const [chromeManifest, firefoxManifest] = await Promise.all([
 chromeManifest.version = firefoxManifest.version;
 await mkdir(outputDirectory, { recursive: true });
 await cp(path.join(sourceDirectory, "src"), path.join(outputDirectory, "src"), { recursive: true, force: true });
+await cp(path.join(sourceDirectory, "_locales"), path.join(outputDirectory, "_locales"), { recursive: true, force: true });
 await cp(path.join(projectRoot, "README.md"), path.join(outputDirectory, "README.md"));
 await writeFile(path.join(outputDirectory, "manifest.json"), `${JSON.stringify(chromeManifest, null, 2)}\n`);

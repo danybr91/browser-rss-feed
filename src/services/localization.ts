@@ -1,14 +1,26 @@
 /* Traduce al inglés cuando hay catálogo; el texto fuente en español sirve de fallback. */
+export function getUILanguage(): string {
+  try {
+    const extensionLocale = typeof browser !== "undefined" ? browser.i18n?.getUILanguage?.() : "";
+    return extensionLocale || globalThis.navigator?.language || "es";
+  } catch {
+    return "es";
+  }
+}
+
 export function i18n(messageKey: string, fallbackText = messageKey, substitutions?: string | string[]): string {
-  const locale = browser.i18n.getUILanguage().toLowerCase().split(/[-_]/)[0];
-  const message = locale === "en" ? browser.i18n.getMessage(messageKey) : "";
+  const locale = getUILanguage().toLowerCase().split(/[-_]/)[0];
+  let message = "";
+  try {
+    if (locale === "en") message = browser.i18n?.getMessage?.(messageKey) || "";
+  } catch { }
   const values = Array.isArray(substitutions) ? substitutions : substitutions === undefined ? [] : [substitutions];
   return values.reduce((result, value, index) => result.replaceAll(`{${index}}`, value), message || fallbackText);
 }
 
 export function localizeDocument(root: ParentNode = document): void {
   if (root === document) {
-    const locale = browser.i18n.getUILanguage();
+    const locale = getUILanguage();
     document.documentElement.lang = locale.toLowerCase().startsWith("en") ? locale : "es";
   }
   root.querySelectorAll<HTMLElement>("[data-i18n]").forEach((element) => {

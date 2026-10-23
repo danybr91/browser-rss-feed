@@ -4,12 +4,34 @@
 // Utilidades compartidas y navegación de la interfaz.
 import { appState } from "./app-state";
 import { dataRepository } from "../services/data-repository";
-import { i18n } from "../services/localization";
+import { getUILanguage, i18n } from "../services/localization";
 import { RssEntryGrouping } from "../services/entry-grouping";
-import { getEntryKey, getEntryTimestamp, getFilteredEntries, render } from "./reader/reader";
+import type { RSSFeed } from "../models/feed";
+import type { RSSFeedItem } from "../models/feed-item";
 import type { RSSPreferences } from "../models/preferences";
 
 const $ = (id: string): AppElement => document.getElementById(id) as AppElement;
+type ReaderActions = {
+  getEntryKey: (entry: { feed?: RSSFeed; item: RSSFeedItem }) => string;
+  getEntryTimestamp: (value: unknown) => number;
+  getFilteredEntries: (feeds: RSSFeed[]) => Array<{ feed: RSSFeed; item: RSSFeedItem }>;
+  render: () => void;
+};
+let readerActions: ReaderActions = {
+  getEntryKey: ({ feed, item }) => `${feed?.id || ""}\u0000${item.id}`,
+  getEntryTimestamp: () => NaN,
+  getFilteredEntries: () => [],
+  render: () => {}
+};
+
+function registerReaderActions(actions: ReaderActions): void {
+  readerActions = actions;
+}
+
+function refreshReader(): void {
+  readerActions.render();
+}
+
 function setIcon(element, name) {
   element.style.setProperty("--icon-url", `url("assets/icons/lucide/${name}.svg")`);
 }
@@ -127,17 +149,17 @@ function showEntryContextMenu(event, feed, item) {
     { level: appState.preferences.similarityLevel }
   ).find((group) => group.some((entry) => entry.feed.id === feed.id && entry.item.id === item.id)) || [];
   const allEntries = appState.feeds.flatMap((sourceFeed) => (sourceFeed.items || []).map((sourceItem) => ({ feed: sourceFeed, item: sourceItem })));
-  const allEntryOrder = new Map(allEntries.map((entry, index) => [getEntryKey(entry), index]));
+  const allEntryOrder = new Map(allEntries.map((entry, index) => [readerActions.getEntryKey(entry), index]));
   const visibleFeeds = appState.feeds.filter((sourceFeed) => (sourceFeed.tags || []).some((tag) => appState.selectedTags.includes(tag)));
-  const visibleEntryKeys = new Set(getFilteredEntries(visibleFeeds).map(getEntryKey));
+  const visibleEntryKeys = new Set(readerActions.getFilteredEntries(visibleFeeds).map(readerActions.getEntryKey));
   const newestFirst = (left, right) => {
-    const leftDate = getEntryTimestamp(left.item.date);
-    const rightDate = getEntryTimestamp(right.item.date);
+    const leftDate = readerActions.getEntryTimestamp(left.item.date);
+    const rightDate = readerActions.getEntryTimestamp(right.item.date);
     if (Number.isFinite(leftDate) && Number.isFinite(rightDate) && leftDate !== rightDate) return rightDate - leftDate;
     if (Number.isFinite(leftDate) !== Number.isFinite(rightDate)) return Number.isFinite(rightDate) ? 1 : -1;
-    return (allEntryOrder.get(getEntryKey(left)) ?? Infinity) - (allEntryOrder.get(getEntryKey(right)) ?? Infinity);
+    return (allEntryOrder.get(readerActions.getEntryKey(left)) ?? Infinity) - (allEntryOrder.get(readerActions.getEntryKey(right)) ?? Infinity);
   };
-  const mainEntry = similarGroup.filter((entry) => visibleEntryKeys.has(getEntryKey(entry))).sort(newestFirst)[0];
+  const mainEntry = similarGroup.filter((entry) => visibleEntryKeys.has(readerActions.getEntryKey(entry))).sort(newestFirst)[0];
   const isMainEntry = mainEntry?.feed.id === feed.id && mainEntry?.item.id === item.id;
   appState.contextEntry.similarKeys = similarGroup.map((entry) => `${entry.feed.id}:${entry.item.id}`);
   similarReadButton.hidden = similarGroup.length < 2 || !isMainEntry;
@@ -168,7 +190,7 @@ async function applyCategorySelection(tag, selectOnly = false) {
       : [...appState.selectedTags, tag];
   appState.preferences.selectedTags = appState.selectedTags;
   await save();
-  render();
+  readerActions.render();
 }
 
 function showManagerPage(page) {
@@ -239,7 +261,7 @@ function updateLastUpdated(timestamp) {
   }
   const date = new Date(timestamp);
   label.dateTime = date.toISOString();
-  const formattedDate = new Intl.DateTimeFormat(browser.i18n.getUILanguage(), { dateStyle: "short", timeStyle: "medium" }).format(date);
+  const formattedDate = new Intl.DateTimeFormat(getUILanguage(), { dateStyle: "short", timeStyle: "medium" }).format(date);
   label.textContent = i18n("updatedAt", "Actualizado {0}", formattedDate);
   label.title = i18n("lastUpdated", "Última actualización: {0}", formattedDate);
 }
@@ -276,7 +298,7 @@ async function updateCategorySelection(nextSelection: string[]) {
   appState.preferences.selectedTags = appState.selectedTags;
   await clearSelectedEntry();
   await save();
-  render();
+  readerActions.render();
 }
 
 async function clearSelectedEntry() {
@@ -292,7 +314,7 @@ async function returnFromFavorites() {
   await clearSelectedEntry();
   $("manager").hidden = true;
   $("reader").hidden = false;
-  render();
+  readerActions.render();
 }
 
 function getAvailableTags() {
@@ -412,7 +434,7 @@ async function toggleFavorite(feed, item) {
     ];
   }
   await dataRepository.write({ favorites: appState.favorites });
-  render();
+  readerActions.render();
 }
 
 export {
@@ -441,6 +463,8 @@ export {
   openImporter,
   parseFeedTags,
   persistFeedDraft,
+  registerReaderActions,
+  refreshReader,
   renderTagSuggestions,
   replaceIcon,
   resizeTagInput,
