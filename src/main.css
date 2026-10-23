@@ -327,6 +327,7 @@ h1 { margin: 0; font-size: 17px; line-height: 1.2; }
 #entries > .entry:nth-child(even):hover,
 #entries > .entry-duplicate-group:nth-child(even):hover { background: var(--hover-bg); }
 .entry:hover { background: var(--hover-bg); }
+#entries > .entry.context-menu-open, .entry-duplicate-group > .entry.context-menu-open { background: var(--hover-bg); }
 .entry-thumbnail { order: 2; flex: none; width: 58px; height: 44px; margin-right: 8px; border-radius: 4px; background: var(--surface-muted); object-fit: cover; }
 .entry-content { display: block; min-width: 0; flex: 1; }
 .entry-title { display: block; padding: 0 8px; overflow-wrap: anywhere; }

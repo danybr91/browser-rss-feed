@@ -126,13 +126,16 @@ function closeCategoryContextMenu() {
 
 function closeEntryContextMenu() {
   $("entry-context-menu").hidden = true;
+  contextEntry?.element?.classList.remove("context-menu-open");
   contextEntry = null;
 }
 
 function showEntryContextMenu(event, feed, item) {
   event.preventDefault();
   closeCategoryContextMenu();
-  contextEntry = { feedId: feed.id, itemId: item.id };
+  closeEntryContextMenu();
+  contextEntry = { feedId: feed.id, itemId: item.id, element: event.currentTarget };
+  contextEntry.element.classList.add("context-menu-open");
   const isFavorite = isFavoriteItem(feed, item);
   const favoriteButton = $("toggle-entry-favorite");
   setIconLabel(favoriteButton, "star", isFavorite ? "Quitar de favoritos" : "Guardar en favoritos");

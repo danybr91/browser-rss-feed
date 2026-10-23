@@ -937,3 +937,16 @@ $("open-entry-tab").onclick = async () => {
     if (["http:", "https:"].includes(url.protocol)) await browser.tabs.create({ url: url.href });
   } catch {}
 };
+
+document.addEventListener("pointerdown", (event) => {
+  const categoryMenu = $("category-context-menu");
+  const entryMenu = $("entry-context-menu");
+  if (!categoryMenu.hidden && !categoryMenu.contains(event.target)) closeCategoryContextMenu();
+  if (!entryMenu.hidden && !entryMenu.contains(event.target)) closeEntryContextMenu();
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  closeCategoryContextMenu();
+  closeEntryContextMenu();
+});
