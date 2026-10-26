@@ -25,6 +25,16 @@ async function validateFeed(url) {
     .slice(0, 150);
 }
 
+function normalizeFeedUrl(value: string): string {
+  try {
+    const url = new URL(value);
+    url.hash = "";
+    return url.href;
+  } catch {
+    return value.trim();
+  }
+}
+
 $("feed-form").onsubmit = async (event) => {
   event.preventDefault();
   const form = event.currentTarget as HTMLFormElement;
@@ -40,10 +50,13 @@ $("feed-form").onsubmit = async (event) => {
     if (!tags.length) throw new Error(i18n("categoryRequired", "Añade al menos una categoría."));
     const parsed = new URL(url);
     if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error(i18n("httpUrlRequired", "Usa una URL HTTP(S) sin credenciales incrustadas."));
+    const currentId = $("feed-id").value;
+    const duplicate = appState.feeds.some((feed) => feed.id !== currentId && normalizeFeedUrl(feed.url) === normalizeFeedUrl(url));
+    if (duplicate) throw new Error(i18n("duplicateFeedUrl", "Ya existe una fuente con esa URL."));
     statusBox.textContent = i18n("checkingFeed", "Comprobando la URL del feed…");
     statusBox.hidden = false;
     const checkedItems = await validateFeed(url);
-    const id = $("feed-id").value || crypto.randomUUID();
+    const id = currentId || crypto.randomUUID();
     const previous = appState.feeds.find((feed) => feed.id === id);
     const sameUrl = previous?.url === url;
     const feed = {

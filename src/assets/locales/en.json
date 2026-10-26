@@ -172,6 +172,7 @@
   "feedAccessError": "Could not access the feed. Check the URL, connection, or authentication.",
   "httpStatusError": "The server responded with HTTP {0}.",
   "categoryRequired": "Add at least one category.",
+  "duplicateFeedUrl": "A feed with this URL already exists.",
   "httpUrlRequired": "Use an HTTP(S) URL without embedded credentials.",
   "checkingFeed": "Checking feed URL…",
   "feedValidationError": "Could not validate the feed.",
