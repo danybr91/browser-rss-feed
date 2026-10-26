@@ -11,6 +11,12 @@ import { renderFeedList } from "./sources/list/list";
 
 
 $("settings").onclick = async () => {
+  const managerVisible = !$("manager").hidden;
+  if (managerVisible && appState.currentManagerPage !== "source-form") {
+    await dataRepository.delete("feedDraft");
+    await returnFromFavorites();
+    return;
+  }
   await dataRepository.delete("feedDraft");
   appState.showingFavorites = false;
   $("reader").hidden = true; $("manager").hidden = false; showManagerPage("source-list"); renderFeedList();
@@ -67,6 +73,12 @@ $("panel-back").onclick = async () => {
   updateReaderHeader();
 };
 $("add-feed").onclick = async () => {
+  if (!$("manager").hidden && appState.currentManagerPage === "source-form") {
+    await dataRepository.delete(["feedDraft", "pendingFeedLink", "suspendedFeedDraft"]);
+    appState.contextFeedAdd = false;
+    await returnFromFavorites();
+    return;
+  }
   appState.showingFavorites = false;
   await clearSelectedEntry();
   $("reader").hidden = true;
