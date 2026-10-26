@@ -449,6 +449,12 @@ function renderAllEntries(visibleFeeds = appState.feeds) {
     .map((group) => group.filter((entry) => visibleEntryKeys.has(getEntryKey(entry))).sort(newestFirst))
     .filter((group) => group.length)
     .sort((left, right) => (entryOrder.get(getEntryKey(left[0])) ?? Infinity) - (entryOrder.get(getEntryKey(right[0])) ?? Infinity));
+  const entriesHiddenByDate = appState.preferences.entryDateRange === "all"
+    ? []
+    : getFilteredEntries(visibleFeeds, true).filter(({ feed, item }) => {
+      const key = getEntryKey({ feed, item });
+      return !visibleEntryKeys.has(key) && (!filterSimilarOnly || (similarGroupByEntry.get(key)?.length || 0) > 1);
+    });
   const groups = appState.preferences.groupSimilarEntries && !appState.showingFavorites
     ? visibleGroups
     : visibleGroups.flatMap((group) => group.map((entry) => [entry]));
@@ -486,31 +492,12 @@ function renderAllEntries(visibleFeeds = appState.feeds) {
   if (!groups.length) {
     const message = document.createElement("p");
     message.className = "empty-message";
-    const entriesWithoutDateFilter = appState.preferences.entryDateRange === "all"
-      ? []
-      : getFilteredEntries(visibleFeeds, true).filter(({ feed, item }) =>
-        !filterSimilarOnly || (similarGroupByEntry.get(getEntryKey({ feed, item }))?.length || 0) > 1
-      );
     if (appState.showingFavorites) {
       message.textContent = searchQuery ? i18n("noMatchingFavorites", "No hay favoritos que coincidan con la búsqueda.") : i18n("emptyFavoritesTitle", "Aún no hay favoritos");
     } else if (appState.preferences.allowMultipleCategories !== false && !appState.selectedTags.length) {
       message.textContent = i18n("noCategoriesSelected", "No hay categorías seleccionadas.");
-    } else if (appState.preferences.entryDateRange !== "all" && entriesWithoutDateFilter.length) {
+    } else if (appState.preferences.entryDateRange !== "all" && entriesHiddenByDate.length) {
       message.textContent = i18n("noEntriesInDateRange", "No hay entradas dentro del periodo seleccionado.");
-      const hint = document.createElement("span");
-      hint.className = "empty-message-hint";
-      hint.textContent = i18n("olderEntriesAvailable", "Hay {0} entradas ocultas por el filtro actual.", String(entriesWithoutDateFilter.length));
-      const showAll = document.createElement("button");
-      showAll.type = "button";
-      showAll.className = "empty-filter-link";
-      showAll.textContent = i18n("showWithoutDateFilter", "Verlas quitando el filtro de fecha");
-      showAll.onclick = async () => {
-        appState.preferences.entryDateRange = "all";
-        renderEntryDateRangeFilter();
-        await save();
-        render();
-      };
-      message.append(document.createElement("br"), hint, document.createElement("br"), showAll);
     } else if (searchQuery) {
       message.textContent = i18n("noMatchingEntries", "No hay entradas que coincidan con la búsqueda.");
     } else if (filterSimilarOnly) {
@@ -523,6 +510,26 @@ function renderAllEntries(visibleFeeds = appState.feeds) {
     box.classList.add("empty-list");
     box.append(message);
   }
+  if (entriesHiddenByDate.length) box.append(createDateFilterNotice(entriesHiddenByDate.length));
+}
+
+function createDateFilterNotice(hiddenCount: number): HTMLElement {
+  const notice = document.createElement("div");
+  notice.className = "date-filter-notice";
+  const message = document.createElement("span");
+  message.textContent = i18n("olderEntriesAvailable", "Hay {0} entradas ocultas por el filtro actual.", String(hiddenCount));
+  const showAll = document.createElement("button");
+  showAll.type = "button";
+  showAll.className = "empty-filter-link";
+  showAll.textContent = i18n("showWithoutDateFilter", "Verlas quitando el filtro de fecha");
+  showAll.onclick = async () => {
+    appState.preferences.entryDateRange = "all";
+    renderEntryDateRangeFilter();
+    await save();
+    render();
+  };
+  notice.append(message, showAll);
+  return notice;
 }
 
 function createSimilarEntriesList(entries, unreadCount) {
