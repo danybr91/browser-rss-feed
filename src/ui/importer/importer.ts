@@ -22,6 +22,12 @@ $("export-json").onclick = () => {
     entryDateFormat: ["short", "long", "iso"].includes(appState.preferences.entryDateFormat) ? appState.preferences.entryDateFormat : "short",
     similarityLevel: normalizeSimilarityLevel(appState.preferences.similarityLevel, DEFAULT_SIMILARITY_LEVEL)
   };
+  const availableCategories = [...new Set(appState.feeds.flatMap((feed) => feed.tags || []))];
+  const savedCategoryOrder = Array.isArray(preferences.categoryOrder)
+    ? preferences.categoryOrder.filter((tag) => availableCategories.includes(tag))
+    : [];
+  const categories = [...savedCategoryOrder, ...availableCategories.filter((tag) => !savedCategoryOrder.includes(tag))];
+  delete preferences.categoryOrder;
   const filters = {};
   for (const key of ["selectedTags", "unreadOnly", "similarOnly", "entryOrder", "entrySearch", "entryDateRange"]) {
     if (key in preferences) {
@@ -29,7 +35,7 @@ $("export-json").onclick = () => {
       delete preferences[key];
     }
   }
-  download("feeds.json", JSON.stringify({ version: 1, feeds: feedSettings, preferences, filters, favorites: appState.favorites }, null, 2), "application/json");
+  download("feeds.json", JSON.stringify({ version: 1, feeds: feedSettings, categories, preferences, filters, favorites: appState.favorites }, null, 2), "application/json");
 };
 
 browser.runtime.onMessage.addListener((message) => {

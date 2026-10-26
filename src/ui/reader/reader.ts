@@ -304,7 +304,11 @@ function renderCategoryCloud(availableTags, sourceFeeds) {
     nav.onkeydown = null;
   }
   document.querySelector<HTMLElement>(".category-controls")!.hidden = !allowMultiple;
-  const categories = availableTags.map((tag) => {
+  const savedOrder = Array.isArray(appState.preferences.categoryOrder)
+    ? appState.preferences.categoryOrder.filter((tag) => availableTags.includes(tag))
+    : [];
+  const orderedTags = [...savedOrder, ...availableTags.filter((tag) => !savedOrder.includes(tag))];
+  const categories = orderedTags.map((tag) => {
     const taggedFeeds = sourceFeeds.filter((feed) => (feed.tags || []).includes(tag));
     const unread = taggedFeeds.reduce((sum, feed) => sum + (feed.items || []).filter((item) => item.unread).length, 0);
     return { tag, unread };
@@ -330,6 +334,61 @@ function createCategoryPill(category, size, isAll = false) {
   pill.type = "button";
   pill.className = `pill${notificationsEnabled ? " pill-notify" : ""}${isAll ? " pill-all" : ""}`;
   pill.style.setProperty("--pill-scale", String(isAll ? CATEGORY_SIZE_MIN / 13 : size / 13));
+  if (!isAll) {
+    pill.draggable = true;
+    pill.dataset.categoryTag = category.tag;
+    pill.addEventListener("dragstart", (event) => {
+      const nav = pill.parentElement!;
+      const categoryPills = [...nav.querySelectorAll<HTMLButtonElement>(".pill[data-category-tag]")];
+      const rowHeights = new Map<number, number>();
+      for (const categoryPill of categoryPills) {
+        rowHeights.set(categoryPill.offsetTop, Math.max(rowHeights.get(categoryPill.offsetTop) || 0, categoryPill.offsetHeight));
+      }
+      for (const categoryPill of categoryPills) {
+        const extraHeight = (rowHeights.get(categoryPill.offsetTop)! - categoryPill.offsetHeight) / 2;
+        categoryPill.style.setProperty("--drop-area-extra", `${extraHeight}px`);
+        categoryPill.classList.add("is-drop-zone");
+      }
+      event.dataTransfer?.setData("text/plain", category.tag);
+      if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+      pill.classList.add("is-dragging");
+    });
+    pill.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+      pill.classList.toggle("drop-before", event.clientX < pill.getBoundingClientRect().left + pill.offsetWidth / 2);
+      pill.classList.toggle("drop-after", !pill.classList.contains("drop-before"));
+    });
+    pill.addEventListener("dragleave", () => pill.classList.remove("drop-before", "drop-after"));
+    pill.addEventListener("drop", async (event) => {
+      event.preventDefault();
+      const draggedTag = event.dataTransfer?.getData("text/plain");
+      const nav = pill.parentElement!;
+      const tags = [...nav.querySelectorAll<HTMLButtonElement>(".pill[data-category-tag]")].map((button) => button.dataset.categoryTag!);
+      const fromIndex = tags.indexOf(draggedTag || "");
+      const targetIndex = tags.indexOf(category.tag);
+      if (fromIndex < 0 || fromIndex === targetIndex) return;
+      const insertAfter = event.clientX >= pill.getBoundingClientRect().left + pill.offsetWidth / 2;
+      tags.splice(fromIndex, 1);
+      const insertIndex = fromIndex < targetIndex
+        ? targetIndex - (insertAfter ? 0 : 1)
+        : targetIndex + (insertAfter ? 1 : 0);
+      tags.splice(insertIndex, 0, draggedTag!);
+      appState.preferences.categoryOrder = tags;
+      suppressCategoryClickUntil = Date.now() + 500;
+      const scrollTop = nav.scrollTop;
+      await save();
+      render();
+      nav.scrollTop = scrollTop;
+    });
+    pill.addEventListener("dragend", () => {
+      pill.classList.remove("is-dragging", "drop-before", "drop-after");
+      pill.parentElement?.querySelectorAll(".is-drop-zone, .drop-before, .drop-after").forEach((target) => {
+        target.classList.remove("is-drop-zone", "drop-before", "drop-after");
+        (target as HTMLElement).style.removeProperty("--drop-area-extra");
+      });
+    });
+  }
   const label = document.createElement("span");
   label.className = "pill-label";
   label.textContent = isAll ? i18n("allCategories", "Todos") : category.tag;

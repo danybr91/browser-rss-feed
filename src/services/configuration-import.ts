@@ -158,6 +158,11 @@ export async function importConfiguration(data: unknown): Promise<{ feeds: numbe
       ? [...new Set<string>(incomingPreferences.badgeTags.filter((tag): tag is string => typeof tag === "string" && availableTags.has(tag)))]
       : (preferences.badgeTags || []).filter((tag) => availableTags.has(tag));
   }
+  delete preferences.desktopActionTrigger;
+  if (Array.isArray(backup?.categories)) {
+    const categoryOrder = [...new Set<string>(backup.categories.filter((tag): tag is string => typeof tag === "string" && availableTags.has(tag)))];
+    preferences.categoryOrder = [...categoryOrder, ...[...availableTags].filter((tag) => !categoryOrder.includes(tag))];
+  }
 
   let selectedTags: string[];
   if (incomingFilters) {
