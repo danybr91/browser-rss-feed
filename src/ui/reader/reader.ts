@@ -194,7 +194,7 @@ function createCategoryPill(category, size, isAll = false) {
   const notificationsEnabled = !isAll && appState.preferences.badgeTags.includes(category.tag);
   pill.type = "button";
   pill.className = `pill${notificationsEnabled ? " pill-notify" : ""}${isAll ? " pill-all" : ""}`;
-  pill.style.setProperty("--pill-scale", String(isAll ? 1 : size / 13));
+  pill.style.setProperty("--pill-scale", String(isAll ? CATEGORY_SIZE_MIN / 13 : size / 13));
   const label = document.createElement("span");
   label.className = "pill-label";
   label.textContent = isAll ? i18n("allCategories", "Todos") : category.tag;
