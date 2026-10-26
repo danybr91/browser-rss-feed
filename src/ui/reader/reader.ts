@@ -19,10 +19,123 @@ import {
   showEntryUpdateToast
 } from "../shared-context";
 import { getSimilarityLevelIndex, updateThresholdDisplay } from "../settings/general/general-settings";
+import { renderActionShortcut, type Shortcut } from "../settings/general/action-shortcut";
 import { renderFeedList } from "../settings/sources/list/list";
 import { buildInfo } from "virtual:build-info";
 import type { RSSFeed } from "../../models/feed";
 import type { RSSFeedItem } from "../../models/feed-item";
+
+let suppressCategoryClickUntil = 0;
+let suppressSpecialClickUntil = 0;
+const ENTRY_ACTION_BUTTONS = {
+  "open-tab": "open-entry-tab",
+  "toggle-favorite": "toggle-entry-favorite",
+  "toggle-read": "toggle-entry-read",
+  "mark-following-read": "mark-older-entries-read",
+  "mark-following-unread": "mark-older-entries-unread",
+  "mark-similars-read": "mark-entry-and-similars-read",
+  "mark-similars-unread": "mark-entry-and-similars-unread"
+};
+
+function normalizeActionShortcut(value: unknown, legacyTrigger: unknown): Shortcut {
+  if (value && typeof value === "object") {
+    const shortcut = value as Record<string, unknown>;
+    const modifiers = Array.isArray(shortcut.modifiers)
+      ? shortcut.modifiers.filter((modifier): modifier is string => ["ctrlOrMeta", "shift", "alt"].includes(String(modifier)))
+      : [];
+    if (shortcut.type === "none") return { type: "none" };
+    if (shortcut.type === "key" && typeof shortcut.key === "string" && shortcut.key.length <= 32) {
+      return { type: "key", key: shortcut.key, modifiers };
+    }
+    if (shortcut.type === "mouse" && Number.isInteger(shortcut.button) && Number(shortcut.button) >= 0 && Number(shortcut.button) <= 4) {
+      return { type: "mouse", button: Number(shortcut.button), modifiers };
+    }
+}
+  const legacy = {
+    none: { type: "none" },
+    middle: { type: "mouse", button: 1, modifiers: [] },
+    extra: { type: "mouse", button: 3, modifiers: [] },
+    "ctrl-click": { type: "mouse", button: 0, modifiers: ["ctrlOrMeta"] },
+    "shift-click": { type: "mouse", button: 0, modifiers: ["shift"] },
+    "alt-click": { type: "mouse", button: 0, modifiers: ["alt"] }
+  }[String(legacyTrigger)];
+  return (legacy || { type: "mouse", button: 0, modifiers: ["ctrlOrMeta"] }) as Shortcut;
+}
+
+function shortcutMatchesModifiers(event: KeyboardEvent | MouseEvent, expected: string[]): boolean {
+  const ctrl = expected.includes("ctrlOrMeta");
+  return (event.ctrlKey || event.metaKey) === ctrl
+    && event.shiftKey === expected.includes("shift")
+    && event.altKey === expected.includes("alt");
+}
+
+function isSpecialMouseTrigger(event: MouseEvent, shortcut: Shortcut): boolean {
+  return shortcut.type === "mouse" && event.button === shortcut.button && shortcutMatchesModifiers(event, shortcut.modifiers);
+}
+
+function isSpecialKeyboardTrigger(event: KeyboardEvent, shortcut: Shortcut): boolean {
+  return shortcut.type === "key" && event.key.toLocaleLowerCase() === shortcut.key.toLocaleLowerCase()
+    && shortcutMatchesModifiers(event, shortcut.modifiers);
+}
+
+function preventConfiguredAuxMouseDefault(event: MouseEvent, shortcut: Shortcut): void {
+  if (event.button !== 0 && isSpecialMouseTrigger(event, shortcut)) event.preventDefault();
+}
+
+function registerSpecialActionTriggers(element: HTMLElement, shortcut: Shortcut, action: (event: MouseEvent) => void): void {
+  element.addEventListener("mousedown", (event) => preventConfiguredAuxMouseDefault(event, shortcut), true);
+  element.addEventListener("click", (event) => {
+    if (Date.now() < suppressSpecialClickUntil) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    if (event.detail === 0 || !isSpecialMouseTrigger(event, shortcut)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    action(event);
+  }, true);
+  element.addEventListener("auxclick", (event) => {
+    if (!isSpecialMouseTrigger(event, shortcut)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    action(event);
+  }, true);
+  element.addEventListener("contextmenu", (event) => {
+    if (!isSpecialMouseTrigger(event, shortcut)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    suppressSpecialClickUntil = Date.now() + 250;
+    action(event);
+  }, true);
+  element.addEventListener("keydown", (event) => {
+    if (event.repeat || !isSpecialKeyboardTrigger(event, shortcut)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const bounds = element.getBoundingClientRect();
+    action(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: bounds.left + bounds.width / 2, clientY: bounds.top + bounds.height / 2 }));
+  }, true);
+}
+
+function registerSwipeAction(element: HTMLElement, action: (event: PointerEvent) => void): void {
+  let start: { id: number; x: number; y: number } | null = null;
+  element.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "touch" && event.isPrimary) start = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  });
+  element.addEventListener("pointerup", (event) => {
+    if (!start || start.id !== event.pointerId) return;
+    const origin = start;
+    start = null;
+    const deltaX = event.clientX - origin.x;
+    const deltaY = event.clientY - origin.y;
+    if (Math.abs(deltaX) < 60 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25
+      || origin.x < 24 || origin.x > innerWidth - 24) return;
+    event.preventDefault();
+    suppressSpecialClickUntil = Date.now() + 600;
+    action(event);
+  });
+  element.addEventListener("pointercancel", () => { start = null; });
+}
 
 async function load() {
   $("extension-version").textContent = browser.runtime.getManifest().version;
@@ -47,6 +160,19 @@ async function load() {
   const migrateCategorySelection = typeof storedPreferences.allowMultipleCategories !== "boolean";
   const migrateCategorySize = typeof storedPreferences.scaleCategoriesByUnread !== "boolean";
   const migrateCategoryDisplay = typeof storedPreferences.showCategoriesInList !== "boolean";
+  const categorySpecialAction = ["select-only", "toggle-notifications", "mark-read", "mark-unshown-read"].includes(storedPreferences.categorySpecialAction)
+    ? storedPreferences.categorySpecialAction
+    : "select-only";
+  const entrySpecialAction = ["open-tab", "toggle-favorite", "toggle-read", "mark-following-read", "mark-following-unread", "mark-similars-read", "mark-similars-unread"].includes(storedPreferences.entrySpecialAction)
+    ? storedPreferences.entrySpecialAction
+    : "open-tab";
+  const categoryActionShortcut = normalizeActionShortcut(storedPreferences.categoryActionShortcut, storedPreferences.desktopActionTrigger);
+  const entryActionShortcut = normalizeActionShortcut(storedPreferences.entryActionShortcut, storedPreferences.desktopActionTrigger);
+  const migrateSpecialActions = storedPreferences.categorySpecialAction !== categorySpecialAction
+    || storedPreferences.entrySpecialAction !== entrySpecialAction
+    || JSON.stringify(storedPreferences.categoryActionShortcut) !== JSON.stringify(categoryActionShortcut)
+    || JSON.stringify(storedPreferences.entryActionShortcut) !== JSON.stringify(entryActionShortcut)
+    || "desktopActionTrigger" in storedPreferences;
   const migrateSimilarGrouping = typeof storedPreferences.groupSimilarEntries !== "boolean";
   const similarityLevel = normalizeSimilarityLevel(storedPreferences.similarityLevel, getSimilarityLevelFromPercent(storedPreferences.similarityThresholdPercent, DEFAULT_SIMILARITY_LEVEL));
   const migrateSimilarityThreshold = storedPreferences.similarityLevel !== similarityLevel || "similarityThresholdPercent" in storedPreferences || "relatedThresholdPercent" in storedPreferences;
@@ -65,6 +191,10 @@ async function load() {
     entryDateRange: normalizeEntryDateRange(storedPreferences.entryDateRange),
     mediaDisplay: storedPreferences.mediaDisplay === "text" ? "text" : "media",
     showCategoriesInList: storedPreferences.showCategoriesInList === true,
+    categorySpecialAction,
+    entrySpecialAction,
+    categoryActionShortcut,
+    entryActionShortcut,
     scaleCategoriesByUnread: storedPreferences.scaleCategoriesByUnread === true,
     allowMultipleCategories: storedPreferences.allowMultipleCategories === true,
     groupSimilarEntries: storedPreferences.groupSimilarEntries !== false,
@@ -75,6 +205,7 @@ async function load() {
       ? [...new Set(storedFeeds.filter((feed) => feed.notify).flatMap((feed) => feed.tags?.length ? feed.tags : ["General"]))]
       : storedPreferences.badgeTags.filter((tag) => typeof tag === "string")
   };
+  delete appState.preferences.desktopActionTrigger;
   delete appState.preferences.relatedThresholdPercent;
   delete appState.preferences.similarityThresholdPercent;
   appState.selectedTags = migrateSelectedTags
@@ -93,6 +224,10 @@ async function load() {
   $("refresh-interval").value = String(appState.preferences.refreshIntervalMinutes);
   $("media-display").value = appState.preferences.mediaDisplay;
   $("show-categories-in-list").checked = appState.preferences.showCategoriesInList;
+  $("category-special-action").value = appState.preferences.categorySpecialAction;
+  $("entry-special-action").value = appState.preferences.entrySpecialAction;
+  renderActionShortcut("categoryActionShortcut", categoryActionShortcut);
+  renderActionShortcut("entryActionShortcut", entryActionShortcut);
   $("scale-categories-by-unread").checked = appState.preferences.scaleCategoriesByUnread;
   $("allow-multiple-categories").checked = appState.preferences.allowMultipleCategories;
   $("entry-date-format").value = appState.preferences.entryDateFormat;
@@ -116,7 +251,7 @@ async function load() {
   delete appState.preferences.view;
   delete appState.preferences.size;
   delete appState.preferences.invertCategoryFilter;
-  if (migrateBadgeTags || migrateSelectedTags || migrateCategorySelection || migrateCategorySize || migrateCategoryDisplay || migrateSimilarGrouping || migrateSimilarityThreshold || !hasRefreshInterval || storedFeeds.some((feed) => !feed.tags?.length || "notify" in feed) || "view" in storedPreferences || "size" in storedPreferences) {
+  if (migrateBadgeTags || migrateSelectedTags || migrateCategorySelection || migrateCategorySize || migrateCategoryDisplay || migrateSpecialActions || migrateSimilarGrouping || migrateSimilarityThreshold || !hasRefreshInterval || storedFeeds.some((feed) => !feed.tags?.length || "notify" in feed) || "view" in storedPreferences || "size" in storedPreferences) {
     await dataRepository.write({ feeds: appState.feeds, preferences: appState.preferences });
   }
   renderTagSuggestions();
@@ -225,6 +360,7 @@ function createCategoryPill(category, size, isAll = false) {
       : i18n(categorySelected ? "deselectingCategory" : "selectingCategory", categorySelected ? "Clic para quitar la selección · clic derecho para opciones" : "Clic para seleccionar · clic derecho para opciones");
   if (notificationsEnabled) pill.title += ` · ${i18n("notificationsEnabled", "notificaciones activadas")}`;
   pill.onclick = () => {
+    if (Date.now() < suppressCategoryClickUntil || Date.now() < suppressSpecialClickUntil) return;
     if (isAll) {
       void updateCategorySelection([]);
       return;
@@ -256,12 +392,29 @@ function createCategoryPill(category, size, isAll = false) {
     appState.pendingCategoryTag = "";
     void applyCategorySelection(category.tag, true);
   };
-  if (!isAll && allowMultiple) pill.ondblclick = selectOnly;
-  if (!isAll) pill.addEventListener("auxclick", (event) => {
-    if (event.button !== 1) return;
+  const performSpecialAction = (event: MouseEvent) => {
     event.preventDefault();
-    selectOnly();
-  });
+    const action = appState.preferences.categorySpecialAction || "select-only";
+    if (action === "select-only") {
+      if (isAll) void updateCategorySelection([]);
+      else selectOnly();
+      return;
+    }
+    showCategoryContextMenu(event, isAll ? "" : category.tag);
+    $("category-context-menu").hidden = true;
+    if (action === "toggle-notifications") {
+      const toggle = $("toggle-category-badge");
+      toggle.checked = !toggle.checked;
+      toggle.dispatchEvent(new Event("change", { bubbles: true }));
+    } else if (action === "mark-read") {
+      $("mark-category-read").click();
+    } else if (action === "mark-unshown-read") {
+      $("mark-category-unshown-read").click();
+    }
+  };
+  if (!isAll && allowMultiple) pill.ondblclick = selectOnly;
+  registerSpecialActionTriggers(pill, appState.preferences.categoryActionShortcut || { type: "mouse", button: 0, modifiers: ["ctrlOrMeta"] }, performSpecialAction);
+  registerSwipeAction(pill, performSpecialAction);
   pill.addEventListener("contextmenu", (event) => showCategoryContextMenu(event, category.tag));
   return pill;
 }
@@ -578,6 +731,28 @@ function createEntryButton(feed, item, onNavigate = null) {
   entry.className = `entry${item.unread ? " unread" : ""}`;
   entry.setAttribute("aria-label", `${item.title}${item.unread ? `, ${i18n("unread", "sin leer")}` : ""} · ${feed.title}`);
   entry.addEventListener("contextmenu", (event) => showEntryContextMenu(event, feed, item));
+  const performSpecialAction = (event: MouseEvent) => {
+    event.preventDefault();
+    const action = appState.preferences.entrySpecialAction || "open-tab";
+    showEntryContextMenu(event, feed, item);
+    const menu = $("entry-context-menu");
+    menu.hidden = true;
+    const actionButton = $(ENTRY_ACTION_BUTTONS[action] || ENTRY_ACTION_BUTTONS["open-tab"]);
+    if (actionButton.hidden || actionButton.disabled) {
+      if ((action === "mark-similars-read" || action === "mark-similars-unread")
+        && feed.id !== FAVORITES_FEED_ID
+        && (appState.contextEntry?.similarKeys?.length || 0) === 1) {
+        void setSimilarGroupReadState(action === "mark-similars-unread");
+        return;
+      }
+      closeEntryContextMenu();
+      showNotification(i18n("middleClickUnavailable", "Esta acción no está disponible para esta entrada."));
+      return;
+    }
+    actionButton.click();
+  };
+  registerSpecialActionTriggers(entry, appState.preferences.entryActionShortcut || { type: "mouse", button: 0, modifiers: ["ctrlOrMeta"] }, performSpecialAction);
+  registerSwipeAction(entry, performSpecialAction);
   entry.addEventListener("click", async () => {
     if (onNavigate) onNavigate();
     else appState.detailNavigationStack.length = 0;

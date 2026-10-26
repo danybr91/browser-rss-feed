@@ -156,7 +156,9 @@ function showEntryContextMenu(event, feed, item) {
   };
   const mainEntry = similarGroup.filter((entry) => visibleEntryKeys.has(readerActions.getEntryKey(entry))).sort(newestFirst)[0];
   const isMainEntry = mainEntry?.feed.id === feed.id && mainEntry?.item.id === item.id;
-  appState.contextEntry.similarKeys = similarGroup.map((entry) => `${entry.feed.id}:${entry.item.id}`);
+  appState.contextEntry.similarKeys = similarGroup.length
+    ? similarGroup.map((entry) => `${entry.feed.id}:${entry.item.id}`)
+    : feed.id === FAVORITES_FEED_ID ? [] : [`${feed.id}:${item.id}`];
   similarReadButton.hidden = similarGroup.length < 2 || !isMainEntry;
   setIconLabel(similarReadButton, "check", i18n("markEntryAndSimilarRead", "Marcar la entrada y sus «{0}» como leídas", getSimilarityLevelLabel()));
   const similarUnreadButton = $("mark-entry-and-similars-unread");

@@ -406,6 +406,11 @@ h1 { margin: 0; font-size: 17px; line-height: 1.2; }
 .form-actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 7px; margin: 12px 0; }
 .refresh-interval-label { display: block; margin: 10px 0; font-weight: 550; }
 .refresh-interval-label input { max-width: 120px; }
+.shortcut-setting { display: grid; gap: 5px; margin: 12px 0; font-weight: 550; }
+.shortcut-setting > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.shortcut-setting output { flex: 1 1 auto; min-width: 0; color: var(--muted); font-size: 12px; font-weight: 400; }
+.shortcut-setting button { min-height: 30px; padding: 4px 8px; font-size: 12px; }
+.shortcut-setting button:last-child { min-width: 30px; padding: 4px; }
 .import-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; line-height: 1.2; }
 #import-file[hidden] { display: none; }
 form label { display: block; margin: 12px 0; font-weight: 550; }

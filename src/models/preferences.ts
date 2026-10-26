@@ -1,5 +1,10 @@
 export interface RSSPreferences {
+  categoryActionShortcut?: { type: "none" } | { type: "key"; key: string; modifiers: string[] } | { type: "mouse"; button: number; modifiers: string[] };
+  entryActionShortcut?: { type: "none" } | { type: "key"; key: string; modifiers: string[] } | { type: "mouse"; button: number; modifiers: string[] };
   selectedTags?: string[];
+  categoryOrder?: string[];
+  categorySpecialAction?: "select-only" | "toggle-notifications" | "mark-read" | "mark-unshown-read";
+  entrySpecialAction?: "open-tab" | "toggle-favorite" | "toggle-read" | "mark-following-read" | "mark-following-unread" | "mark-similars-read" | "mark-similars-unread";
   badgeTags?: string[];
   entryOrder?: "asc" | "desc";
   entrySearch?: string;

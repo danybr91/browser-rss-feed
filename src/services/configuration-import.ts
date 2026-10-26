@@ -8,6 +8,31 @@ import type { RSSPreferences } from "../models/preferences";
 type SimilarityLevel = NonNullable<RSSPreferences["similarityLevel"]>;
 const DEFAULT_SIMILARITY_LEVEL: SimilarityLevel = "somewhat-similar";
 
+function normalizeActionShortcut(value: unknown, legacyTrigger: unknown): RSSPreferences["entryActionShortcut"] {
+  if (value && typeof value === "object") {
+    const shortcut = value as Record<string, unknown>;
+    const modifiers = Array.isArray(shortcut.modifiers)
+      ? [...new Set(shortcut.modifiers.filter((modifier): modifier is string => ["ctrlOrMeta", "shift", "alt"].includes(String(modifier))))]
+      : [];
+    if (shortcut.type === "none") return { type: "none" };
+    if (shortcut.type === "key" && typeof shortcut.key === "string" && shortcut.key.length > 0 && shortcut.key.length <= 32) {
+      return { type: "key", key: shortcut.key, modifiers };
+    }
+    if (shortcut.type === "mouse" && Number.isInteger(shortcut.button) && Number(shortcut.button) >= 0 && Number(shortcut.button) <= 4) {
+      return { type: "mouse", button: Number(shortcut.button), modifiers };
+    }
+  }
+  const legacy: Record<string, NonNullable<RSSPreferences["entryActionShortcut"]>> = {
+    none: { type: "none" },
+    middle: { type: "mouse", button: 1, modifiers: [] },
+    extra: { type: "mouse", button: 3, modifiers: [] },
+    "ctrl-click": { type: "mouse", button: 0, modifiers: ["ctrlOrMeta"] },
+    "shift-click": { type: "mouse", button: 0, modifiers: ["shift"] },
+    "alt-click": { type: "mouse", button: 0, modifiers: ["alt"] }
+  };
+  return legacy[String(legacyTrigger)] || { type: "mouse", button: 0, modifiers: ["ctrlOrMeta"] };
+}
+
 function parseTags(value: unknown, knownTags: Map<string, string>): string[] {
   const candidates = Array.isArray(value) ? value : String(value || "").split(",");
   return [...new Map(candidates
@@ -65,6 +90,10 @@ export async function importConfiguration(data: unknown): Promise<{ feeds: numbe
     entryDateRange: "7d",
     mediaDisplay: "media",
     showCategoriesInList: false,
+    categorySpecialAction: "select-only",
+    entrySpecialAction: "open-tab",
+    categoryActionShortcut: { type: "mouse", button: 0, modifiers: ["ctrlOrMeta"] },
+    entryActionShortcut: { type: "mouse", button: 0, modifiers: ["ctrlOrMeta"] },
     scaleCategoriesByUnread: false,
     allowMultipleCategories: false,
     groupSimilarEntries: true,
@@ -107,6 +136,15 @@ export async function importConfiguration(data: unknown): Promise<{ feeds: numbe
     delete preferences.relatedThresholdPercent;
     preferences.mediaDisplay = incomingPreferences.mediaDisplay === "text" ? "text" : "media";
     preferences.showCategoriesInList = incomingPreferences.showCategoriesInList === true;
+    preferences.categorySpecialAction = ["select-only", "toggle-notifications", "mark-read", "mark-unshown-read"].includes(incomingPreferences.categorySpecialAction)
+      ? incomingPreferences.categorySpecialAction
+      : "select-only";
+    preferences.entrySpecialAction = ["open-tab", "toggle-favorite", "toggle-read", "mark-following-read", "mark-following-unread", "mark-similars-read", "mark-similars-unread"].includes(incomingPreferences.entrySpecialAction)
+      ? incomingPreferences.entrySpecialAction
+      : "open-tab";
+    preferences.categoryActionShortcut = normalizeActionShortcut(incomingPreferences.categoryActionShortcut, incomingPreferences.desktopActionTrigger);
+    preferences.entryActionShortcut = normalizeActionShortcut(incomingPreferences.entryActionShortcut, incomingPreferences.desktopActionTrigger);
+    delete preferences.desktopActionTrigger;
     preferences.scaleCategoriesByUnread = incomingPreferences.scaleCategoriesByUnread === true;
     preferences.allowMultipleCategories = incomingPreferences.allowMultipleCategories === true;
     preferences.groupSimilarEntries = typeof incomingPreferences.groupSimilarEntries === "boolean" ? incomingPreferences.groupSimilarEntries : currentGrouping !== false;

@@ -7,6 +7,7 @@ import { i18n } from "../../../services/localization";
 import { $, DEFAULT_SIMILARITY_LEVEL, getAvailableTags, refreshReader, save, SIMILARITY_LEVELS } from "../../shared-context";
 import { RssEntryGrouping } from "../../../services/entry-grouping";
 import type { RSSPreferences } from "../../../models/preferences";
+import { initializeShortcutCapture, type ShortcutKey } from "./action-shortcut";
 
 $("scale-categories-by-unread").onchange = async () => {
   appState.preferences.scaleCategoriesByUnread = $("scale-categories-by-unread").checked;
@@ -26,6 +27,21 @@ $("allow-multiple-categories").onchange = async () => {
   await save();
   refreshReader();
 };
+
+$("category-special-action").onchange = async () => {
+  const action = $("category-special-action").value;
+  appState.preferences.categorySpecialAction = ["select-only", "toggle-notifications", "mark-read", "mark-unshown-read"].includes(action)
+    ? action as NonNullable<RSSPreferences["categorySpecialAction"]>
+    : "select-only";
+  await save();
+};
+
+for (const key of ["categoryActionShortcut", "entryActionShortcut"] as ShortcutKey[]) {
+  initializeShortcutCapture(key, async (shortcutKey, shortcut) => {
+    appState.preferences[shortcutKey] = shortcut;
+    await save();
+  });
+}
 
 
 $("refresh-interval").onchange = async () => {
@@ -54,6 +70,13 @@ $("entry-date-format").onchange = async () => {
     : "short";
   await save();
   refreshReader();
+};
+$("entry-special-action").onchange = async () => {
+  const action = $("entry-special-action").value;
+  appState.preferences.entrySpecialAction = ["open-tab", "toggle-favorite", "toggle-read", "mark-following-read", "mark-following-unread", "mark-similars-read", "mark-similars-unread"].includes(action)
+    ? action as NonNullable<RSSPreferences["entrySpecialAction"]>
+    : "open-tab";
+  await save();
 };
 $("group-similar-entries").onchange = async () => {
   appState.preferences.groupSimilarEntries = $("group-similar-entries").checked;
