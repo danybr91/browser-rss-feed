@@ -46,6 +46,7 @@ async function load() {
   const migrateSelectedTags = !Array.isArray(storedPreferences.selectedTags);
   const migrateCategorySelection = typeof storedPreferences.allowMultipleCategories !== "boolean";
   const migrateCategorySize = typeof storedPreferences.scaleCategoriesByUnread !== "boolean";
+  const migrateCategoryDisplay = typeof storedPreferences.showCategoriesInList !== "boolean";
   const migrateSimilarGrouping = typeof storedPreferences.groupSimilarEntries !== "boolean";
   const similarityLevel = normalizeSimilarityLevel(storedPreferences.similarityLevel, getSimilarityLevelFromPercent(storedPreferences.similarityThresholdPercent, DEFAULT_SIMILARITY_LEVEL));
   const migrateSimilarityThreshold = storedPreferences.similarityLevel !== similarityLevel || "similarityThresholdPercent" in storedPreferences || "relatedThresholdPercent" in storedPreferences;
@@ -63,7 +64,7 @@ async function load() {
     entrySearch: typeof storedPreferences.entrySearch === "string" ? storedPreferences.entrySearch : "",
     entryDateRange: normalizeEntryDateRange(storedPreferences.entryDateRange),
     mediaDisplay: storedPreferences.mediaDisplay === "text" ? "text" : "media",
-    showCategoriesInList: storedPreferences.showCategoriesInList !== false,
+    showCategoriesInList: storedPreferences.showCategoriesInList === true,
     scaleCategoriesByUnread: storedPreferences.scaleCategoriesByUnread === true,
     allowMultipleCategories: storedPreferences.allowMultipleCategories === true,
     groupSimilarEntries: storedPreferences.groupSimilarEntries !== false,
@@ -115,7 +116,7 @@ async function load() {
   delete appState.preferences.view;
   delete appState.preferences.size;
   delete appState.preferences.invertCategoryFilter;
-  if (migrateBadgeTags || migrateSelectedTags || migrateCategorySelection || migrateCategorySize || migrateSimilarGrouping || migrateSimilarityThreshold || !hasRefreshInterval || storedFeeds.some((feed) => !feed.tags?.length || "notify" in feed) || "view" in storedPreferences || "size" in storedPreferences) {
+  if (migrateBadgeTags || migrateSelectedTags || migrateCategorySelection || migrateCategorySize || migrateCategoryDisplay || migrateSimilarGrouping || migrateSimilarityThreshold || !hasRefreshInterval || storedFeeds.some((feed) => !feed.tags?.length || "notify" in feed) || "view" in storedPreferences || "size" in storedPreferences) {
     await dataRepository.write({ feeds: appState.feeds, preferences: appState.preferences });
   }
   renderTagSuggestions();

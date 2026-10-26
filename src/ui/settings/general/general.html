@@ -5,19 +5,15 @@
         <p class="hint" data-i18n="refreshHint">Las fuentes se actualizan al iniciar Firefox y con este intervalo mientras esté abierto.</p>
       </section>
       <section class="options-section">
-        <h3 data-i18n="entryContent">Contenido de las entradas</h3>
-        <label for="media-display"><span data-i18n="imagesVideos">Imágenes y vídeos</span><select id="media-display"><option value="media" data-i18n="showMedia">Mostrar imágenes y otros medios</option><option value="text" data-i18n="textOnly">Solo texto y enlaces a medios</option></select></label>
-        <label class="menu-checkbox"><input id="show-categories-in-list" type="checkbox"><span data-i18n="showCategoriesInList">Mostrar categorías en el listado</span></label>
-      </section>
-      <section class="options-section">
-        <h3 data-i18n="categoryBehavior">Comportamiento de las categorías</h3>
+        <h3 data-i18n="categories">Categorías</h3>
         <label class="menu-checkbox"><input id="allow-multiple-categories" type="checkbox"><span data-i18n="allowMultipleCategories">Permitir seleccionar varias categorías</span></label>
         <p class="hint" data-i18n="categorySelectionHint">Si desactivas esta opción, cada categoría funciona como una pestaña y «Todos» muestra todas las entradas.</p>
         <label class="menu-checkbox"><input id="scale-categories-by-unread" type="checkbox"><span data-i18n="scaleCategories">Ajustar tamaño de las categorías según entradas sin leer</span></label>
       </section>
       <section class="options-section">
-        <h3 data-i18n="dateFormat">Formato de fecha</h3>
-        <label for="entry-date-format"><span data-i18n="showDatesAs">Mostrar fechas como</span><select id="entry-date-format"><option value="short" data-i18n="dateShort">Día/mes/año y hora</option><option value="long" data-i18n="dateLong">Fecha larga y hora</option><option value="iso" data-i18n="dateIso">Año-mes-día y hora</option></select></label>
+        <h3 data-i18n="entryList">Listado de entradas</h3>
+        <label class="menu-checkbox"><input id="show-categories-in-list" type="checkbox"><span data-i18n="showCategoriesInList">Mostrar categorías en el listado</span></label>
+        <label for="entry-date-format"><span data-i18n="dateFormat">Formato de fecha</span><select id="entry-date-format"><option value="short" data-i18n="dateShort">Día/mes/año y hora</option><option value="long" data-i18n="dateLong">Fecha larga y hora</option><option value="iso" data-i18n="dateIso">Año-mes-día y hora</option></select></label>
       </section>
       <section class="options-section">
         <h3 id="similarity-options-title" data-i18n="groupEntries">Agrupación de entradas</h3>
@@ -34,14 +30,7 @@
         <p id="similarity-level-help" class="hint"></p>
       </section>
       <section class="options-section">
-        <h3 data-i18n="importExport">Importar y exportar</h3>
-        <p class="hint" data-i18n="importExportHint">Guarda ajustes generales, filtros y configuración de fuentes. No incluye sus entradas; los favoritos sí conservan su contenido.</p>
-        <div class="form-actions import-actions"><button id="export-json" type="button"><span class="icon" data-icon="download" aria-hidden="true"></span><span data-i18n="exportJson">Exportar JSON</span></button><button id="import-file-button" type="button"><span class="icon" data-icon="upload" aria-hidden="true"></span><span data-i18n="importJson">Importar JSON</span></button></div>
-      </section>
-      <section class="options-section">
-        <h3 data-i18n="about">Acerca de</h3>
-        <p class="hint"><span data-i18n="version">Versión</span> <span id="extension-version"></span></p>
-        <p class="hint"><span data-i18n="technologies">Tecnologías:</span> <span id="build-technologies"></span></p>
-        <p class="hint"><span data-i18n="build">Compilación:</span> <time id="build-time"></time></p>
+        <h3 data-i18n="entryContent">Contenido de la entrada</h3>
+        <label for="media-display"><span data-i18n="imagesVideos">Imágenes y vídeos</span><select id="media-display"><option value="media" data-i18n="showMedia">Mostrar imágenes y otros medios</option><option value="text" data-i18n="textOnly">Solo texto y enlaces a medios</option></select></label>
       </section>
     </section>

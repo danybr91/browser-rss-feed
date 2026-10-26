@@ -196,7 +196,7 @@ function matchesCategorySelection(feed: RSSFeed): boolean {
 function showManagerPage(page) {
   appState.currentManagerPage = page;
   document.querySelectorAll(".manager-page").forEach((section) => { section.hidden = true; });
-  const pages = { "source-list": "source-list-page", "general-settings": "general-settings-page", "source-form": "source-form-page" };
+  const pages = { "source-list": "source-list-page", "general-settings": "general-settings-page", "backup-settings": "backup-settings-page", "source-form": "source-form-page" };
   $(pages[page] || pages["source-list"]).hidden = false;
   const isForm = page === "source-form";
   $("settings-tabs").hidden = isForm;
@@ -210,7 +210,8 @@ function showManagerPage(page) {
   $("app-title").textContent = isForm
     ? i18n($("feed-id").value ? "editFeed" : "addFeedTitle", $("feed-id").value ? "Editar fuente" : "Añadir fuente")
     : page === "general-settings" ? i18n("general", "General")
-      : i18n("sources", "Fuentes");
+      : page === "backup-settings" ? i18n("backup", "Backup")
+        : i18n("sources", "Fuentes");
   $("panel-back").hidden = false;
   $("last-updated").hidden = true;
   $("reader-actions").hidden = false;

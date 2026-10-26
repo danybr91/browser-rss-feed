@@ -64,7 +64,7 @@ export async function importConfiguration(data: unknown): Promise<{ feeds: numbe
     entryOrder: "desc",
     entryDateRange: "7d",
     mediaDisplay: "media",
-    showCategoriesInList: true,
+    showCategoriesInList: false,
     scaleCategoriesByUnread: false,
     allowMultipleCategories: false,
     groupSimilarEntries: true,
@@ -106,7 +106,7 @@ export async function importConfiguration(data: unknown): Promise<{ feeds: numbe
     Object.assign(preferences, incomingPreferences);
     delete preferences.relatedThresholdPercent;
     preferences.mediaDisplay = incomingPreferences.mediaDisplay === "text" ? "text" : "media";
-    preferences.showCategoriesInList = incomingPreferences.showCategoriesInList !== false;
+    preferences.showCategoriesInList = incomingPreferences.showCategoriesInList === true;
     preferences.scaleCategoriesByUnread = incomingPreferences.scaleCategoriesByUnread === true;
     preferences.allowMultipleCategories = incomingPreferences.allowMultipleCategories === true;
     preferences.groupSimilarEntries = typeof incomingPreferences.groupSimilarEntries === "boolean" ? incomingPreferences.groupSimilarEntries : currentGrouping !== false;
