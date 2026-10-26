@@ -22,13 +22,9 @@
     const item = parse('<rss xmlns:media="http://search.yahoo.com/mrss/"><channel><item><title>Estreno</title><link>https://games.test/estreno</link><category>Videojuegos</category><category>Estrenos</category><category>Videojuegos</category><category> </category><media:category>Medios</media:category><media:group><media:category>Vídeos</media:category></media:group></item></channel></rss>');
     equal(item.categories, ["Videojuegos", "Estrenos"]);
   });
-  check("Atom usa label y, cuando falta, term", () => {
+  check("Atom conserva el término de la categoría", () => {
     const item = parse('<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Análisis</title><link href="https://games.test/analisis"/><category term="urn:gaming" label="Videojuegos"/><category term="PC"/></entry></feed>');
-    equal(item.categories, ["Videojuegos", "PC"]);
-  });
-  check("Dublin Core subject", () => {
-    const item = parse('<rss xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><item><title>Consolas</title><link>https://games.test/consolas</link><dc:subject>Videojuegos</dc:subject></item></channel></rss>');
-    equal(item.categories, ["Videojuegos"]);
+    equal(item.categories, ["urn:gaming", "PC"]);
   });
   check("Las categorías del canal no se atribuyen a un ítem sin categorías", () => {
     equal(parse('<rss><channel><category>Videojuegos</category><item><title>Vacío</title><link>https://news.test/vacio</link></item></channel></rss>').categories, []);

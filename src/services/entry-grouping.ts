@@ -42,8 +42,8 @@
  * 500         645 ms              262 ms
  * 1000        2872 ms             468 ms
  *
- * Casos de prueba: node docs/scripts/prueba-niveles-similitud.js
- * Feeds reales en español e inglés: node docs/scripts/prueba-agrupamiento-en-vivo.js [nivel], por ejemplo «related».
+ * Casos de prueba: npm test
+ * Diagnóstico con feeds reales: node scripts/test/prueba-agrupamiento-en-vivo.js [nivel], por ejemplo «related».
  * Los benchmarks están en tests/benchmarks/.
  */
 

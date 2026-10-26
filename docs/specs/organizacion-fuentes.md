@@ -54,7 +54,6 @@ Ayudar a una persona a localizar rápidamente sus fuentes favoritas y las notici
 ## Comandos y verificación
 
 - Comprobar sintaxis: `node --check dist/firefox/src/main.js` y `node --check dist/firefox/src/background/background.js`.
-- Preparar Chrome desde PowerShell: `pwsh -NoProfile -ExecutionPolicy Bypass -File docs/scripts/preparar-chrome.ps1`.
 - Verificación manual en Firefox: cargar la extensión desde about:debugging y revisar autocompletado, filtros combinados, menú contextual, contador, portada e importación/exportación.
 - No crear pruebas automatizadas salvo petición explícita.
 

@@ -2,12 +2,12 @@
   "name": "rss-reader",
   "private": true,
   "scripts": {
-    "build": "npm run build:firefox && node docs/scripts/preparar-chrome.mjs",
-    "build:firefox": "npm run check:types && node build.mjs",
-    "build:chrome": "npm run build:firefox && node docs/scripts/preparar-chrome.mjs",
-    "check:types": "tsc --noEmit",
-    "version:get": "node docs/scripts/cambiar-version.mjs get",
-    "version:change": "node docs/scripts/cambiar-version.mjs change"
+    "build": "node scripts/build.mjs",
+    "package": "npm run build && node scripts/package.mjs",
+    "clean": "node scripts/clean.mjs",
+    "set-version": "node scripts/set-version.mjs",
+    "test": "node scripts/test.mjs",
+    "benchmark": "node scripts/benchmark.mjs"
   },
   "dependencies": {
     "feedsmith": "3.0.1"

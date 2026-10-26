@@ -5,7 +5,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const manifestPaths = ["manifest.json", "manifest.chrome.json"];
 const manifests = await Promise.all(manifestPaths.map(async (file) => ({
   file,
@@ -18,21 +18,16 @@ if (firefoxManifest.version !== chromeManifest.version) {
 }
 
 const currentVersion = firefoxManifest.version;
-const action = process.argv[2];
-if (action === "get") {
-  console.log(`Versión actual: ${currentVersion}`);
-  process.exit(0);
-}
 
-if (action !== "change") throw new Error("Usa npm run version:get o npm run version:change.");
-
-const nextVersion = process.argv[3];
+// #region Consulta o cambio
+const nextVersion = process.argv[2];
 if (!nextVersion) {
   console.log(`Versión actual: ${currentVersion}`);
-  throw new Error("Indica la nueva versión con formato X.Y.Z: npm run version:change -- 1.0.5");
+  console.log("Para cambiarla: npm run set-version -- X.Y.Z");
+  process.exit(0);
 }
 if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(nextVersion)) {
-  throw new Error(`Versión no válida: ${nextVersion}. Usa el formato X.Y.Z.`);
+  throw new Error(`Versión no válida: ${nextVersion}. Usa npm run set-version -- X.Y.Z.`);
 }
 
 for (const { file, data } of manifests) {
@@ -41,3 +36,4 @@ for (const { file, data } of manifests) {
 }
 
 console.log(`Versión actualizada: ${currentVersion} → ${nextVersion}`);
+// #endregion

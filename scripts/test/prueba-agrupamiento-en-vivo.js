@@ -5,7 +5,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const feedFile = path.join(__dirname, "..", "ejemplo-feeds-agrupamiento.json");
+const feedFile = path.join(__dirname, "..", "..", "docs", "ejemplo-feeds-agrupamiento.json");
 const feeds = fs.existsSync(feedFile) ? JSON.parse(fs.readFileSync(feedFile, "utf8")) : [
   { title: "BBC News - Mundo", url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
   { title: "The Guardian - Mundo", url: "https://www.theguardian.com/world/rss" },

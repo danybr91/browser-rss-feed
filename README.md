@@ -31,47 +31,58 @@ npm ci
 npm run build
 ```
 
-`npm run build` comprueba los tipos y genera ambas versiones: Firefox en `dist/firefox` y Chrome en `dist/chrome`. Para compilar solo un navegador:
+`npm run build` limpia las salidas anteriores, comprueba los tipos y genera Firefox en `dist/firefox` y Chrome en `dist/chrome`.
+
+Para borrar las salidas generadas sin compilar:
 
 ```sh
-npm run build:firefox
-npm run build:chrome
+npm run clean
 ```
+
+Para compilar ambas versiones y crear sus archivos ZIP:
+
+```sh
+npm run package
+```
+
+Los paquetes aparecen en `dist/packages` como `lector-rss-firefox-v<versión>.zip` y `lector-rss-chrome-v<versión>.zip`.
 
 ## Versionado
 
-Consulta la versión actual o actualiza a la vez `manifest.json` y `manifest.chrome.json`:
+Consulta la versión actual o actualiza a la vez `manifest.json` y `manifest.chrome.json` con una única tarea:
 
 ```sh
-npm run version:get
-npm run version:change -- 1.0.5
+npm run set-version
+npm run set-version -- 1.0.5
 ```
 
-El comando de cambio muestra la versión actual como referencia y espera una nueva versión en formato `X.Y.Z`.
+Sin argumento muestra la versión actual y el formato de cambio. Con argumento, espera una nueva versión en formato `X.Y.Z`.
 
 ## Pruebas
 
-Tras compilar, ejecuta las comprobaciones de tipos y agrupamiento:
+`npm test` comprueba los tipos, genera el módulo de diagnóstico de Firefox y ejecuta las pruebas del parser y de agrupamiento:
 
 ```sh
-npm run check:types
-node docs/scripts/prueba-niveles-similitud.js
-node docs/scripts/prueba-umbrales-es.js
+npm test
 ```
 
-Para comprobar el parser RSS, Atom y Dublin Core, inicia un servidor HTTP en la raíz del repositorio:
+La comparación de parsers con feeds actuales y datos sintéticos se ejecuta aparte; requiere conexión a Internet:
 
 ```sh
-python -m http.server 8000
+npm run benchmark
 ```
 
-Abre `http://localhost:8000/docs/scripts/prueba-parser.html`. La página muestra el resultado de cada caso.
+Para ejecutarlo por primera vez, instala antes sus dependencias fijadas:
 
-`docs/scripts/prueba-agrupamiento-en-vivo.js` permite observar la agrupación con feeds actuales y requiere conexión a Internet.
+```sh
+npm ci --prefix tests/benchmarks/parser-compare
+```
+
+El diagnóstico opcional del agrupamiento con noticias actuales también requiere conexión a Internet: `node scripts/test/prueba-agrupamiento-en-vivo.js`.
 
 ## Instalación local
 
-Genera ambos directorios con `npm run build`, o el correspondiente con `npm run build:firefox` o `npm run build:chrome`.
+Genera ambos directorios con `npm run build`.
 
 **Firefox:** abre `about:debugging#/runtime/this-firefox`, selecciona **Cargar complemento temporal…** y elige `dist/firefox/manifest.json`.
 

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "default_locale": "es",
   "name": "__MSG_extensionName__",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "__MSG_extensionDescription__",
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'none'; img-src 'self' http: https:; media-src http: https:"
@@ -13,8 +13,16 @@
     "48": "src/assets/icons/rss-48.png",
     "128": "src/assets/icons/rss-128.png"
   },
-  "permissions": ["storage", "alarms", "contextMenus", "notifications"],
-  "host_permissions": ["http://*/*", "https://*/*"],
+  "permissions": [
+    "storage",
+    "alarms",
+    "contextMenus",
+    "notifications"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
   "action": {
     "default_title": "__MSG_rss__",
     "default_popup": "src/main.html",
@@ -24,15 +32,18 @@
     }
   },
   "background": {
-    "scripts": ["src/background/background.js"],
-    "service_worker": "src/background/background.js"
+    "scripts": [
+      "src/background/background.js"
+    ]
   },
   "browser_specific_settings": {
     "gecko": {
       "id": "lector-agregador-rss-minimo@mobius.one",
       "strict_min_version": "140.0",
       "data_collection_permissions": {
-        "required": ["websiteContent"]
+        "required": [
+          "websiteContent"
+        ]
       }
     },
     "gecko_android": {

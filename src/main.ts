@@ -1,9 +1,7 @@
-/* Arranque de la interfaz después de cargar sus plantillas HTML. */
-import { loadViews } from "./ui/view-loader";
+/* Arranque de la interfaz y sus controladores. */
 import { localizeDocument } from "./services/localization";
 
 async function startPopup(): Promise<void> {
-  await loadViews();
   localizeDocument();
   const [{ load, syncRefreshState }] = await Promise.all([
     import("./ui/reader/reader"),

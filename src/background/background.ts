@@ -7,6 +7,9 @@ import { dataRepository } from "../services/data-repository";
 import { RSSRefreshService } from "../services/rss-refresh-service";
 import { i18n } from "../services/localization";
 
+// Firefox mantiene DOMParser en su contexto de fondo; el service worker de Chrome usa Offscreen.
+declare const __FIREFOX_BUILD__: boolean;
+
 const extensionAction = browser.action || browser.browserAction;
 const extensionMenus = browser.menus || browser.contextMenus;
 let offscreenDocumentReady = null;
@@ -92,11 +95,13 @@ async function scheduleFeedRefresh() {
 
 async function parseFeedResponse(xmlText, feedUrl) {
   if (typeof DOMParser !== "undefined") return parseFeedItems(xmlText, feedUrl);
-  if (!browser.offscreen) throw new Error(i18n("noOffscreenSupport", "Este navegador no permite analizar feeds desde el proceso de fondo."));
-  await ensureOffscreenParser();
-  const result = await browser.runtime.sendMessage({ type: "parse-rss-feed", xmlText, feedUrl });
-  if (result?.error) throw new Error(result.error);
-  return result?.items || [];
+  if (!__FIREFOX_BUILD__) {
+    await ensureOffscreenParser();
+    const result = await browser.runtime.sendMessage({ type: "parse-rss-feed", xmlText, feedUrl });
+    if (result?.error) throw new Error(result.error);
+    return result?.items || [];
+  }
+  throw new Error(i18n("noOffscreenSupport", "Este navegador no permite analizar feeds desde el proceso de fondo."));
 }
 
 async function ensureOffscreenParser() {
