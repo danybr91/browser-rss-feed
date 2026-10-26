@@ -388,11 +388,13 @@ h1 { margin: 0; font-size: 17px; line-height: 1.2; }
 
 .sources-heading, .options-section h3 { margin: 0; font-size: 14px; }
 .sources-heading { margin: 10px 0 8px; }
+#source-search { margin: 4px 0 8px; }
 .settings-tabs { position: sticky; top: -4px; z-index: 3; display: flex; gap: 8px; margin: -4px -2px 10px; border-bottom: 1px solid var(--border); padding-top: 4px; background: var(--surface); }
 .settings-tabs button { flex: 1; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 7px 10px 8px; background: transparent; color: var(--muted); }
 .settings-tabs button[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--accent); font-weight: 650; }
 #feed-list { max-height: 300px; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 0; list-style: none; }
 .feed-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 7px; padding: 7px 0; }
+.feed-list-empty { padding: 12px 0; color: var(--muted); text-align: center; }
 .feed-name { min-width: 0; overflow: hidden; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
 .feed-row button { display: inline-flex; align-items: center; gap: 6px; min-width: 54px; min-height: 32px; padding: 4px 8px; font-size: 12px; }
 .feed-row button:last-child { color: var(--danger); }

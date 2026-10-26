@@ -14,7 +14,18 @@ function appendButtonIcon(button, iconName, label) {
 function renderFeedList() {
   const list = $("feed-list");
   list.replaceChildren();
-  for (const feed of appState.feeds) {
+  const search = $("source-search").value.trim().toLocaleLowerCase();
+  const feeds = appState.feeds.filter((feed) =>
+    `${feed.title} ${feed.url} ${(feed.tags || []).join(" ")}`.toLocaleLowerCase().includes(search)
+  );
+  if (!feeds.length && search) {
+    const empty = document.createElement("li");
+    empty.className = "feed-list-empty";
+    empty.textContent = i18n("noMatchingSources", "No hay fuentes que coincidan con la búsqueda.");
+    list.append(empty);
+    return;
+  }
+  for (const feed of feeds) {
     const row = document.createElement("li");
     row.className = "feed-row";
 
@@ -35,6 +46,8 @@ function renderFeedList() {
     list.append(row);
   }
 }
+
+$("source-search").oninput = renderFeedList;
 
 async function editFeed(feedId) {
   const feed = appState.feeds.find((item) => item.id === feedId);

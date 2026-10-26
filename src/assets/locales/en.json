@@ -57,6 +57,8 @@
   "categoryBehavior": "Category behavior",
   "allowMultipleCategories": "Allow selecting multiple categories",
   "categorySelectionHint": "When disabled, categories work like tabs and “All” shows every entry.",
+  "searchSources": "Search feeds…",
+  "noMatchingSources": "No feeds match your search.",
   "noEntriesInDateRange": "No entries in the selected period.",
   "olderEntriesAvailable": "{0} entries are hidden by the current filter.",
   "showWithoutDateFilter": "Show them without the date filter",
