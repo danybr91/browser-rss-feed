@@ -305,6 +305,8 @@ h1 { margin: 0; font-size: 17px; line-height: 1.2; }
 .notification-progress { position: absolute; right: 0; bottom: 0; left: 0; height: 2px; transform-origin: left; background: var(--accent); opacity: .5; }
 @keyframes notification-countdown { to { transform: scaleX(0); } }
 .empty-message { margin: 0; padding: 16px; color: var(--muted); text-align: center; }
+.empty-message-hint { display: inline-block; margin-top: 6px; }
+.empty-filter-link { min-height: 0; border: 0; padding: 2px 0; background: transparent; color: var(--accent); font-size: 12px; text-decoration: underline; }
 
 .entry {
   position: relative;

@@ -45,6 +45,7 @@ async function load() {
   const migrateBadgeTags = !Array.isArray(storedPreferences.badgeTags);
   const migrateSelectedTags = !Array.isArray(storedPreferences.selectedTags);
   const migrateCategorySelection = typeof storedPreferences.allowMultipleCategories !== "boolean";
+  const migrateCategorySize = typeof storedPreferences.scaleCategoriesByUnread !== "boolean";
   const migrateSimilarGrouping = typeof storedPreferences.groupSimilarEntries !== "boolean";
   const similarityLevel = normalizeSimilarityLevel(storedPreferences.similarityLevel, getSimilarityLevelFromPercent(storedPreferences.similarityThresholdPercent, DEFAULT_SIMILARITY_LEVEL));
   const migrateSimilarityThreshold = storedPreferences.similarityLevel !== similarityLevel || "similarityThresholdPercent" in storedPreferences || "relatedThresholdPercent" in storedPreferences;
@@ -63,12 +64,12 @@ async function load() {
     entryDateRange: normalizeEntryDateRange(storedPreferences.entryDateRange),
     mediaDisplay: storedPreferences.mediaDisplay === "text" ? "text" : "media",
     showCategoriesInList: storedPreferences.showCategoriesInList !== false,
-    scaleCategoriesByUnread: storedPreferences.scaleCategoriesByUnread !== false,
-    allowMultipleCategories: storedPreferences.allowMultipleCategories !== false,
+    scaleCategoriesByUnread: storedPreferences.scaleCategoriesByUnread === true,
+    allowMultipleCategories: storedPreferences.allowMultipleCategories === true,
     groupSimilarEntries: storedPreferences.groupSimilarEntries !== false,
     similarityLevel,
     entryDateFormat: ["short", "long", "iso"].includes(storedPreferences.entryDateFormat) ? storedPreferences.entryDateFormat : "short",
-    refreshIntervalMinutes: hasRefreshInterval ? storedPreferences.refreshIntervalMinutes : 60,
+    refreshIntervalMinutes: hasRefreshInterval ? storedPreferences.refreshIntervalMinutes : 30,
     badgeTags: migrateBadgeTags
       ? [...new Set(storedFeeds.filter((feed) => feed.notify).flatMap((feed) => feed.tags?.length ? feed.tags : ["General"]))]
       : storedPreferences.badgeTags.filter((tag) => typeof tag === "string")
@@ -114,7 +115,7 @@ async function load() {
   delete appState.preferences.view;
   delete appState.preferences.size;
   delete appState.preferences.invertCategoryFilter;
-  if (migrateBadgeTags || migrateSelectedTags || migrateCategorySelection || migrateSimilarGrouping || migrateSimilarityThreshold || !hasRefreshInterval || storedFeeds.some((feed) => !feed.tags?.length || "notify" in feed) || "view" in storedPreferences || "size" in storedPreferences) {
+  if (migrateBadgeTags || migrateSelectedTags || migrateCategorySelection || migrateCategorySize || migrateSimilarGrouping || migrateSimilarityThreshold || !hasRefreshInterval || storedFeeds.some((feed) => !feed.tags?.length || "notify" in feed) || "view" in storedPreferences || "size" in storedPreferences) {
     await dataRepository.write({ feeds: appState.feeds, preferences: appState.preferences });
   }
   renderTagSuggestions();
@@ -485,14 +486,37 @@ function renderAllEntries(visibleFeeds = appState.feeds) {
   if (!groups.length) {
     const message = document.createElement("p");
     message.className = "empty-message";
+    const entriesWithoutDateFilter = appState.preferences.entryDateRange === "all"
+      ? []
+      : getFilteredEntries(visibleFeeds, true).filter(({ feed, item }) =>
+        !filterSimilarOnly || (similarGroupByEntry.get(getEntryKey({ feed, item }))?.length || 0) > 1
+      );
     if (appState.showingFavorites) {
       message.textContent = searchQuery ? i18n("noMatchingFavorites", "No hay favoritos que coincidan con la búsqueda.") : i18n("emptyFavoritesTitle", "Aún no hay favoritos");
     } else if (appState.preferences.allowMultipleCategories !== false && !appState.selectedTags.length) {
       message.textContent = i18n("noCategoriesSelected", "No hay categorías seleccionadas.");
+    } else if (appState.preferences.entryDateRange !== "all" && entriesWithoutDateFilter.length) {
+      message.textContent = i18n("noEntriesInDateRange", "No hay entradas dentro del periodo seleccionado.");
+      const hint = document.createElement("span");
+      hint.className = "empty-message-hint";
+      hint.textContent = i18n("olderEntriesAvailable", "Hay {0} entradas ocultas por el filtro actual.", String(entriesWithoutDateFilter.length));
+      const showAll = document.createElement("button");
+      showAll.type = "button";
+      showAll.className = "empty-filter-link";
+      showAll.textContent = i18n("showWithoutDateFilter", "Verlas quitando el filtro de fecha");
+      showAll.onclick = async () => {
+        appState.preferences.entryDateRange = "all";
+        renderEntryDateRangeFilter();
+        await save();
+        render();
+      };
+      message.append(document.createElement("br"), hint, document.createElement("br"), showAll);
     } else if (searchQuery) {
       message.textContent = i18n("noMatchingEntries", "No hay entradas que coincidan con la búsqueda.");
     } else if (filterSimilarOnly) {
       message.textContent = i18n("noSimilarMatches", "No hay entradas de nivel «{0}» que coincidan con los filtros.", getSimilarityLevelLabel());
+    } else if (appState.preferences.entryDateRange !== "all") {
+      message.textContent = i18n("noEntriesInDateRange", "No hay entradas dentro del periodo seleccionado.");
     } else {
       message.textContent = i18n(appState.preferences.unreadOnly ? "noUnreadEntries" : "noEntries", appState.preferences.unreadOnly ? "No hay entradas sin leer." : "No hay entradas.");
     }
@@ -609,15 +633,15 @@ function createEntryButton(feed, item, onNavigate = null) {
   return entry;
 }
 
-function getFilteredEntries(visibleFeeds) {
+function getFilteredEntries(visibleFeeds, ignoreDateRange = false) {
   let items = visibleFeeds.flatMap((feed) => (feed.items || []).map((item) => ({ feed, item })));
-  if (appState.preferences.entryDateRange === "12h") {
+  if (!ignoreDateRange && appState.preferences.entryDateRange === "12h") {
     const cutoff = Date.now() - 12 * 60 * 60 * 1000;
     items = items.filter(({ item }) => {
       const timestamp = getEntryTimestamp(item.date);
       return Number.isFinite(timestamp) && timestamp >= cutoff;
     });
-  } else if (appState.preferences.entryDateRange !== "all") {
+  } else if (!ignoreDateRange && appState.preferences.entryDateRange !== "all") {
     const days = Number(appState.preferences.entryDateRange.slice(0, -1));
     const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
     items = items.filter(({ item }) => {
