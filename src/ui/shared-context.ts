@@ -105,7 +105,8 @@ function showCategoryContextMenu(event, tag) {
   event.preventDefault();
   closeEntryContextMenu();
   appState.contextCategoryTag = tag;
-  const enabled = appState.preferences.badgeTags.includes(tag);
+  const affectedTags = tag ? [tag] : getAvailableTags();
+  const enabled = affectedTags.length > 0 && affectedTags.every((affectedTag) => appState.preferences.badgeTags.includes(affectedTag));
   $("toggle-category-badge").checked = enabled;
   const menu = $("category-context-menu");
   menu.hidden = false;
@@ -144,7 +145,7 @@ function showEntryContextMenu(event, feed, item) {
   ).find((group) => group.some((entry) => entry.feed.id === feed.id && entry.item.id === item.id)) || [];
   const allEntries = appState.feeds.flatMap((sourceFeed) => (sourceFeed.items || []).map((sourceItem) => ({ feed: sourceFeed, item: sourceItem })));
   const allEntryOrder = new Map(allEntries.map((entry, index) => [readerActions.getEntryKey(entry), index]));
-  const visibleFeeds = appState.feeds.filter((sourceFeed) => (sourceFeed.tags || []).some((tag) => appState.selectedTags.includes(tag)));
+  const visibleFeeds = appState.feeds.filter(matchesCategorySelection);
   const visibleEntryKeys = new Set(readerActions.getFilteredEntries(visibleFeeds).map(readerActions.getEntryKey));
   const newestFirst = (left, right) => {
     const leftDate = readerActions.getEntryTimestamp(left.item.date);
@@ -177,7 +178,7 @@ function showEntryContextMenu(event, feed, item) {
 
 async function applyCategorySelection(tag, selectOnly = false) {
   await clearSelectedEntry();
-  appState.selectedTags = selectOnly
+  appState.selectedTags = appState.preferences.allowMultipleCategories === false || selectOnly
     ? [tag]
     : appState.selectedTags.includes(tag)
       ? appState.selectedTags.filter((selectedTag) => selectedTag !== tag)
@@ -185,6 +186,11 @@ async function applyCategorySelection(tag, selectOnly = false) {
   appState.preferences.selectedTags = appState.selectedTags;
   await save();
   readerActions.render();
+}
+
+function matchesCategorySelection(feed: RSSFeed): boolean {
+  if (appState.preferences.allowMultipleCategories === false && !appState.selectedTags.length) return true;
+  return (feed.tags || []).some((tag) => appState.selectedTags.includes(tag));
 }
 
 function showManagerPage(page) {
@@ -203,7 +209,8 @@ function showManagerPage(page) {
   }
   $("app-title").textContent = isForm
     ? i18n($("feed-id").value ? "editFeed" : "addFeedTitle", $("feed-id").value ? "Editar fuente" : "Añadir fuente")
-    : page === "general-settings" ? i18n("general", "General") : i18n("sources", "Fuentes");
+    : page === "general-settings" ? i18n("general", "General")
+      : i18n("sources", "Fuentes");
   $("panel-back").hidden = false;
   $("last-updated").hidden = true;
   $("reader-actions").hidden = false;
@@ -288,7 +295,10 @@ function hideNotification() {
 
 async function updateCategorySelection(nextSelection: string[]) {
   const availableTags = getAvailableTags();
-  appState.selectedTags = [...new Set(nextSelection.filter((tag) => availableTags.includes(tag)))];
+  const selected = [...new Set(nextSelection.filter((tag) => availableTags.includes(tag)))];
+  appState.selectedTags = appState.preferences.allowMultipleCategories === false
+    ? selected.length === availableTags.length ? [] : selected.slice(0, 1)
+    : selected;
   appState.preferences.selectedTags = appState.selectedTags;
   await clearSelectedEntry();
   await save();
@@ -499,6 +509,7 @@ export {
   hideNotification,
   isFavoriteItem,
   isSafeFavoriteUrl,
+  matchesCategorySelection,
   normalizeEntryDateRange,
   normalizeSimilarityLevel,
   openImporter,

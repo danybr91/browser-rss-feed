@@ -12,7 +12,7 @@ import {
   clearSelectedEntry, closeEntryContextMenu, createIcon, DEFAULT_SIMILARITY_LEVEL, FAVORITES_FEED_ID, findDisplayFeed, getAvailableTags,
   getCategorySizes, getFavoritesFeed, getSimilarityLevelFromPercent, getSimilarityLevelLabel,
   isFavoriteItem, isSafeFavoriteUrl, normalizeEntryDateRange, normalizeSimilarityLevel,
-  navigateBack, openImporter, parseFeedTags, persistFeedDraft, pushCurrentView, renderTagSuggestions, replaceIcon, save, setIconLabel,
+  matchesCategorySelection, navigateBack, openImporter, parseFeedTags, persistFeedDraft, pushCurrentView, renderTagSuggestions, replaceIcon, save, setIconLabel,
   registerReaderActions,
   showCategoryContextMenu, showEntryContextMenu, showManagerPage, showNotification,
   toggleFavorite, updateCategorySelection, updateLastUpdated, updateReaderHeader, updateToolbarState,
@@ -44,6 +44,7 @@ async function load() {
   const storedPreferences = state.preferences || {};
   const migrateBadgeTags = !Array.isArray(storedPreferences.badgeTags);
   const migrateSelectedTags = !Array.isArray(storedPreferences.selectedTags);
+  const migrateCategorySelection = typeof storedPreferences.allowMultipleCategories !== "boolean";
   const migrateSimilarGrouping = typeof storedPreferences.groupSimilarEntries !== "boolean";
   const similarityLevel = normalizeSimilarityLevel(storedPreferences.similarityLevel, getSimilarityLevelFromPercent(storedPreferences.similarityThresholdPercent, DEFAULT_SIMILARITY_LEVEL));
   const migrateSimilarityThreshold = storedPreferences.similarityLevel !== similarityLevel || "similarityThresholdPercent" in storedPreferences || "relatedThresholdPercent" in storedPreferences;
@@ -63,6 +64,7 @@ async function load() {
     mediaDisplay: storedPreferences.mediaDisplay === "text" ? "text" : "media",
     showCategoriesInList: storedPreferences.showCategoriesInList !== false,
     scaleCategoriesByUnread: storedPreferences.scaleCategoriesByUnread !== false,
+    allowMultipleCategories: storedPreferences.allowMultipleCategories !== false,
     groupSimilarEntries: storedPreferences.groupSimilarEntries !== false,
     similarityLevel,
     entryDateFormat: ["short", "long", "iso"].includes(storedPreferences.entryDateFormat) ? storedPreferences.entryDateFormat : "short",
@@ -76,6 +78,12 @@ async function load() {
   appState.selectedTags = migrateSelectedTags
     ? getAvailableTags()
     : [...new Set<string>(storedPreferences.selectedTags.filter((tag): tag is string => typeof tag === "string"))];
+  if (!appState.preferences.allowMultipleCategories) {
+    const availableTags = getAvailableTags();
+    appState.selectedTags = appState.selectedTags.length === availableTags.length
+      ? []
+      : appState.selectedTags.slice(0, 1);
+  }
   appState.preferences.selectedTags = appState.selectedTags;
   $("entry-search").value = appState.preferences.entrySearch;
   $("clear-entry-search").hidden = !appState.preferences.entrySearch;
@@ -84,6 +92,7 @@ async function load() {
   $("media-display").value = appState.preferences.mediaDisplay;
   $("show-categories-in-list").checked = appState.preferences.showCategoriesInList;
   $("scale-categories-by-unread").checked = appState.preferences.scaleCategoriesByUnread;
+  $("allow-multiple-categories").checked = appState.preferences.allowMultipleCategories;
   $("entry-date-format").value = appState.preferences.entryDateFormat;
   $("group-similar-entries").checked = appState.preferences.groupSimilarEntries;
   $("similar-threshold").value = String(getSimilarityLevelIndex());
@@ -91,7 +100,7 @@ async function load() {
   const savedEntry = state.selectedEntry;
   const savedFeed = findDisplayFeed(savedEntry?.feedId);
   const savedItem = savedFeed?.items?.find((item) => item.id === savedEntry?.itemId);
-  const savedFeedMatches = savedFeed?.id === FAVORITES_FEED_ID || (savedFeed?.tags || []).some((tag) => appState.selectedTags.includes(tag));
+  const savedFeedMatches = savedFeed?.id === FAVORITES_FEED_ID || Boolean(savedFeed && matchesCategorySelection(savedFeed));
   const savedFeedVisible = savedFeedMatches;
   if (savedItem && savedFeedVisible) {
     appState.selectedEntryId = savedItem.id;
@@ -105,7 +114,7 @@ async function load() {
   delete appState.preferences.view;
   delete appState.preferences.size;
   delete appState.preferences.invertCategoryFilter;
-  if (migrateBadgeTags || migrateSelectedTags || migrateSimilarGrouping || migrateSimilarityThreshold || !hasRefreshInterval || storedFeeds.some((feed) => !feed.tags?.length || "notify" in feed) || "view" in storedPreferences || "size" in storedPreferences) {
+  if (migrateBadgeTags || migrateSelectedTags || migrateCategorySelection || migrateSimilarGrouping || migrateSimilarityThreshold || !hasRefreshInterval || storedFeeds.some((feed) => !feed.tags?.length || "notify" in feed) || "view" in storedPreferences || "size" in storedPreferences) {
     await dataRepository.write({ feeds: appState.feeds, preferences: appState.preferences });
   }
   renderTagSuggestions();
@@ -136,6 +145,28 @@ async function load() {
 
 function renderCategoryCloud(availableTags, sourceFeeds) {
   const nav = $("feed-nav");
+  const allowMultiple = appState.preferences.allowMultipleCategories !== false;
+  nav.toggleAttribute("role", !allowMultiple);
+  if (!allowMultiple) {
+    nav.setAttribute("role", "tablist");
+    nav.setAttribute("aria-orientation", "horizontal");
+    nav.onkeydown = (event) => {
+      if (!(event instanceof KeyboardEvent) || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      const tabs = [...nav.querySelectorAll<HTMLButtonElement>("[role='tab']")];
+      const index = tabs.indexOf(document.activeElement as HTMLButtonElement);
+      if (index < 0 || !tabs.length) return;
+      event.preventDefault();
+      const next = event.key === "Home" ? 0
+        : event.key === "End" ? tabs.length - 1
+          : (index + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
+      tabs[next].focus();
+    };
+  } else {
+    nav.removeAttribute("role");
+    nav.removeAttribute("aria-orientation");
+    nav.onkeydown = null;
+  }
+  document.querySelector<HTMLElement>(".category-controls")!.hidden = !allowMultiple;
   const categories = availableTags.map((tag) => {
     const taggedFeeds = sourceFeeds.filter((feed) => (feed.tags || []).includes(tag));
     const unread = taggedFeeds.reduce((sum, feed) => sum + (feed.items || []).filter((item) => item.unread).length, 0);
@@ -143,22 +174,28 @@ function renderCategoryCloud(availableTags, sourceFeeds) {
   });
   const sizes = appState.preferences.scaleCategoriesByUnread
     ? getCategorySizes(categories)
-    : categories.map(() => (CATEGORY_SIZE_MIN + CATEGORY_SIZE_MAX) / 2);
+    : categories.map(() => CATEGORY_SIZE_MIN);
 
+  if (!allowMultiple) {
+    const unreadCount = sourceFeeds.reduce((count, feed) => count + (feed.items || []).filter((item) => item.unread).length, 0);
+    nav.append(createCategoryPill({ tag: "", unread: unreadCount }, 1, true));
+  }
   categories.forEach((category, index) => {
     nav.append(createCategoryPill(category, sizes[index]));
   });
 }
 
-function createCategoryPill(category, size) {
+function createCategoryPill(category, size, isAll = false) {
   const pill = document.createElement("button");
-  const notificationsEnabled = appState.preferences.badgeTags.includes(category.tag);
+  const allowMultiple = appState.preferences.allowMultipleCategories !== false;
+  const tabMode = !allowMultiple;
+  const notificationsEnabled = !isAll && appState.preferences.badgeTags.includes(category.tag);
   pill.type = "button";
-  pill.className = `pill${notificationsEnabled ? " pill-notify" : ""}`;
-  pill.style.setProperty("--pill-scale", String(size / 13));
+  pill.className = `pill${notificationsEnabled ? " pill-notify" : ""}${isAll ? " pill-all" : ""}`;
+  pill.style.setProperty("--pill-scale", String(isAll ? 1 : size / 13));
   const label = document.createElement("span");
   label.className = "pill-label";
-  label.textContent = category.tag;
+  label.textContent = isAll ? i18n("allCategories", "Todos") : category.tag;
   pill.append(label);
   if (notificationsEnabled) {
     const notificationIcon = createIcon("bell");
@@ -171,11 +208,29 @@ function createCategoryPill(category, size) {
     badge.textContent = String(category.unread);
     pill.append(badge);
   }
-  const categorySelected = appState.selectedTags.includes(category.tag);
-  pill.setAttribute("aria-pressed", String(categorySelected));
-  pill.setAttribute("aria-label", `${category.tag}, ${i18n(categorySelected ? "selectedCategory" : "unselectedCategory", categorySelected ? "seleccionada" : "no seleccionada")}, ${i18n("unreadCount", "{0} entradas sin leer", String(category.unread))}${notificationsEnabled ? `, ${i18n("notificationActive", "notificación activa")}` : ""}`);
-  pill.title = `${i18n(categorySelected ? "deselectingCategory" : "selectingCategory", categorySelected ? "Clic para quitar la selección · clic derecho para opciones" : "Clic para seleccionar · clic derecho para opciones")}${notificationsEnabled ? ` · ${i18n("notificationsEnabled", "notificaciones activadas")}` : ""}`;
+  const categorySelected = isAll ? !appState.selectedTags.length : appState.selectedTags.includes(category.tag);
+  if (tabMode) {
+    pill.setAttribute("role", "tab");
+    pill.setAttribute("aria-selected", String(categorySelected));
+    pill.tabIndex = categorySelected ? 0 : -1;
+  } else pill.setAttribute("aria-pressed", String(categorySelected));
+  const categoryName = isAll ? i18n("allCategories", "Todos") : category.tag;
+  pill.setAttribute("aria-label", `${categoryName}, ${i18n(categorySelected ? "selectedCategory" : "unselectedCategory", categorySelected ? "seleccionada" : "no seleccionada")}, ${i18n("unreadCount", "{0} entradas sin leer", String(category.unread))}${notificationsEnabled ? `, ${i18n("notificationActive", "notificación activa")}` : ""}`);
+  pill.title = isAll
+    ? i18n("showAllCategories", "Mostrar todas las categorías")
+    : tabMode
+      ? i18n("showCategoryTab", "Mostrar esta categoría")
+      : i18n(categorySelected ? "deselectingCategory" : "selectingCategory", categorySelected ? "Clic para quitar la selección · clic derecho para opciones" : "Clic para seleccionar · clic derecho para opciones");
+  if (notificationsEnabled) pill.title += ` · ${i18n("notificationsEnabled", "notificaciones activadas")}`;
   pill.onclick = () => {
+    if (isAll) {
+      void updateCategorySelection([]);
+      return;
+    }
+    if (tabMode) {
+      void applyCategorySelection(category.tag, true);
+      return;
+    }
     if (appState.categoryClickTimer) {
       clearTimeout(appState.categoryClickTimer);
       appState.categoryClickTimer = null;
@@ -199,8 +254,8 @@ function createCategoryPill(category, size) {
     appState.pendingCategoryTag = "";
     void applyCategorySelection(category.tag, true);
   };
-  pill.ondblclick = selectOnly;
-  pill.addEventListener("auxclick", (event) => {
+  if (!isAll && allowMultiple) pill.ondblclick = selectOnly;
+  if (!isAll) pill.addEventListener("auxclick", (event) => {
     if (event.button !== 1) return;
     event.preventDefault();
     selectOnly();
@@ -284,7 +339,7 @@ function render() {
   if (!hasEntriesSource) {
     void clearSelectedEntry();
     closeCategoryContextMenu();
-    if (!appState.showingFavorites && appState.selectedTags.length) {
+    if (!appState.showingFavorites && appState.preferences.allowMultipleCategories !== false && appState.selectedTags.length) {
       appState.selectedTags = [];
       appState.preferences.selectedTags = [];
       void dataRepository.write({ preferences: appState.preferences });
@@ -333,10 +388,7 @@ function render() {
   }
   renderCategoryCloud(availableTags, displayFeeds);
   updateReaderHeader();
-  const visibleFeeds = appState.feeds.filter((feed) => {
-    const matchesSelection = (feed.tags || []).some((tag) => appState.selectedTags.includes(tag));
-    return matchesSelection;
-  });
+  const visibleFeeds = appState.feeds.filter(matchesCategorySelection);
   renderAllEntries(visibleFeeds);
   restoreExpandedSimilarGroups(expandedSimilarRoots);
 }
@@ -435,7 +487,7 @@ function renderAllEntries(visibleFeeds = appState.feeds) {
     message.className = "empty-message";
     if (appState.showingFavorites) {
       message.textContent = searchQuery ? i18n("noMatchingFavorites", "No hay favoritos que coincidan con la búsqueda.") : i18n("emptyFavoritesTitle", "Aún no hay favoritos");
-    } else if (!appState.selectedTags.length) {
+    } else if (appState.preferences.allowMultipleCategories !== false && !appState.selectedTags.length) {
       message.textContent = i18n("noCategoriesSelected", "No hay categorías seleccionadas.");
     } else if (searchQuery) {
       message.textContent = i18n("noMatchingEntries", "No hay entradas que coincidan con la búsqueda.");
@@ -834,16 +886,17 @@ $("clear-entry-search").onclick = () => {
 };
 $("toggle-category-badge").onchange = async () => {
   const enabled = $("toggle-category-badge").checked;
+  const affectedTags = appState.contextCategoryTag ? [appState.contextCategoryTag] : getAvailableTags();
   appState.preferences.badgeTags = enabled
-    ? [...new Set([...appState.preferences.badgeTags, appState.contextCategoryTag])]
-    : appState.preferences.badgeTags.filter((tag) => tag !== appState.contextCategoryTag);
+    ? [...new Set([...appState.preferences.badgeTags, ...affectedTags])]
+    : appState.preferences.badgeTags.filter((tag) => !affectedTags.includes(tag));
   closeCategoryContextMenu();
   await save();
   render();
 };
 $("mark-category-read").onclick = async () => {
   const tag = appState.contextCategoryTag;
-  appState.feeds = appState.feeds.map((feed) => (feed.tags || []).includes(tag)
+  appState.feeds = appState.feeds.map((feed) => (!tag || (feed.tags || []).includes(tag))
     ? { ...feed, items: (feed.items || []).map((item) => ({ ...item, unread: false })) }
     : feed);
   closeCategoryContextMenu();
@@ -851,7 +904,7 @@ $("mark-category-read").onclick = async () => {
   render();
 };
 async function markUnshownEntriesRead(tag = "") {
-  const visibleFeeds = appState.feeds.filter((feed) => (feed.tags || []).some((feedTag) => appState.selectedTags.includes(feedTag)));
+  const visibleFeeds = appState.feeds.filter(matchesCategorySelection);
   const shownItems = new Set(getFilteredEntries(visibleFeeds).map(({ feed, item }) => `${feed.id}:${item.id}`));
   let markedCount = 0;
   appState.feeds = appState.feeds.map((feed) => {
@@ -925,7 +978,7 @@ async function setFollowingEntriesReadState(unread) {
     showNotification(i18n("entryUnavailable", "La entrada ya no está disponible."));
     return;
   }
-  const visibleFeeds = appState.feeds.filter((feed) => (feed.tags || []).some((tag) => appState.selectedTags.includes(tag)));
+  const visibleFeeds = appState.feeds.filter(matchesCategorySelection);
   const visibleItems = getFilteredEntries(visibleFeeds);
   const selectedIndex = visibleItems.findIndex(({ feed, item }) => feed.id === selectedFeed.id && item.id === selectedItem.id);
   if (selectedIndex < 0) {

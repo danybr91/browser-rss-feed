@@ -66,6 +66,7 @@ export async function importConfiguration(data: unknown): Promise<{ feeds: numbe
     mediaDisplay: "media",
     showCategoriesInList: true,
     scaleCategoriesByUnread: true,
+    allowMultipleCategories: true,
     groupSimilarEntries: true,
     similarityLevel: DEFAULT_SIMILARITY_LEVEL,
     entryDateFormat: "short",
@@ -131,6 +132,9 @@ export async function importConfiguration(data: unknown): Promise<{ feeds: numbe
       : [...new Set([...(preferences.selectedTags || []).filter((tag) => availableTags.has(tag)), ...newTags])];
   } else {
     selectedTags = [...new Set([...(preferences.selectedTags || []).filter((tag) => availableTags.has(tag)), ...newTags])];
+  }
+  if (preferences.allowMultipleCategories === false) {
+    selectedTags = selectedTags.length === availableTags.size ? [] : selectedTags.slice(0, 1);
   }
   preferences.selectedTags = selectedTags;
 

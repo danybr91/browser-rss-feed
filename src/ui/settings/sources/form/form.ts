@@ -57,7 +57,10 @@ $("feed-form").onsubmit = async (event) => {
     appState.feeds = previous ? appState.feeds.map((item) => item.id === id ? feed : item) : [...appState.feeds, feed];
     const availableTags = new Set(getAvailableTags());
     const newTags = [...availableTags].filter((tag) => !existingTags.has(tag));
-    appState.selectedTags = [...new Set([...appState.selectedTags.filter((tag) => availableTags.has(tag)), ...newTags])];
+    const currentSelection = [...new Set([...appState.selectedTags.filter((tag) => availableTags.has(tag)), ...newTags])];
+    appState.selectedTags = appState.preferences.allowMultipleCategories === false
+      ? newTags.length ? [newTags[0]] : currentSelection.slice(0, 1)
+      : currentSelection;
     appState.preferences.selectedTags = appState.selectedTags;
     appState.preferences.badgeTags = appState.preferences.badgeTags.filter((tag) => availableTags.has(tag));
     renderTagSuggestions();

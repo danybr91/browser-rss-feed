@@ -11,6 +11,7 @@ export interface RSSPreferences {
   similarOnly?: boolean;
   showCategoriesInList?: boolean;
   scaleCategoriesByUnread?: boolean;
+  allowMultipleCategories?: boolean;
   groupSimilarEntries?: boolean;
   similarityLevel?: "related" | "slightly-similar" | "somewhat-similar" | "very-similar" | "identical";
   [key: string]: any;

@@ -4,9 +4,28 @@
 // Preferencias generales y nivel de agrupación.
 import { appState } from "../../app-state";
 import { i18n } from "../../../services/localization";
-import { $, DEFAULT_SIMILARITY_LEVEL, refreshReader, save, SIMILARITY_LEVELS } from "../../shared-context";
+import { $, DEFAULT_SIMILARITY_LEVEL, getAvailableTags, refreshReader, save, SIMILARITY_LEVELS } from "../../shared-context";
 import { RssEntryGrouping } from "../../../services/entry-grouping";
 import type { RSSPreferences } from "../../../models/preferences";
+
+$("scale-categories-by-unread").onchange = async () => {
+  appState.preferences.scaleCategoriesByUnread = $("scale-categories-by-unread").checked;
+  await save();
+  refreshReader();
+};
+
+$("allow-multiple-categories").onchange = async () => {
+  const availableTags = getAvailableTags();
+  const selection = appState.selectedTags.filter((tag) => availableTags.includes(tag));
+  const allowMultiple = $("allow-multiple-categories").checked;
+  appState.preferences.allowMultipleCategories = allowMultiple;
+  appState.selectedTags = allowMultiple
+    ? selection.length ? selection : availableTags
+    : selection.length === availableTags.length ? [] : selection.slice(0, 1);
+  appState.preferences.selectedTags = appState.selectedTags;
+  await save();
+  refreshReader();
+};
 
 
 $("refresh-interval").onchange = async () => {
@@ -26,11 +45,6 @@ $("media-display").onchange = async () => {
 };
 $("show-categories-in-list").onchange = async () => {
   appState.preferences.showCategoriesInList = $("show-categories-in-list").checked;
-  await save();
-  refreshReader();
-};
-$("scale-categories-by-unread").onchange = async () => {
-  appState.preferences.scaleCategoriesByUnread = $("scale-categories-by-unread").checked;
   await save();
   refreshReader();
 };
