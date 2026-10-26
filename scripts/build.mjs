@@ -40,7 +40,6 @@ await cp("manifest.json", `${outputDirectory}/manifest.json`);
 
 // Ensambla las vistas durante el build: el runtime solo carga HTML empaquetado.
 const viewFiles = [
-  "src/ui/importer/importer.html",
   "src/ui/reader/reader.html",
   "src/ui/reader/context-menus.html",
   "src/ui/settings/settings.html",
@@ -48,16 +47,19 @@ const viewFiles = [
   "src/ui/settings/general/general.html",
   "src/ui/settings/sources/form/form.html"
 ];
-const [mainHtml, importer, reader, contextMenus, settingsShell, sourceList, generalSettings, sourceForm] = await Promise.all([
+const [mainHtml, dialogHtml, importer, reader, contextMenus, settingsShell, sourceList, generalSettings, sourceForm] = await Promise.all([
   readFile("src/main.html", "utf8"),
+  readFile("src/dialog.html", "utf8"),
+  readFile("src/ui/importer/importer.html", "utf8"),
   ...viewFiles.map((file) => readFile(file, "utf8"))
 ]);
-if (!settingsShell.includes("<!-- SETTINGS_PAGES -->") || !mainHtml.includes("<!-- APP_VIEWS -->")) {
+if (!settingsShell.includes("<!-- SETTINGS_PAGES -->") || !mainHtml.includes("<!-- APP_VIEWS -->") || !dialogHtml.includes("<!-- DIALOG_IMPORT_VIEW -->")) {
   throw new Error("Falta un marcador necesario para ensamblar las vistas.");
 }
 const settings = settingsShell.replace("<!-- SETTINGS_PAGES -->", `${sourceList}${generalSettings}${sourceForm}`);
-const assembledMainHtml = mainHtml.replace("<!-- APP_VIEWS -->", `${importer}${reader}${contextMenus}${settings}`);
+const assembledMainHtml = mainHtml.replace("<!-- APP_VIEWS -->", `${reader}${contextMenus}${settings}`);
 await writeFile(`${outputDirectory}/src/main.html`, assembledMainHtml);
+await writeFile(`${outputDirectory}/src/dialog.html`, dialogHtml.replace("<!-- DIALOG_IMPORT_VIEW -->", importer));
 
 // Los catálogos fuente son planos; WebExtensions requiere { message } en el paquete final.
 const sourceLocales = "src/assets/locales";
@@ -104,6 +106,14 @@ await build({
   chunkNames: "chunks/[name]-[hash]",
   outdir: `${outputDirectory}/src`,
   plugins: [buildInfoPlugin]
+});
+await build({
+  entryPoints: ["src/dialog.ts"],
+  bundle: true,
+  platform: "browser",
+  target: "es2022",
+  format: "esm",
+  outfile: `${outputDirectory}/src/dialog.js`
 });
 
 // Firefox analiza en su contexto de fondo; Chrome delega DOMParser al documento offscreen.

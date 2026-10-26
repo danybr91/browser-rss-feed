@@ -16,13 +16,13 @@ notificationToast.hidden = true;
 
 export const appState: RSSAppState = {
   pageParameters,
-  standaloneImport: pageParameters.get("import") === "1",
   standaloneReader: pageParameters.get("reader") === "1",
   feeds: [],
   favorites: [],
   showingFavorites: pageParameters.get("favorites") === "1",
   preferences: {},
   currentManagerPage: "source-list",
+  viewNavigationStack: [],
   selectedEntryId: "",
   selectedEntryFeedId: "",
   detailNavigationStack: [],

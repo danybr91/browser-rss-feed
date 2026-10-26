@@ -12,7 +12,7 @@ import {
   clearSelectedEntry, closeEntryContextMenu, createIcon, DEFAULT_SIMILARITY_LEVEL, FAVORITES_FEED_ID, findDisplayFeed, getAvailableTags,
   getCategorySizes, getFavoritesFeed, getSimilarityLevelFromPercent, getSimilarityLevelLabel,
   isFavoriteItem, isSafeFavoriteUrl, normalizeEntryDateRange, normalizeSimilarityLevel,
-  openImporter, parseFeedTags, persistFeedDraft, renderTagSuggestions, replaceIcon, returnFromFavorites, save, setIconLabel,
+  navigateBack, openImporter, parseFeedTags, persistFeedDraft, pushCurrentView, renderTagSuggestions, replaceIcon, save, setIconLabel,
   registerReaderActions,
   showCategoryContextMenu, showEntryContextMenu, showManagerPage, showNotification,
   toggleFavorite, updateCategorySelection, updateLastUpdated, updateReaderHeader, updateToolbarState,
@@ -36,7 +36,7 @@ async function load() {
   for (const key of state.dismissedFeedErrors || []) appState.dismissedFeedErrors.add(key);
   updateLastUpdated(state.lastUpdated);
   showEntryUpdateToast(state.lastRefreshNewCount, state.lastUpdated);
-  if (state.importNotice && !appState.standaloneImport) {
+  if (state.importNotice) {
     await dataRepository.delete("importNotice");
     showNotification(state.importNotice);
   }
@@ -109,9 +109,9 @@ async function load() {
     await dataRepository.write({ feeds: appState.feeds, preferences: appState.preferences });
   }
   renderTagSuggestions();
-  const draft = !appState.standaloneImport && (state.pendingFeedLink
+  const draft = state.pendingFeedLink
     ? { id: "", title: state.pendingFeedLink.title, url: state.pendingFeedLink.url, tags: "", managerVisible: true, page: "source-form" }
-    : state.feedDraft?.page === "source-form" ? state.feedDraft : null);
+    : state.feedDraft?.page === "source-form" ? state.feedDraft : null;
   if (state.feedDraft && !draft) await dataRepository.delete("feedDraft");
   if (draft && state.selectedEntry) await clearSelectedEntry();
   appState.contextFeedAdd = Boolean(draft?.contextAdd || state.pendingFeedLink);
@@ -757,9 +757,10 @@ $("refresh").onclick = async () => {
 };
 $("show-favorites").onclick = async () => {
   if (appState.showingFavorites) {
-    await returnFromFavorites();
+    await navigateBack();
     return;
   }
+  pushCurrentView();
   appState.showingFavorites = true;
   appState.detailNavigationStack.length = 0;
   appState.pendingDetailRestore = null;

@@ -14,6 +14,7 @@ async function startPopup(): Promise<void> {
   ]);
   await syncRefreshState();
   await load();
+  document.body.classList.replace("app-loading", "app-ready");
 }
 
 void startPopup().catch((error) => {
@@ -22,4 +23,5 @@ void startPopup().catch((error) => {
   message.setAttribute("role", "alert");
   message.textContent = error.message;
   document.body.append(message);
+  document.body.classList.replace("app-loading", "app-ready");
 });

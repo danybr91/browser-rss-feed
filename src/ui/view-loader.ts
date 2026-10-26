@@ -5,7 +5,6 @@ import { i18n } from "../services/localization";
 
 // Vistas configuradas.
 const viewFiles = [
-  "ui/importer/importer.html",
   "ui/reader/reader.html",
   "ui/reader/context-menus.html",
   "ui/settings/settings.html",
@@ -22,8 +21,8 @@ async function loadViewFile(path: string): Promise<string> {
 }
 
 export async function loadViews(): Promise<void> {
-  const [importer, reader, contextMenus, settingsShell, sourceList, generalSettings, sourceForm] =
+  const [reader, contextMenus, settingsShell, sourceList, generalSettings, sourceForm] =
     await Promise.all(viewFiles.map(loadViewFile));
   const settings = settingsShell.replace("<!-- SETTINGS_PAGES -->", `${sourceList}${generalSettings}${sourceForm}`);
-  document.body.insertAdjacentHTML("beforeend", `${importer}${reader}${contextMenus}${settings}`);
+  document.body.insertAdjacentHTML("beforeend", `${reader}${contextMenus}${settings}`);
 }

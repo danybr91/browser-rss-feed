@@ -4,7 +4,7 @@
 // Renderizado y acciones de la lista de fuentes.
 import { appState } from "../../../app-state";
 import { i18n } from "../../../../services/localization";
-import { $, clearSelectedEntry, createIcon, getAvailableTags, persistFeedDraft, refreshReader, renderTagSuggestions, save, showManagerPage } from "../../../shared-context";
+import { $, clearSelectedEntry, createIcon, getAvailableTags, persistFeedDraft, pushCurrentView, refreshReader, renderTagSuggestions, save, showManagerPage } from "../../../shared-context";
 
 
 function appendButtonIcon(button, iconName, label) {
@@ -37,9 +37,10 @@ function renderFeedList() {
 }
 
 async function editFeed(feedId) {
-  await clearSelectedEntry();
   const feed = appState.feeds.find((item) => item.id === feedId);
   if (!feed) return;
+  pushCurrentView();
+  await clearSelectedEntry();
   $("feed-id").value = feed.id;
   $("feed-title").value = feed.title;
   $("feed-url").value = feed.url;

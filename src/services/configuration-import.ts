@@ -1,0 +1,144 @@
+/* Importa copias de configuración y guarda el resultado en el repositorio central. */
+import { dataRepository } from "./data-repository";
+import { i18n } from "./localization";
+import type { RSSFeed } from "../models/feed";
+import type { RSSFeedItem } from "../models/feed-item";
+import type { RSSPreferences } from "../models/preferences";
+
+type SimilarityLevel = NonNullable<RSSPreferences["similarityLevel"]>;
+const DEFAULT_SIMILARITY_LEVEL: SimilarityLevel = "somewhat-similar";
+
+function parseTags(value: unknown, knownTags: Map<string, string>): string[] {
+  const candidates = Array.isArray(value) ? value : String(value || "").split(",");
+  return [...new Map(candidates
+    .map((candidate) => String(candidate).trim())
+    .filter((tag) => tag && tag.toLocaleLowerCase() !== "favoritos")
+    .map((tag) => [tag.toLocaleLowerCase(), knownTags.get(tag.toLocaleLowerCase()) || tag])).values()];
+}
+
+function isSafeFavoriteUrl(value: unknown): boolean {
+  try {
+    const url = new URL(String(value));
+    return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password && url.href.length <= 2048;
+  } catch {
+    return false;
+  }
+}
+
+function normalizeSimilarityLevel(value: unknown, fallback: SimilarityLevel): SimilarityLevel {
+  if (value === "quite-similar") return "very-similar";
+  return ["related", "slightly-similar", "somewhat-similar", "very-similar", "identical"].includes(String(value))
+    ? String(value) as SimilarityLevel
+    : fallback;
+}
+
+function similarityLevelFromPercent(value: unknown, fallback: SimilarityLevel): SimilarityLevel {
+  const threshold = value === null || value === "" ? NaN : Number(value);
+  if (!Number.isFinite(threshold)) return fallback;
+  if (threshold >= 42) return "very-similar";
+  if (threshold >= 35) return "somewhat-similar";
+  return threshold >= 30 ? "slightly-similar" : "related";
+}
+
+function normalizeDateRange(value: unknown): RSSPreferences["entryDateRange"] {
+  const range = String(value ?? "");
+  if (["12h", "1d", "3d", "7d", "all"].includes(range)) return range as RSSPreferences["entryDateRange"];
+  if (range === "1") return "1d";
+  return "7d";
+}
+
+export async function importConfiguration(data: unknown): Promise<{ feeds: number; favorites: number }> {
+  if (!Array.isArray(data) && (!data || typeof data !== "object")) {
+    throw new Error(i18n("invalidJsonRoot", "El archivo debe contener un objeto JSON o una lista de fuentes."));
+  }
+
+  const backup = Array.isArray(data) ? null : data as Record<string, any>;
+  const incomingFeeds = Array.isArray(data) ? data : backup?.feeds;
+  const incomingFavorites = Array.isArray(backup?.favorites) ? backup.favorites : [];
+  if (!Array.isArray(incomingFeeds) && !(incomingFeeds == null && Array.isArray(backup?.favorites))) {
+    throw new Error(i18n("invalidFeedList", "El JSON no contiene una lista de fuentes válida."));
+  }
+
+  const { feeds: currentFeeds = [], favorites: currentFavorites = [], preferences: currentPreferences = {} } = await dataRepository.read(["feeds", "favorites", "preferences"]);
+  const preferences: RSSPreferences = {
+    entryOrder: "desc",
+    entryDateRange: "7d",
+    mediaDisplay: "media",
+    showCategoriesInList: true,
+    scaleCategoriesByUnread: true,
+    groupSimilarEntries: true,
+    similarityLevel: DEFAULT_SIMILARITY_LEVEL,
+    entryDateFormat: "short",
+    refreshIntervalMinutes: 60,
+    ...currentPreferences
+  };
+  const existingTags = new Map(currentFeeds.flatMap((feed) => feed.tags || []).map((tag) => [tag.toLocaleLowerCase(), tag]));
+  const importedFeeds: RSSFeed[] = (incomingFeeds || [])
+    .filter((feed) => feed?.title && feed?.url)
+    .map((feed) => {
+      const tags = parseTags(feed.tags, existingTags);
+      return {
+        id: backup && typeof feed.id === "string" ? feed.id : crypto.randomUUID(),
+        title: feed.title,
+        url: feed.url,
+        tags: tags.length ? tags : ["General"],
+        items: [],
+        visits: 0,
+        initialized: false
+      };
+    });
+  const importedFavorites: RSSFeedItem[] = incomingFavorites
+    .filter((item) => item?.title && isSafeFavoriteUrl(item.url))
+    .map((item) => ({ ...item, id: item.id || crypto.randomUUID(), unread: false }));
+  const restoresBackup = Boolean(backup && Array.isArray(backup.feeds));
+  const feeds = restoresBackup ? importedFeeds : [...currentFeeds, ...importedFeeds];
+  const favorites = restoresBackup
+    ? importedFavorites
+    : [...new Map([...currentFavorites, ...importedFavorites].map((item) => [item.id, item])).values()];
+  const availableTags = new Set(feeds.flatMap((feed) => feed.tags || []));
+  const newTags = [...availableTags].filter((tag) => !existingTags.has(tag.toLocaleLowerCase()));
+
+  const incomingPreferences = backup?.preferences && typeof backup.preferences === "object" ? backup.preferences : null;
+  const incomingFilters = backup?.filters && typeof backup.filters === "object" ? backup.filters : incomingPreferences;
+  if (incomingPreferences) {
+    const currentGrouping = preferences.groupSimilarEntries;
+    Object.assign(preferences, incomingPreferences);
+    delete preferences.relatedThresholdPercent;
+    preferences.mediaDisplay = incomingPreferences.mediaDisplay === "text" ? "text" : "media";
+    preferences.showCategoriesInList = incomingPreferences.showCategoriesInList !== false;
+    preferences.scaleCategoriesByUnread = incomingPreferences.scaleCategoriesByUnread !== false;
+    preferences.groupSimilarEntries = typeof incomingPreferences.groupSimilarEntries === "boolean" ? incomingPreferences.groupSimilarEntries : currentGrouping !== false;
+    preferences.similarityLevel = normalizeSimilarityLevel(incomingPreferences.similarityLevel, similarityLevelFromPercent(incomingPreferences.similarityThresholdPercent, preferences.similarityLevel || DEFAULT_SIMILARITY_LEVEL));
+    delete preferences.similarityThresholdPercent;
+    preferences.entryDateFormat = ["short", "long", "iso"].includes(incomingPreferences.entryDateFormat) ? incomingPreferences.entryDateFormat : preferences.entryDateFormat;
+    preferences.refreshIntervalMinutes = Number.isSafeInteger(incomingPreferences.refreshIntervalMinutes) && incomingPreferences.refreshIntervalMinutes >= 1
+      ? incomingPreferences.refreshIntervalMinutes
+      : preferences.refreshIntervalMinutes;
+    preferences.badgeTags = Array.isArray(incomingPreferences.badgeTags)
+      ? [...new Set<string>(incomingPreferences.badgeTags.filter((tag): tag is string => typeof tag === "string" && availableTags.has(tag)))]
+      : (preferences.badgeTags || []).filter((tag) => availableTags.has(tag));
+  }
+
+  let selectedTags: string[];
+  if (incomingFilters) {
+    preferences.unreadOnly = incomingFilters.unreadOnly === true;
+    preferences.similarOnly = incomingFilters.similarOnly === true;
+    preferences.entryOrder = incomingFilters.entryOrder === "asc" ? "asc" : "desc";
+    preferences.entrySearch = typeof incomingFilters.entrySearch === "string" ? incomingFilters.entrySearch : "";
+    preferences.entryDateRange = normalizeDateRange(incomingFilters.entryDateRange);
+    selectedTags = Array.isArray(incomingFilters.selectedTags)
+      ? [...new Set<string>(incomingFilters.selectedTags.filter((tag): tag is string => typeof tag === "string" && availableTags.has(tag)))]
+      : [...new Set([...(preferences.selectedTags || []).filter((tag) => availableTags.has(tag)), ...newTags])];
+  } else {
+    selectedTags = [...new Set([...(preferences.selectedTags || []).filter((tag) => availableTags.has(tag)), ...newTags])];
+  }
+  preferences.selectedTags = selectedTags;
+
+  await dataRepository.write({
+    feeds,
+    favorites,
+    preferences,
+    importNotice: `${i18n("importSummary", "Importación completada:")} ${importedFeeds.length} ${i18n("feedsAnd", "fuentes y")} ${importedFavorites.length} ${i18n("favoritesCount", "favoritos.")}`
+  });
+  return { feeds: importedFeeds.length, favorites: importedFavorites.length };
+}

@@ -76,7 +76,9 @@ body {
   font: 13px/1.45 system-ui, sans-serif;
 }
 
-body.standalone-import {
+body.app-loading { visibility: hidden; }
+
+body.standalone-dialog {
   width: 420px;
   min-width: 320px;
   min-height: 300px;
@@ -91,15 +93,9 @@ body.standalone-reader {
 }
 body.standalone-reader #manager { max-height: none; }
 body.standalone-reader #open-reader-tab { display: none; }
-body.standalone-import #app-title { font-size: 17px; }
-body.standalone-import #last-updated,
-body.standalone-import #reader-actions,
-body.standalone-import #panel-back,
-body.standalone-import #feed-errors,
-body.standalone-import #reader,
-body.standalone-import #manager { display: none !important; }
-body.standalone-import #importer { display: block; padding: 20px; }
-body.standalone-import header { justify-content: center; }
+body.standalone-dialog #dialog-content { flex: 1; min-height: 0; overflow: auto; }
+body.standalone-dialog #importer { display: block; padding: 20px; }
+body.standalone-dialog header { justify-content: center; }
 .importer-panel { display: grid; gap: 10px; }
 .importer-panel h2, .importer-panel h3, .importer-panel p { margin: 0; }
 .importer-panel h2 { font-size: 18px; }

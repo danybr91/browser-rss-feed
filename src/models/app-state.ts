@@ -4,13 +4,13 @@ import type { RSSPreferences } from "./preferences";
 
 export interface RSSAppState {
   pageParameters: URLSearchParams;
-  standaloneImport: boolean;
   standaloneReader: boolean;
   feeds: RSSFeed[];
   favorites: RSSFeedItem[];
   showingFavorites: boolean;
   preferences: RSSPreferences;
   currentManagerPage: string;
+  viewNavigationStack: RSSViewNavigationSnapshot[];
   selectedEntryId: string;
   selectedEntryFeedId: string;
   detailNavigationStack: any[];
@@ -26,4 +26,18 @@ export interface RSSAppState {
   contextCategoryTag: string;
   contextFeedAdd: boolean;
   contextEntry: any;
+}
+
+export interface RSSViewNavigationSnapshot {
+  managerVisible: boolean;
+  managerPage: string;
+  showingFavorites: boolean;
+  contextFeedAdd: boolean;
+  selectedEntryId: string;
+  selectedEntryFeedId: string;
+  detailNavigationStack: any[];
+  pendingDetailRestore: any;
+  entriesScrollTop: number;
+  detailScrollTop: number;
+  managerScrollTop: number;
 }

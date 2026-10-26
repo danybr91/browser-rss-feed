@@ -91,16 +91,10 @@ function getSimilarityLevelFromPercent(value: unknown, fallback: NonNullable<RSS
   return threshold >= 30 ? "slightly-similar" : "related";
 }
 document.querySelectorAll("[data-icon]").forEach((icon) => setIcon(icon, icon.dataset.icon));
-if (appState.standaloneImport) {
-  document.body.classList.add("standalone-import");
-  document.title = i18n("importTitle", "Importar configuración · Lector RSS");
-  $("app-title").textContent = i18n("importConfiguration", "Importar configuración");
-  $("importer").hidden = false;
-}
 if (appState.standaloneReader) document.body.classList.add("standalone-reader");
 // En Android el popup ocupa toda la pantalla, así que usa el diseño de pestaña.
 browser.runtime.getPlatformInfo().then(({ os }) => {
-  if (os === "android" && !appState.standaloneImport) document.body.classList.add("standalone-reader");
+  if (os === "android") document.body.classList.add("standalone-reader");
 });
 const FAVORITES_FEED_ID = "extension-favorites";
 const CATEGORY_SIZE_MIN = 11;
@@ -307,14 +301,61 @@ async function clearSelectedEntry() {
   await dataRepository.delete("selectedEntry");
 }
 
-async function returnFromFavorites() {
-  appState.showingFavorites = false;
-  appState.detailNavigationStack.length = 0;
-  appState.pendingDetailRestore = null;
-  await clearSelectedEntry();
-  $("manager").hidden = true;
-  $("reader").hidden = false;
+function pushCurrentView() {
+  appState.viewNavigationStack.push({
+    managerVisible: !$("manager").hidden,
+    managerPage: appState.currentManagerPage,
+    showingFavorites: appState.showingFavorites,
+    contextFeedAdd: appState.contextFeedAdd,
+    selectedEntryId: appState.selectedEntryId,
+    selectedEntryFeedId: appState.selectedEntryFeedId,
+    detailNavigationStack: appState.detailNavigationStack.map((entry) => ({ ...entry })),
+    pendingDetailRestore: appState.pendingDetailRestore ? { ...appState.pendingDetailRestore } : null,
+    entriesScrollTop: $("entries").scrollTop,
+    detailScrollTop: $("entry-detail").scrollTop,
+    managerScrollTop: $("manager").scrollTop
+  });
+}
+
+async function navigateBack() {
+  const previous = appState.viewNavigationStack.pop();
+  if (!previous) {
+    appState.showingFavorites = false;
+    appState.detailNavigationStack.length = 0;
+    appState.pendingDetailRestore = null;
+    await clearSelectedEntry();
+    $("manager").hidden = true;
+    $("reader").hidden = false;
+    readerActions.render();
+    updateReaderHeader();
+    return;
+  }
+
+  if (appState.currentManagerPage === "source-form" && previous.managerPage !== "source-form") {
+    await dataRepository.delete("feedDraft");
+  }
+  appState.showingFavorites = previous.showingFavorites;
+  appState.contextFeedAdd = previous.contextFeedAdd;
+  appState.selectedEntryId = previous.selectedEntryId;
+  appState.selectedEntryFeedId = previous.selectedEntryFeedId;
+  appState.detailNavigationStack.splice(0, appState.detailNavigationStack.length, ...previous.detailNavigationStack);
+  appState.pendingDetailRestore = previous.pendingDetailRestore;
+  if (previous.selectedEntryId) {
+    await dataRepository.write({ selectedEntry: { feedId: previous.selectedEntryFeedId, itemId: previous.selectedEntryId } });
+  } else {
+    await dataRepository.delete("selectedEntry");
+  }
+
+  $("manager").hidden = !previous.managerVisible;
+  $("reader").hidden = previous.managerVisible;
+  if (previous.managerVisible) showManagerPage(previous.managerPage);
+  else updateReaderHeader();
   readerActions.render();
+  requestAnimationFrame(() => {
+    $("entries").scrollTop = previous.entriesScrollTop;
+    $("entry-detail").scrollTop = previous.detailScrollTop;
+    $("manager").scrollTop = previous.managerScrollTop;
+  });
 }
 
 function getAvailableTags() {
@@ -409,7 +450,7 @@ function persistFeedDraft(extra = {}) {
 }
 
 function openImporter() {
-  const url = `${browser.runtime.getURL("src/main.html")}?import=1`;
+  const url = `${browser.runtime.getURL("src/dialog.html")}?view=import`;
   const opening = browser.windows
     ? browser.windows.create({ type: "popup", url, width: 460, height: 470 })
     : browser.tabs.create({ url });
@@ -463,12 +504,13 @@ export {
   openImporter,
   parseFeedTags,
   persistFeedDraft,
+  pushCurrentView,
   registerReaderActions,
   refreshReader,
   renderTagSuggestions,
   replaceIcon,
   resizeTagInput,
-  returnFromFavorites,
+  navigateBack,
   save,
   setIconLabel,
   showCategoryContextMenu,

@@ -5,19 +5,18 @@
 import { appState } from "../app-state";
 import { dataRepository } from "../../services/data-repository";
 import { i18n } from "../../services/localization";
-import { $, clearSelectedEntry, persistFeedDraft, renderTagSuggestions, returnFromFavorites, showManagerPage, showNotification, updateReaderHeader } from "../shared-context";
-import { load, render } from "../reader/reader";
+import { $, clearSelectedEntry, navigateBack, persistFeedDraft, pushCurrentView, renderTagSuggestions, showManagerPage, showNotification } from "../shared-context";
+import { load } from "../reader/reader";
 import { renderFeedList } from "./sources/list/list";
 
 
 $("settings").onclick = async () => {
   const managerVisible = !$("manager").hidden;
   if (managerVisible && appState.currentManagerPage !== "source-form") {
-    await dataRepository.delete("feedDraft");
-    await returnFromFavorites();
+    await navigateBack();
     return;
   }
-  await dataRepository.delete("feedDraft");
+  pushCurrentView();
   appState.showingFavorites = false;
   $("reader").hidden = true; $("manager").hidden = false; showManagerPage("source-list"); renderFeedList();
 };
@@ -43,7 +42,7 @@ document.querySelectorAll("[data-settings-page]").forEach((tab) => {
 });
 $("panel-back").onclick = async () => {
   if (appState.showingFavorites) {
-    await returnFromFavorites();
+    await navigateBack();
     return;
   }
   if (appState.currentManagerPage === "source-form") {
@@ -56,29 +55,21 @@ $("panel-back").onclick = async () => {
       await load();
       return;
     }
-    await dataRepository.delete("feedDraft");
-    if ($("feed-id").value) {
+    if ($("feed-id").value && !appState.viewNavigationStack.length) {
+      await dataRepository.delete("feedDraft");
       showManagerPage("source-list");
       renderFeedList();
-    } else {
-      $("manager").hidden = true;
-      $("reader").hidden = false;
-      render();
-      updateReaderHeader();
-    }
+    } else await navigateBack();
     return;
   }
-  await dataRepository.delete("feedDraft");
-  $("manager").hidden = true; $("reader").hidden = false; render();
-  updateReaderHeader();
+  await navigateBack();
 };
 $("add-feed").onclick = async () => {
   if (!$("manager").hidden && appState.currentManagerPage === "source-form") {
-    await dataRepository.delete(["feedDraft", "pendingFeedLink", "suspendedFeedDraft"]);
-    appState.contextFeedAdd = false;
-    await returnFromFavorites();
+    await navigateBack();
     return;
   }
+  pushCurrentView();
   appState.showingFavorites = false;
   await clearSelectedEntry();
   $("reader").hidden = true;
