@@ -9,7 +9,7 @@ import type {
   RSSRefreshServiceApi
 } from "../models/refresh-service";
 
-const DEFAULT_REFRESH_INTERVAL_MINUTES = 60;
+const DEFAULT_REFRESH_INTERVAL_MINUTES = 30;
 
 //#region Categorías de notificación
 function getBadgeTags(feeds: RSSFeed[], preferences: RSSPreferences): Set<string> {

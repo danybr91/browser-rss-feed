@@ -65,12 +65,12 @@ export async function importConfiguration(data: unknown): Promise<{ feeds: numbe
     entryDateRange: "7d",
     mediaDisplay: "media",
     showCategoriesInList: true,
-    scaleCategoriesByUnread: true,
-    allowMultipleCategories: true,
+    scaleCategoriesByUnread: false,
+    allowMultipleCategories: false,
     groupSimilarEntries: true,
     similarityLevel: DEFAULT_SIMILARITY_LEVEL,
     entryDateFormat: "short",
-    refreshIntervalMinutes: 60,
+    refreshIntervalMinutes: 30,
     ...currentPreferences
   };
   const existingTags = new Map(currentFeeds.flatMap((feed) => feed.tags || []).map((tag) => [tag.toLocaleLowerCase(), tag]));
@@ -107,14 +107,15 @@ export async function importConfiguration(data: unknown): Promise<{ feeds: numbe
     delete preferences.relatedThresholdPercent;
     preferences.mediaDisplay = incomingPreferences.mediaDisplay === "text" ? "text" : "media";
     preferences.showCategoriesInList = incomingPreferences.showCategoriesInList !== false;
-    preferences.scaleCategoriesByUnread = incomingPreferences.scaleCategoriesByUnread !== false;
+    preferences.scaleCategoriesByUnread = incomingPreferences.scaleCategoriesByUnread === true;
+    preferences.allowMultipleCategories = incomingPreferences.allowMultipleCategories === true;
     preferences.groupSimilarEntries = typeof incomingPreferences.groupSimilarEntries === "boolean" ? incomingPreferences.groupSimilarEntries : currentGrouping !== false;
     preferences.similarityLevel = normalizeSimilarityLevel(incomingPreferences.similarityLevel, similarityLevelFromPercent(incomingPreferences.similarityThresholdPercent, preferences.similarityLevel || DEFAULT_SIMILARITY_LEVEL));
     delete preferences.similarityThresholdPercent;
     preferences.entryDateFormat = ["short", "long", "iso"].includes(incomingPreferences.entryDateFormat) ? incomingPreferences.entryDateFormat : preferences.entryDateFormat;
     preferences.refreshIntervalMinutes = Number.isSafeInteger(incomingPreferences.refreshIntervalMinutes) && incomingPreferences.refreshIntervalMinutes >= 1
       ? incomingPreferences.refreshIntervalMinutes
-      : preferences.refreshIntervalMinutes;
+      : 30;
     preferences.badgeTags = Array.isArray(incomingPreferences.badgeTags)
       ? [...new Set<string>(incomingPreferences.badgeTags.filter((tag): tag is string => typeof tag === "string" && availableTags.has(tag)))]
       : (preferences.badgeTags || []).filter((tag) => availableTags.has(tag));
