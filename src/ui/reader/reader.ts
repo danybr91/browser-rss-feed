@@ -5,7 +5,7 @@
 import { appState } from "../app-state";
 import { dataRepository } from "../../services/data-repository";
 import { getUILanguage, i18n } from "../../services/localization";
-import { RssEntryGrouping } from "../../services/entry-grouping";
+import { normalizeActionShortcut, type ActionShortcut } from "../../services/action-shortcut";
 import { isHttpUrl } from "../../services/feed-parser";
 import {
   $, applyCategorySelection, CATEGORY_SIZE_MAX, CATEGORY_SIZE_MIN, closeCategoryContextMenu,
@@ -19,7 +19,7 @@ import {
   showEntryUpdateToast
 } from "../shared-context";
 import { getSimilarityLevelIndex, updateThresholdDisplay } from "../settings/general/general-settings";
-import { renderActionShortcut, type Shortcut } from "../settings/general/action-shortcut";
+import { renderActionShortcut } from "../settings/general/action-shortcut";
 import { renderFeedList } from "../settings/sources/list/list";
 import { buildInfo } from "virtual:build-info";
 import type { RSSFeed } from "../../models/feed";
@@ -37,31 +37,6 @@ const ENTRY_ACTION_BUTTONS = {
   "mark-similars-unread": "mark-entry-and-similars-unread"
 };
 
-function normalizeActionShortcut(value: unknown, legacyTrigger: unknown): Shortcut {
-  if (value && typeof value === "object") {
-    const shortcut = value as Record<string, unknown>;
-    const modifiers = Array.isArray(shortcut.modifiers)
-      ? shortcut.modifiers.filter((modifier): modifier is string => ["ctrlOrMeta", "shift", "alt"].includes(String(modifier)))
-      : [];
-    if (shortcut.type === "none") return { type: "none" };
-    if (shortcut.type === "key" && typeof shortcut.key === "string" && shortcut.key.length <= 32) {
-      return { type: "key", key: shortcut.key, modifiers };
-    }
-    if (shortcut.type === "mouse" && Number.isInteger(shortcut.button) && Number(shortcut.button) >= 0 && Number(shortcut.button) <= 4) {
-      return { type: "mouse", button: Number(shortcut.button), modifiers };
-    }
-}
-  const legacy = {
-    none: { type: "none" },
-    middle: { type: "mouse", button: 1, modifiers: [] },
-    extra: { type: "mouse", button: 3, modifiers: [] },
-    "ctrl-click": { type: "mouse", button: 0, modifiers: ["ctrlOrMeta"] },
-    "shift-click": { type: "mouse", button: 0, modifiers: ["shift"] },
-    "alt-click": { type: "mouse", button: 0, modifiers: ["alt"] }
-  }[String(legacyTrigger)];
-  return (legacy || { type: "mouse", button: 0, modifiers: ["ctrlOrMeta"] }) as Shortcut;
-}
-
 function shortcutMatchesModifiers(event: KeyboardEvent | MouseEvent, expected: string[]): boolean {
   const ctrl = expected.includes("ctrlOrMeta");
   return (event.ctrlKey || event.metaKey) === ctrl
@@ -69,20 +44,20 @@ function shortcutMatchesModifiers(event: KeyboardEvent | MouseEvent, expected: s
     && event.altKey === expected.includes("alt");
 }
 
-function isSpecialMouseTrigger(event: MouseEvent, shortcut: Shortcut): boolean {
+function isSpecialMouseTrigger(event: MouseEvent, shortcut: ActionShortcut): boolean {
   return shortcut.type === "mouse" && event.button === shortcut.button && shortcutMatchesModifiers(event, shortcut.modifiers);
 }
 
-function isSpecialKeyboardTrigger(event: KeyboardEvent, shortcut: Shortcut): boolean {
+function isSpecialKeyboardTrigger(event: KeyboardEvent, shortcut: ActionShortcut): boolean {
   return shortcut.type === "key" && event.key.toLocaleLowerCase() === shortcut.key.toLocaleLowerCase()
     && shortcutMatchesModifiers(event, shortcut.modifiers);
 }
 
-function preventConfiguredAuxMouseDefault(event: MouseEvent, shortcut: Shortcut): void {
+function preventConfiguredAuxMouseDefault(event: MouseEvent, shortcut: ActionShortcut): void {
   if (event.button !== 0 && isSpecialMouseTrigger(event, shortcut)) event.preventDefault();
 }
 
-function registerSpecialActionTriggers(element: HTMLElement, shortcut: Shortcut, action: (event: MouseEvent) => void): void {
+function registerSpecialActionTriggers(element: HTMLElement, shortcut: ActionShortcut, action: (event: MouseEvent) => void): void {
   element.addEventListener("mousedown", (event) => preventConfiguredAuxMouseDefault(event, shortcut), true);
   element.addEventListener("click", (event) => {
     if (Date.now() < suppressSpecialClickUntil) {

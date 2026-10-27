@@ -1,8 +1,8 @@
 /* Captura y presenta los atajos configurables para categorías y entradas. */
 import { i18n } from "../../../services/localization";
-import type { RSSPreferences } from "../../../models/preferences";
+import type { ActionShortcut } from "../../../services/action-shortcut";
 
-export type Shortcut = NonNullable<RSSPreferences["entryActionShortcut"]>;
+export type Shortcut = ActionShortcut;
 export type ShortcutKey = "categoryActionShortcut" | "entryActionShortcut";
 
 function getModifiers(event: KeyboardEvent | MouseEvent): string[] {
