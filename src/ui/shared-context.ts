@@ -97,7 +97,8 @@ browser.runtime.getPlatformInfo().then(({ os }) => {
   if (os === "android") document.body.classList.add("standalone-reader");
 });
 const FAVORITES_FEED_ID = "extension-favorites";
-const CATEGORY_SIZE_MIN = 11;
+// En pantallas táctiles de Android la pastilla mínima es mayor para que sea fácil de pulsar; se detecta de forma síncrona porque el tamaño se usa al pintar.
+const CATEGORY_SIZE_MIN = /Android/.test(navigator.userAgent) ? 13 : 11;
 const CATEGORY_SIZE_MAX = 18;
 const CATEGORY_SIZE_CURVE = 0.3;
 $("entries").after(appState.notificationToast);
