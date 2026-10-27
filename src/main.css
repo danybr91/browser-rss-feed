@@ -292,6 +292,7 @@ h1 { margin: 0; font-size: 17px; line-height: 1.2; }
   overflow-y: auto;
   padding: 2px 0 10px;
 }
+.entries-sentinel { min-height: 1px; }
 .entry-filter-area { display: flex; flex: none; align-items: center; gap: 6px; padding: 7px 10px; background: var(--surface-muted); }
 .entry-filter-area[hidden] { display: none; }
 .entry-search { display: flex; min-width: 0; flex: 1; align-items: center; gap: 6px; }

@@ -673,8 +673,15 @@ function restoreExpandedSimilarGroups(rootKeys) {
   }
 }
 
+// La lista se pinta por tandas: crear cientos de entradas de golpe es lento en móviles.
+// Al repintar se conservan al menos las tandas ya pintadas para no perder la posición de desplazamiento.
+const ENTRY_BATCH_SIZE = 60;
+let renderedGroupLimit = ENTRY_BATCH_SIZE;
+let entryBatchObserver: IntersectionObserver | null = null;
+
 function renderAllEntries(visibleFeeds = appState.feeds) {
   const box = $("entries");
+  entryBatchObserver?.disconnect();
   const detail = $("entry-detail");
   box.replaceChildren();
   box.classList.remove("empty-list");
@@ -731,7 +738,7 @@ function renderAllEntries(visibleFeeds = appState.feeds) {
   const groups = appState.preferences.groupSimilarEntries && !appState.showingFavorites
     ? visibleGroups
     : visibleGroups.flatMap((group) => group.map((entry) => [entry]));
-  for (const group of groups) {
+  const appendGroup = (group) => {
     const { feed, item } = group[0];
     const detectedGroup = similarGroupByEntry.get(getEntryKey(group[0])) || group;
     const similarEntries = detectedGroup.filter((entry) => getEntryKey(entry) !== getEntryKey(group[0])).sort(newestFirst);
@@ -747,7 +754,7 @@ function renderAllEntries(visibleFeeds = appState.feeds) {
       } else {
         box.append(entryButton);
       }
-      continue;
+      return;
     }
 
     const groupElement = document.createElement("div");
@@ -761,6 +768,31 @@ function renderAllEntries(visibleFeeds = appState.feeds) {
     const duplicateEntries = createSimilarEntriesList(similarEntries, unreadSimilarCount);
     groupElement.append(primaryEntry, duplicateEntries.toggle, duplicateEntries.list);
     box.append(groupElement);
+  };
+  const appendEndNotice = () => {
+    if (entriesHiddenByDate.length) box.append(createDateFilterNotice(entriesHiddenByDate.length));
+  };
+  let renderedCount = Math.min(groups.length, renderedGroupLimit);
+  groups.slice(0, renderedCount).forEach(appendGroup);
+  if (renderedCount < groups.length) {
+    const sentinel = document.createElement("div");
+    sentinel.className = "entries-sentinel";
+    sentinel.setAttribute("aria-hidden", "true");
+    box.append(sentinel);
+    entryBatchObserver = new IntersectionObserver((observed) => {
+      if (!observed.some((entry) => entry.isIntersecting)) return;
+      const nextCount = Math.min(groups.length, renderedCount + ENTRY_BATCH_SIZE);
+      sentinel.remove();
+      groups.slice(renderedCount, nextCount).forEach(appendGroup);
+      renderedCount = nextCount;
+      renderedGroupLimit = Math.max(renderedGroupLimit, renderedCount);
+      if (renderedCount < groups.length) box.append(sentinel);
+      else {
+        entryBatchObserver?.disconnect();
+        appendEndNotice();
+      }
+    }, { root: box, rootMargin: "800px 0px" });
+    entryBatchObserver.observe(sentinel);
   }
   if (!groups.length) {
     const message = document.createElement("p");
@@ -783,7 +815,7 @@ function renderAllEntries(visibleFeeds = appState.feeds) {
     box.classList.add("empty-list");
     box.append(message);
   }
-  if (entriesHiddenByDate.length) box.append(createDateFilterNotice(entriesHiddenByDate.length));
+  if (renderedCount >= groups.length) appendEndNotice();
 }
 
 function createDateFilterNotice(hiddenCount: number): HTMLElement {
