@@ -6,6 +6,7 @@ import { parseFeedItems } from "../services/feed-parser";
 import { dataRepository } from "../services/data-repository";
 import { RSSRefreshService } from "../services/rss-refresh-service";
 import { i18n } from "../services/localization";
+import { computeSimilarGroups, getFeedEntries } from "../services/similar-groups-cache";
 
 // Firefox mantiene DOMParser en su contexto de fondo; el service worker de Chrome usa Offscreen.
 declare const __FIREFOX_BUILD__: boolean;
@@ -21,7 +22,13 @@ const refreshService = RSSRefreshService.create({
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return parseFeedResponse(await response.text(), feed.url);
   },
-  saveRefreshResult: (result) => dataRepository.write(result),
+  // Se guarda junto con la agrupación de similares para que el lector no tenga que calcularla al abrirse.
+  saveRefreshResult: async (result) => {
+    const { preferences = {} } = await dataRepository.read("preferences");
+    if (preferences.groupSimilarEntries === false) return dataRepository.write(result);
+    const similarGroupsCache = computeSimilarGroups(getFeedEntries(result.feeds), preferences.similarityLevel || "somewhat-similar");
+    return dataRepository.write({ ...result, similarGroupsCache });
+  },
   notifyRefreshing: () => browser.runtime.sendMessage({ type: "refreshing" }).catch(() => {}),
   notifyUpdated: () => browser.runtime.sendMessage({ type: "updated" }).catch(() => {}),
   notifyUpdatedCategories,

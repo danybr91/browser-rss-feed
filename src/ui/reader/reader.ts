@@ -12,7 +12,7 @@ import {
   clearSelectedEntry, closeEntryContextMenu, createIcon, DEFAULT_SIMILARITY_LEVEL, FAVORITES_FEED_ID, findDisplayFeed, getAvailableTags,
   getCategorySizes, getFavoritesFeed, getSimilarityLevelFromPercent, getSimilarityLevelLabel,
   isFavoriteItem, isSafeFavoriteUrl, normalizeEntryDateRange, normalizeSimilarityLevel,
-  groupSimilarEntries, matchesCategorySelection, navigateBack, openImporter, parseFeedTags, RETURN_MANAGER_PAGE_PARAM, persistFeedDraft, pushCurrentView, renderTagSuggestions, replaceIcon, save, setIconLabel,
+  groupSimilarEntries, useStoredSimilarGroups, matchesCategorySelection, navigateBack, openImporter, parseFeedTags, RETURN_MANAGER_PAGE_PARAM, persistFeedDraft, pushCurrentView, renderTagSuggestions, replaceIcon, save, setIconLabel,
   registerReaderActions,
   showCategoryContextMenu, showEntryContextMenu, showManagerPage, showNotification,
   toggleFavorite, updateCategorySelection, updateLastUpdated, updateReaderHeader, updateToolbarState,
@@ -189,7 +189,8 @@ async function load() {
   const buildTime = $("build-time");
   buildTime.textContent = buildInfo ? new Date(buildInfo.builtAt).toLocaleString(getUILanguage()) : i18n("noAvailableInfo", "No disponible");
   if (buildInfo) buildTime.dateTime = buildInfo.builtAt;
-  const state = await dataRepository.read(["feeds", "favorites", "preferences", "feedDraft", "pendingFeedLink", "selectedEntry", "lastUpdated", "lastRefreshNewCount", "dismissedFeedErrors", "importNotice"]);
+  const state = await dataRepository.read(["feeds", "favorites", "preferences", "feedDraft", "pendingFeedLink", "selectedEntry", "lastUpdated", "lastRefreshNewCount", "dismissedFeedErrors", "importNotice", "similarGroupsCache"]);
+  useStoredSimilarGroups(state.similarGroupsCache);
   appState.favorites = Array.isArray(state.favorites) ? state.favorites.filter((item) => item && item.id && item.title && isSafeFavoriteUrl(item.url)) : [];
   appState.dismissedFeedErrors.clear();
   for (const key of state.dismissedFeedErrors || []) appState.dismissedFeedErrors.add(key);

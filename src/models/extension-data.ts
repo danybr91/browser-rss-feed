@@ -1,6 +1,7 @@
 import type { RSSFeed } from "./feed";
 import type { RSSFeedItem } from "./feed-item";
 import type { RSSPreferences } from "./preferences";
+import type { SimilarGroupsCache } from "../services/similar-groups-cache";
 
 export interface FeedDraft {
   id?: string;
@@ -25,6 +26,7 @@ export interface ExtensionData {
   lastRefreshNewCount: number;
   dismissedFeedErrors: string[];
   importNotice: string;
+  similarGroupsCache: SimilarGroupsCache;
 }
 
 export type ExtensionDataKey = keyof ExtensionData;

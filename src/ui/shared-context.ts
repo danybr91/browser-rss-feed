@@ -5,7 +5,7 @@
 import { appState } from "./app-state";
 import { dataRepository } from "../services/data-repository";
 import { getUILanguage, i18n } from "../services/localization";
-import { RssEntryGrouping } from "../services/entry-grouping";
+import { computeSimilarGroups, getSimilarEntryKey, getSimilarGroupsSignature, type SimilarGroupsCache } from "../services/similar-groups-cache";
 import type { RSSFeed } from "../models/feed";
 import type { RSSFeedItem } from "../models/feed-item";
 import type { RSSPreferences } from "../models/preferences";
@@ -100,14 +100,18 @@ const FAVORITES_FEED_ID = "extension-favorites";
 
 // Reutiliza la última agrupación mientras no cambien las entradas ni sus títulos, URLs o fechas: marcar como leída no altera los grupos.
 // Se guardan claves y no entradas para devolver siempre los objetos actuales, con su estado de lectura al día.
-let similarGroupsCache: { signature: string; groups: string[][] } | null = null;
+// El proceso de fondo la calcula tras cada actualización, así que al abrir el lector normalmente ya está lista.
+let similarGroupsCache: SimilarGroupsCache | null = null;
+function useStoredSimilarGroups(cache?: SimilarGroupsCache) {
+  if (cache) similarGroupsCache = cache;
+}
 function groupSimilarEntries<T extends { feed: RSSFeed; item: RSSFeedItem }>(entries: T[], level: RSSPreferences["similarityLevel"]): T[][] {
-  const keyOf = (entry: T) => `${entry.feed.id}\u0000${entry.item.id}`;
-  const signature = [level, ...entries.map((entry) => `${keyOf(entry)}\u0000${entry.item.title}\u0000${entry.item.url}\u0000${entry.item.date}`)].join("\u0001");
+  const signature = getSimilarGroupsSignature(entries, level);
   if (similarGroupsCache?.signature !== signature) {
-    similarGroupsCache = { signature, groups: RssEntryGrouping.groupEntries(entries, { level }).map((group) => group.map(keyOf)) };
+    similarGroupsCache = computeSimilarGroups(entries, level, signature);
+    void dataRepository.write({ similarGroupsCache });
   }
-  const entriesByKey = new Map<string, T>(entries.map((entry) => [keyOf(entry), entry]));
+  const entriesByKey = new Map<string, T>(entries.map((entry) => [getSimilarEntryKey(entry), entry]));
   return similarGroupsCache.groups.map((group) => group.map((key) => entriesByKey.get(key)));
 }
 // Parámetro de la dirección del lector con la página de ajustes a la que volver desde el importador en Android.
@@ -544,6 +548,7 @@ export {
   normalizeEntryDateRange,
   normalizeSimilarityLevel,
   groupSimilarEntries,
+  useStoredSimilarGroups,
   openImporter,
   RETURN_MANAGER_PAGE_PARAM,
   parseFeedTags,
