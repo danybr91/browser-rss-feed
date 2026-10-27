@@ -162,10 +162,10 @@ async function load() {
   const migrateCategoryDisplay = typeof storedPreferences.showCategoriesInList !== "boolean";
   const categorySpecialAction = ["select-only", "toggle-notifications", "mark-read", "mark-unshown-read"].includes(storedPreferences.categorySpecialAction)
     ? storedPreferences.categorySpecialAction
-    : "select-only";
+    : "mark-read";
   const entrySpecialAction = ["open-tab", "toggle-favorite", "toggle-read", "mark-following-read", "mark-following-unread", "mark-similars-read", "mark-similars-unread"].includes(storedPreferences.entrySpecialAction)
     ? storedPreferences.entrySpecialAction
-    : "open-tab";
+    : "mark-similars-read";
   const categoryActionShortcut = normalizeActionShortcut(storedPreferences.categoryActionShortcut, storedPreferences.desktopActionTrigger);
   const entryActionShortcut = normalizeActionShortcut(storedPreferences.entryActionShortcut, storedPreferences.desktopActionTrigger);
   const migrateSpecialActions = storedPreferences.categorySpecialAction !== categorySpecialAction
@@ -453,7 +453,7 @@ function createCategoryPill(category, size, isAll = false) {
   };
   const performSpecialAction = (event: MouseEvent) => {
     event.preventDefault();
-    const action = appState.preferences.categorySpecialAction || "select-only";
+    const action = appState.preferences.categorySpecialAction || "mark-read";
     if (action === "select-only") {
       if (isAll) void updateCategorySelection([]);
       else selectOnly();
@@ -792,7 +792,7 @@ function createEntryButton(feed, item, onNavigate = null) {
   entry.addEventListener("contextmenu", (event) => showEntryContextMenu(event, feed, item));
   const performSpecialAction = (event: MouseEvent) => {
     event.preventDefault();
-    const action = appState.preferences.entrySpecialAction || "open-tab";
+    const action = appState.preferences.entrySpecialAction || "mark-similars-read";
     showEntryContextMenu(event, feed, item);
     const menu = $("entry-context-menu");
     menu.hidden = true;

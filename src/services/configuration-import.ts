@@ -90,8 +90,8 @@ export async function importConfiguration(data: unknown): Promise<{ feeds: numbe
     entryDateRange: "7d",
     mediaDisplay: "media",
     showCategoriesInList: false,
-    categorySpecialAction: "select-only",
-    entrySpecialAction: "open-tab",
+    categorySpecialAction: "mark-read",
+    entrySpecialAction: "mark-similars-read",
     categoryActionShortcut: { type: "mouse", button: 0, modifiers: ["ctrlOrMeta"] },
     entryActionShortcut: { type: "mouse", button: 0, modifiers: ["ctrlOrMeta"] },
     scaleCategoriesByUnread: false,
@@ -138,10 +138,10 @@ export async function importConfiguration(data: unknown): Promise<{ feeds: numbe
     preferences.showCategoriesInList = incomingPreferences.showCategoriesInList === true;
     preferences.categorySpecialAction = ["select-only", "toggle-notifications", "mark-read", "mark-unshown-read"].includes(incomingPreferences.categorySpecialAction)
       ? incomingPreferences.categorySpecialAction
-      : "select-only";
+      : "mark-read";
     preferences.entrySpecialAction = ["open-tab", "toggle-favorite", "toggle-read", "mark-following-read", "mark-following-unread", "mark-similars-read", "mark-similars-unread"].includes(incomingPreferences.entrySpecialAction)
       ? incomingPreferences.entrySpecialAction
-      : "open-tab";
+      : "mark-similars-read";
     preferences.categoryActionShortcut = normalizeActionShortcut(incomingPreferences.categoryActionShortcut, incomingPreferences.desktopActionTrigger);
     preferences.entryActionShortcut = normalizeActionShortcut(incomingPreferences.entryActionShortcut, incomingPreferences.desktopActionTrigger);
     delete preferences.desktopActionTrigger;

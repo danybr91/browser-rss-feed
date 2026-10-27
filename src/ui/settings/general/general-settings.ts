@@ -32,7 +32,7 @@ $("category-special-action").onchange = async () => {
   const action = $("category-special-action").value;
   appState.preferences.categorySpecialAction = ["select-only", "toggle-notifications", "mark-read", "mark-unshown-read"].includes(action)
     ? action as NonNullable<RSSPreferences["categorySpecialAction"]>
-    : "select-only";
+    : "mark-read";
   await save();
 };
 
@@ -75,7 +75,7 @@ $("entry-special-action").onchange = async () => {
   const action = $("entry-special-action").value;
   appState.preferences.entrySpecialAction = ["open-tab", "toggle-favorite", "toggle-read", "mark-following-read", "mark-following-unread", "mark-similars-read", "mark-similars-unread"].includes(action)
     ? action as NonNullable<RSSPreferences["entrySpecialAction"]>
-    : "open-tab";
+    : "mark-similars-read";
   await save();
 };
 $("group-similar-entries").onchange = async () => {
