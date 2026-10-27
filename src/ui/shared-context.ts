@@ -127,11 +127,12 @@ function closeEntryContextMenu() {
   appState.contextEntry = null;
 }
 
-function showEntryContextMenu(event, feed, item) {
+// element permite abrirlo desde eventos sintéticos o diferidos (teclado, deslizamiento), cuyo currentTarget es null.
+function showEntryContextMenu(event, feed, item, element = event.currentTarget) {
   event.preventDefault();
   closeCategoryContextMenu();
   closeEntryContextMenu();
-  appState.contextEntry = { feedId: feed.id, itemId: item.id, element: event.currentTarget };
+  appState.contextEntry = { feedId: feed.id, itemId: item.id, element };
   appState.contextEntry.element.classList.add("context-menu-open");
   const isFavorite = isFavoriteItem(feed, item);
   const favoriteButton = $("toggle-entry-favorite");

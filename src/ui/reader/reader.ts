@@ -793,7 +793,7 @@ function createEntryButton(feed, item, onNavigate = null) {
   const performSpecialAction = (event: MouseEvent) => {
     event.preventDefault();
     const action = appState.preferences.entrySpecialAction || "mark-similars-read";
-    showEntryContextMenu(event, feed, item);
+    showEntryContextMenu(event, feed, item, entry);
     const menu = $("entry-context-menu");
     menu.hidden = true;
     const actionButton = $(ENTRY_ACTION_BUTTONS[action] || ENTRY_ACTION_BUTTONS["open-tab"]);
