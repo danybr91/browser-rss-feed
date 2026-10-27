@@ -12,7 +12,7 @@ import {
   clearSelectedEntry, closeEntryContextMenu, createIcon, DEFAULT_SIMILARITY_LEVEL, FAVORITES_FEED_ID, findDisplayFeed, getAvailableTags,
   getCategorySizes, getFavoritesFeed, getSimilarityLevelFromPercent, getSimilarityLevelLabel,
   isFavoriteItem, isSafeFavoriteUrl, normalizeEntryDateRange, normalizeSimilarityLevel,
-  matchesCategorySelection, navigateBack, openImporter, parseFeedTags, RETURN_MANAGER_PAGE_PARAM, persistFeedDraft, pushCurrentView, renderTagSuggestions, replaceIcon, save, setIconLabel,
+  groupSimilarEntries, matchesCategorySelection, navigateBack, openImporter, parseFeedTags, RETURN_MANAGER_PAGE_PARAM, persistFeedDraft, pushCurrentView, renderTagSuggestions, replaceIcon, save, setIconLabel,
   registerReaderActions,
   showCategoryContextMenu, showEntryContextMenu, showManagerPage, showNotification,
   toggleFavorite, updateCategorySelection, updateLastUpdated, updateReaderHeader, updateToolbarState,
@@ -709,7 +709,7 @@ function renderAllEntries(visibleFeeds = appState.feeds) {
   const filterSimilarOnly = appState.preferences.similarOnly && appState.preferences.groupSimilarEntries && !appState.showingFavorites;
   const detectedGroups = appState.showingFavorites || !appState.preferences.groupSimilarEntries
     ? []
-    : RssEntryGrouping.groupEntries(allEntries, { level: appState.preferences.similarityLevel });
+    : groupSimilarEntries(allEntries, appState.preferences.similarityLevel);
   const similarGroupByEntry = new Map<string, typeof detectedGroups[number]>();
   for (const group of detectedGroups) {
     for (const entry of group) similarGroupByEntry.set(getEntryKey(entry), group);
@@ -1055,9 +1055,9 @@ function renderEntryDetail(item) {
   similarList.hidden = true;
   $("detail-back").hidden = appState.detailNavigationStack.length === 0;
   const similarGroup = detailFeed && detailFeed.id !== FAVORITES_FEED_ID && appState.preferences.groupSimilarEntries
-    ? RssEntryGrouping.groupEntries(
+    ? groupSimilarEntries(
       appState.feeds.flatMap((feed) => (feed.items || []).map((entry) => ({ feed, item: entry }))),
-      { level: appState.preferences.similarityLevel }
+      appState.preferences.similarityLevel
     )
       .find((group) => group.some((entry) => entry.feed.id === detailFeed.id && entry.item.id === item.id))
       || []
@@ -1226,8 +1226,9 @@ $("mark-category-read").onclick = async () => {
     ? { ...feed, items: (feed.items || []).map((item) => ({ ...item, unread: false })) }
     : feed);
   closeCategoryContextMenu();
-  await save();
+  // Se pinta antes de guardar: el estado ya está en memoria y guardar todas las entradas es lento en móviles.
   render();
+  await save();
 };
 async function markUnshownEntriesRead(tag = "") {
   const visibleFeeds = appState.feeds.filter(matchesCategorySelection);
@@ -1244,11 +1245,11 @@ async function markUnshownEntriesRead(tag = "") {
       })
     };
   });
-  await save();
   showNotification(markedCount
     ? i18n("unshownMarkedRead", "Se marcaron {0} entradas no mostradas como leídas.", String(markedCount))
     : i18n("noUnshownUnread", "No hay entradas sin leer fuera de los filtros activos."));
   render();
+  await save();
 }
 $("mark-category-unshown-read").onclick = async () => {
   const tag = appState.contextCategoryTag;
@@ -1268,8 +1269,8 @@ $("toggle-entry-read").onclick = async () => {
     ? { ...feed, items: (feed.items || []).map((item) => item.id === itemId ? { ...item, unread } : item) }
     : feed);
   closeEntryContextMenu();
-  await save();
   render();
+  await save();
 };
 async function setSimilarGroupReadState(unread) {
   if (!appState.contextEntry) return;
@@ -1283,9 +1284,9 @@ async function setSimilarGroupReadState(unread) {
       return { ...item, unread };
     })
   }));
-  await save();
   showNotification(i18n("groupMarkedRead", "La entrada y sus «{0}» están marcadas como {1}.", [getSimilarityLevelLabel(), i18n(unread ? "unreadState" : "readState", unread ? "no leídas" : "leídas")]));
   render();
+  await save();
 }
 $("mark-entry-and-similars-read").onclick = () => setSimilarGroupReadState(false);
 $("mark-entry-and-similars-unread").onclick = () => setSimilarGroupReadState(true);

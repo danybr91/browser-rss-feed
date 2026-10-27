@@ -97,6 +97,19 @@ browser.runtime.getPlatformInfo().then(({ os }) => {
   if (os === "android") document.body.classList.add("standalone-reader");
 });
 const FAVORITES_FEED_ID = "extension-favorites";
+
+// Reutiliza la última agrupación mientras no cambien las entradas ni sus títulos, URLs o fechas: marcar como leída no altera los grupos.
+// Se guardan claves y no entradas para devolver siempre los objetos actuales, con su estado de lectura al día.
+let similarGroupsCache: { signature: string; groups: string[][] } | null = null;
+function groupSimilarEntries<T extends { feed: RSSFeed; item: RSSFeedItem }>(entries: T[], level: RSSPreferences["similarityLevel"]): T[][] {
+  const keyOf = (entry: T) => `${entry.feed.id}\u0000${entry.item.id}`;
+  const signature = [level, ...entries.map((entry) => `${keyOf(entry)}\u0000${entry.item.title}\u0000${entry.item.url}\u0000${entry.item.date}`)].join("\u0001");
+  if (similarGroupsCache?.signature !== signature) {
+    similarGroupsCache = { signature, groups: RssEntryGrouping.groupEntries(entries, { level }).map((group) => group.map(keyOf)) };
+  }
+  const entriesByKey = new Map<string, T>(entries.map((entry) => [keyOf(entry), entry]));
+  return similarGroupsCache.groups.map((group) => group.map((key) => entriesByKey.get(key)));
+}
 // Parámetro de la dirección del lector con la página de ajustes a la que volver desde el importador en Android.
 const RETURN_MANAGER_PAGE_PARAM = "managerPage";
 // En pantallas táctiles de Android la pastilla mínima es mayor para que sea fácil de pulsar; se detecta de forma síncrona porque el tamaño se usa al pintar.
@@ -143,9 +156,9 @@ function showEntryContextMenu(event, feed, item, element = event.currentTarget) 
   $("toggle-entry-read").hidden = feed.id === FAVORITES_FEED_ID;
   setIconLabel($("toggle-entry-read"), item.unread ? "check" : "mail", i18n(item.unread ? "markRead" : "markUnread", item.unread ? "Marcar como leída" : "Marcar como no leída"));
   const similarReadButton = $("mark-entry-and-similars-read");
-  const similarGroup = feed.id === FAVORITES_FEED_ID || !appState.preferences.groupSimilarEntries ? [] : RssEntryGrouping.groupEntries(
+  const similarGroup = feed.id === FAVORITES_FEED_ID || !appState.preferences.groupSimilarEntries ? [] : groupSimilarEntries(
     appState.feeds.flatMap((sourceFeed) => (sourceFeed.items || []).map((sourceItem) => ({ feed: sourceFeed, item: sourceItem }))),
-    { level: appState.preferences.similarityLevel }
+    appState.preferences.similarityLevel
   ).find((group) => group.some((entry) => entry.feed.id === feed.id && entry.item.id === item.id)) || [];
   const allEntries = appState.feeds.flatMap((sourceFeed) => (sourceFeed.items || []).map((sourceItem) => ({ feed: sourceFeed, item: sourceItem })));
   const allEntryOrder = new Map(allEntries.map((entry, index) => [readerActions.getEntryKey(entry), index]));
@@ -530,6 +543,7 @@ export {
   matchesCategorySelection,
   normalizeEntryDateRange,
   normalizeSimilarityLevel,
+  groupSimilarEntries,
   openImporter,
   RETURN_MANAGER_PAGE_PARAM,
   parseFeedTags,
