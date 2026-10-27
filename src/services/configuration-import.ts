@@ -69,7 +69,7 @@ function normalizeDateRange(value: unknown): RSSPreferences["entryDateRange"] {
   const range = String(value ?? "");
   if (["12h", "1d", "3d", "7d", "all"].includes(range)) return range as RSSPreferences["entryDateRange"];
   if (range === "1") return "1d";
-  return "7d";
+  return "all";
 }
 
 export async function importConfiguration(data: unknown): Promise<{ feeds: number; favorites: number }> {
@@ -87,7 +87,8 @@ export async function importConfiguration(data: unknown): Promise<{ feeds: numbe
   const { feeds: currentFeeds = [], favorites: currentFavorites = [], preferences: currentPreferences = {} } = await dataRepository.read(["feeds", "favorites", "preferences"]);
   const preferences: RSSPreferences = {
     entryOrder: "desc",
-    entryDateRange: "7d",
+    entryDateRange: "all",
+    unreadOnly: true,
     mediaDisplay: "media",
     showCategoriesInList: false,
     categorySpecialAction: "mark-read",
@@ -166,7 +167,7 @@ export async function importConfiguration(data: unknown): Promise<{ feeds: numbe
 
   let selectedTags: string[];
   if (incomingFilters) {
-    preferences.unreadOnly = incomingFilters.unreadOnly === true;
+    preferences.unreadOnly = incomingFilters.unreadOnly !== false;
     preferences.similarOnly = incomingFilters.similarOnly === true;
     preferences.entryOrder = incomingFilters.entryOrder === "asc" ? "asc" : "desc";
     preferences.entrySearch = typeof incomingFilters.entrySearch === "string" ? incomingFilters.entrySearch : "";

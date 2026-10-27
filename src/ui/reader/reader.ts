@@ -231,7 +231,8 @@ async function load() {
   });
   appState.preferences = {
     ...storedPreferences,
-    unreadOnly: storedPreferences.unreadOnly === true,
+    // Por defecto se ocultan las entradas leídas; solo se muestran si se desactiva explícitamente.
+    unreadOnly: storedPreferences.unreadOnly !== false,
     similarOnly: storedPreferences.similarOnly === true,
     entryOrder: storedPreferences.entryOrder === "asc" ? "asc" : "desc",
     entrySearch: typeof storedPreferences.entrySearch === "string" ? storedPreferences.entrySearch : "",

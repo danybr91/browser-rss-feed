@@ -58,7 +58,7 @@ function normalizeEntryDateRange(value: unknown): NonNullable<RSSPreferences["en
   const range = String(value ?? "");
   if (["12h", "1d", "3d", "7d", "all"].includes(range)) return range as NonNullable<RSSPreferences["entryDateRange"]>;
   if (range === "1") return "1d";
-  return "7d";
+  return "all";
 }
 
 // Ordenados de menos a más exigente, igual que las posiciones del control deslizante.
