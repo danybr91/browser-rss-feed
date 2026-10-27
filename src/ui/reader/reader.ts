@@ -117,10 +117,38 @@ function registerSpecialActionTriggers(element: HTMLElement, shortcut: Shortcut,
   }, true);
 }
 
-function registerSwipeAction(element: HTMLElement, action: (event: PointerEvent) => void): void {
-  let start: { id: number; x: number; y: number } | null = null;
+const SWIPE_DISTANCE = 60;
+
+function isHorizontalSwipe(deltaX: number, deltaY: number): boolean {
+  return Math.abs(deltaX) >= Math.abs(deltaY) * 1.25;
+}
+
+// Con animate, el elemento sigue al dedo, se resalta al superar el umbral y vuelve a su sitio antes de ejecutar la acción.
+function registerSwipeAction(element: HTMLElement, action: (event: PointerEvent) => void, animate = false): void {
+  let start: { id: number; x: number; y: number; dragging: boolean } | null = null;
+  const resetPosition = () => {
+    element.classList.remove("is-swiping", "swipe-armed");
+    element.style.transform = "";
+  };
   element.addEventListener("pointerdown", (event) => {
-    if (event.pointerType === "touch" && event.isPrimary) start = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    if (event.pointerType === "touch" && event.isPrimary) start = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false };
+  });
+  element.addEventListener("pointermove", (event) => {
+    if (!animate || !start || start.id !== event.pointerId || start.x < 24 || start.x > innerWidth - 24) return;
+    const deltaX = event.clientX - start.x;
+    const deltaY = event.clientY - start.y;
+    if (!start.dragging) {
+      if (Math.abs(deltaX) < 10 && Math.abs(deltaY) < 10) return;
+      // Un gesto que empieza en vertical es desplazamiento de la lista y no se anima.
+      if (!isHorizontalSwipe(deltaX, deltaY)) {
+        start = null;
+        return;
+      }
+      start.dragging = true;
+      element.classList.add("is-swiping");
+    }
+    element.style.transform = `translateX(${deltaX}px)`;
+    element.classList.toggle("swipe-armed", Math.abs(deltaX) >= SWIPE_DISTANCE);
   });
   element.addEventListener("pointerup", (event) => {
     if (!start || start.id !== event.pointerId) return;
@@ -128,13 +156,31 @@ function registerSwipeAction(element: HTMLElement, action: (event: PointerEvent)
     start = null;
     const deltaX = event.clientX - origin.x;
     const deltaY = event.clientY - origin.y;
-    if (Math.abs(deltaX) < 60 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25
-      || origin.x < 24 || origin.x > innerWidth - 24) return;
-    event.preventDefault();
-    suppressSpecialClickUntil = Date.now() + 600;
-    action(event);
+    const accepted = Math.abs(deltaX) >= SWIPE_DISTANCE && isHorizontalSwipe(deltaX, deltaY)
+      && origin.x >= 24 && origin.x <= innerWidth - 24;
+    if (!origin.dragging) {
+      if (!accepted) return;
+      event.preventDefault();
+      suppressSpecialClickUntil = Date.now() + 600;
+      action(event);
+      return;
+    }
+    if (accepted) {
+      event.preventDefault();
+      suppressSpecialClickUntil = Date.now() + 600;
+    }
+    // La acción puede volver a pintar la lista, así que se ejecuta cuando la entrada ya ha vuelto a su sitio.
+    element.classList.remove("is-swiping");
+    element.style.transform = "";
+    if (accepted) setTimeout(() => {
+      element.classList.remove("swipe-armed");
+      action(event);
+    }, 160);
   });
-  element.addEventListener("pointercancel", () => { start = null; });
+  element.addEventListener("pointercancel", () => {
+    start = null;
+    resetPosition();
+  });
 }
 
 async function load() {
@@ -811,7 +857,7 @@ function createEntryButton(feed, item, onNavigate = null) {
     actionButton.click();
   };
   registerSpecialActionTriggers(entry, appState.preferences.entryActionShortcut || { type: "mouse", button: 0, modifiers: ["ctrlOrMeta"] }, performSpecialAction);
-  registerSwipeAction(entry, performSpecialAction);
+  registerSwipeAction(entry, performSpecialAction, true);
   entry.addEventListener("click", async () => {
     if (onNavigate) onNavigate();
     else appState.detailNavigationStack.length = 0;
