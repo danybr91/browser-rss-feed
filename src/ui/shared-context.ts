@@ -244,7 +244,7 @@ function showManagerPage(page) {
 function getCategorySizes(categories: Array<{ unread: number }>): number[] {
   // Escala por rangos distintos de no leídas para que categorías empatadas conserven el mismo tamaño.
   const unreadLevels = [...new Set(categories.map(({ unread }) => unread))].sort((a, b) => b - a);
-  if (unreadLevels.length < 2) return categories.map(() => (CATEGORY_SIZE_MIN + CATEGORY_SIZE_MAX) / 2);
+  if (unreadLevels.length < 2) return categories.map(() => CATEGORY_SIZE_MIN);
 
   // La curva depende del puesto relativo, no del número absoluto de entradas sin leer.
   const maxLogRank = Math.log1p(unreadLevels.length - 1);
