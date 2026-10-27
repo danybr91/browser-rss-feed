@@ -45,7 +45,7 @@ export function initializeShortcutCapture(
     clearButton.title = i18n("cancelShortcut", "Cancelar");
     const finish = () => {
       document.removeEventListener("keydown", onKeyDown, true);
-      document.removeEventListener("mousedown", onMouseDown, true);
+      document.removeEventListener("pointerdown", onPointerDown, true);
       cancelCapture = null;
       button.textContent = i18n("configureShortcut", "Configurar atajo");
       clearButton.setAttribute("aria-label", i18n("clearShortcut", "Borrar atajo"));
@@ -66,7 +66,8 @@ export function initializeShortcutCapture(
       if (["Control", "Shift", "Alt", "Meta"].includes(event.key)) return;
       save({ type: "key", key: event.key, modifiers: getModifiers(event) });
     };
-    const onMouseDown = (event: MouseEvent) => {
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
       if (event.target instanceof Node && clearButton.contains(event.target)) return;
       event.preventDefault();
       event.stopPropagation();
@@ -74,7 +75,7 @@ export function initializeShortcutCapture(
     };
     cancelCapture = finish;
     document.addEventListener("keydown", onKeyDown, true);
-    document.addEventListener("mousedown", onMouseDown, true);
+    document.addEventListener("pointerdown", onPointerDown, true);
   });
   clearButton.addEventListener("click", async () => {
     if (cancelCapture) {
