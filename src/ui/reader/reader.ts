@@ -12,7 +12,7 @@ import {
   clearSelectedEntry, closeEntryContextMenu, createIcon, DEFAULT_SIMILARITY_LEVEL, FAVORITES_FEED_ID, findDisplayFeed, getAvailableTags,
   getCategorySizes, getFavoritesFeed, getSimilarityLevelFromPercent, getSimilarityLevelLabel,
   isFavoriteItem, isSafeFavoriteUrl, normalizeEntryDateRange, normalizeSimilarityLevel,
-  matchesCategorySelection, navigateBack, openImporter, parseFeedTags, persistFeedDraft, pushCurrentView, renderTagSuggestions, replaceIcon, save, setIconLabel,
+  matchesCategorySelection, navigateBack, openImporter, parseFeedTags, RETURN_MANAGER_PAGE_PARAM, persistFeedDraft, pushCurrentView, renderTagSuggestions, replaceIcon, save, setIconLabel,
   registerReaderActions,
   showCategoryContextMenu, showEntryContextMenu, showManagerPage, showNotification,
   toggleFavorite, updateCategorySelection, updateLastUpdated, updateReaderHeader, updateToolbarState,
@@ -320,6 +320,20 @@ async function load() {
     if (state.pendingFeedLink) {
       await persistFeedDraft({ managerVisible: true, page: "source-form", contextAdd: true });
       await dataRepository.delete("pendingFeedLink");
+    }
+  } else {
+    const readerUrl = new URL(location.href);
+    const returnPage = readerUrl.searchParams.get(RETURN_MANAGER_PAGE_PARAM);
+    if (returnPage) {
+      readerUrl.searchParams.delete(RETURN_MANAGER_PAGE_PARAM);
+      history.replaceState(null, "", readerUrl);
+    }
+    if (returnPage && returnPage !== "source-form") {
+      pushCurrentView();
+      appState.showingFavorites = false;
+      $("reader").hidden = true;
+      $("manager").hidden = false;
+      showManagerPage(returnPage);
     }
   }
   renderFeedList();

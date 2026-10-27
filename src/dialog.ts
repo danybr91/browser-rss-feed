@@ -27,6 +27,18 @@ function showError(error: unknown): void {
   document.body.classList.replace("app-loading", "app-ready");
 }
 
+// En Firefox Android el diálogo sustituye al lector en la misma vista, a pantalla completa y con un botón para volver.
+browser.runtime.getPlatformInfo().then(({ os }) => {
+  if (os !== "android") return;
+  document.body.classList.add("dialog-fullscreen");
+  const backButton = document.getElementById("dialog-back")!;
+  backButton.hidden = false;
+  backButton.addEventListener("click", () => {
+    if (history.length > 1) history.back();
+    else location.replace(browser.runtime.getURL("src/main.html"));
+  });
+});
+
 try {
   const view = views[new URLSearchParams(location.search).get("view") || ""];
   if (!view) throw new Error(i18n("dialogViewNotFound", "No se encontró la vista solicitada."));

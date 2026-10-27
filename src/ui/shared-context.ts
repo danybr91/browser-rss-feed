@@ -97,6 +97,8 @@ browser.runtime.getPlatformInfo().then(({ os }) => {
   if (os === "android") document.body.classList.add("standalone-reader");
 });
 const FAVORITES_FEED_ID = "extension-favorites";
+// Parámetro de la dirección del lector con la página de ajustes a la que volver desde el importador en Android.
+const RETURN_MANAGER_PAGE_PARAM = "managerPage";
 // En pantallas táctiles de Android la pastilla mínima es mayor para que sea fácil de pulsar; se detecta de forma síncrona porque el tamaño se usa al pintar.
 const CATEGORY_SIZE_MIN = /Android/.test(navigator.userAgent) ? 13 : 11;
 const CATEGORY_SIZE_MAX = 18;
@@ -466,9 +468,20 @@ function persistFeedDraft(extra = {}) {
 
 function openImporter() {
   const url = `${browser.runtime.getURL("src/dialog.html")}?view=import`;
-  const opening = browser.windows
-    ? browser.windows.create({ type: "popup", url, width: 460, height: 470 })
-    : browser.tabs.create({ url });
+  // Firefox Android no permite ventanas emergentes: allí se navega al importador en la misma vista y se vuelve con el historial.
+  const opening = browser.runtime.getPlatformInfo().then(({ os }) => {
+    if (os === "android") {
+      // La ruta de vuelta queda en la entrada del historial del lector, así que sirve tanto para el botón Volver como para el Atrás del sistema.
+      const readerUrl = new URL(location.href);
+      if ($("manager").hidden) readerUrl.searchParams.delete(RETURN_MANAGER_PAGE_PARAM);
+      else readerUrl.searchParams.set(RETURN_MANAGER_PAGE_PARAM, appState.currentManagerPage);
+      history.replaceState(null, "", readerUrl);
+      return location.assign(url);
+    }
+    return browser.windows
+      ? browser.windows.create({ type: "popup", url, width: 460, height: 470 })
+      : browser.tabs.create({ url });
+  });
   opening.catch((error) => showNotification(`${i18n("openImporterFailed", "No se pudo abrir el importador:")} ${error instanceof Error ? error.message : String(error)}`));
 }
 
@@ -518,6 +531,7 @@ export {
   normalizeEntryDateRange,
   normalizeSimilarityLevel,
   openImporter,
+  RETURN_MANAGER_PAGE_PARAM,
   parseFeedTags,
   persistFeedDraft,
   pushCurrentView,
