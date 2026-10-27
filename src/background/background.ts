@@ -81,7 +81,8 @@ updateUnreadBadge();
 
 browser.runtime.onMessage.addListener((message) => {
   if (message.type === "refresh") return refreshService.refresh();
-  if (message.type === "refresh-status") return { refreshing: refreshService.isRefreshing() };
+  // Firefox solo envía la respuesta si el listener devuelve una promesa; un objeto normal llega como undefined.
+  if (message.type === "refresh-status") return Promise.resolve({ refreshing: refreshService.isRefreshing() });
 });
 
 // Programación y actualización de fuentes.
