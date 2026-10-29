@@ -293,7 +293,10 @@ async function load() {
     $("reader").hidden = true;
     $("manager").hidden = false;
     showManagerPage("source-form");
-    requestAnimationFrame(() => { $("manager").scrollTop = draft.scrollTop || 0; });
+    requestAnimationFrame(() => {
+      $("manager").scrollTop = draft.scrollTop || 0;
+      if (state.pendingFeedLink) $("feed-tags").focus();
+    });
     if (state.pendingFeedLink) {
       await persistFeedDraft({ managerVisible: true, page: "source-form", contextAdd: true });
       await dataRepository.delete("pendingFeedLink");

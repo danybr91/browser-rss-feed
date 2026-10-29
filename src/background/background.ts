@@ -55,12 +55,14 @@ extensionMenus?.onClicked.addListener(async (info) => {
   try {
     const url = new URL(info.linkUrl);
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || info.linkUrl.length > 2048) return;
+    // Abrir antes del primer await conserva el gesto del menú contextual requerido por el navegador.
+    const popupPromise = extensionAction.openPopup();
     const { feedDraft } = await dataRepository.read("feedDraft");
     await dataRepository.write({
       pendingFeedLink: { url: url.href, title: (info.linkText || "").trim().slice(0, 200) },
       suspendedFeedDraft: feedDraft || null
     });
-    await extensionAction.openPopup();
+    await popupPromise;
   } catch (error) {
     console.error("No se pudo abrir el formulario para añadir el enlace RSS.", error);
   }

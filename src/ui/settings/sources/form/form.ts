@@ -5,9 +5,9 @@
 import { appState } from "../../../app-state";
 import { dataRepository } from "../../../../services/data-repository";
 import { getUILanguage, i18n } from "../../../../services/localization";
-import { $, getAvailableTags, parseFeedTags, persistFeedDraft, renderTagSuggestions, resizeTagInput, save, updateReaderHeader } from "../../../shared-context";
+import { $, getAvailableTags, parseFeedTags, persistFeedDraft, renderTagSuggestions, resizeTagInput, save, showManagerPage } from "../../../shared-context";
 import { isHttpUrl, parseFeedItems } from "../../../../services/feed-parser";
-import { render } from "../../../reader/reader";
+import { renderFeedList } from "../list/list";
 
 
 async function validateFeed(url) {
@@ -89,10 +89,10 @@ $("feed-form").onsubmit = async (event) => {
     }
     appState.viewNavigationStack.length = 0;
     form.reset(); $("feed-id").value = ""; resizeTagInput();
-    $("manager").hidden = true;
-    $("reader").hidden = false;
-    updateReaderHeader();
-    render();
+    $("reader").hidden = true;
+    $("manager").hidden = false;
+    showManagerPage("source-list");
+    renderFeedList();
   } catch (error) {
     statusBox.hidden = true;
     errorBox.textContent = error instanceof Error ? error.message : i18n("feedValidationError", "No se pudo validar el feed.");
