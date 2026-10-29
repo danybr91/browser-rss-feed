@@ -222,6 +222,7 @@ function showManagerPage(page) {
   const pages = { "source-list": "source-list-page", "general-settings": "general-settings-page", "backup-settings": "backup-settings-page", "source-form": "source-form-page" };
   $(pages[page] || pages["source-list"]).hidden = false;
   const isForm = page === "source-form";
+  document.body.classList.toggle("source-form-visible", isForm);
   $("settings-tabs").hidden = isForm;
   if (!isForm) {
     document.querySelectorAll("[data-settings-page]").forEach((tab) => {
