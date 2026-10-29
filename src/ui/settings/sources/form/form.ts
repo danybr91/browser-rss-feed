@@ -87,6 +87,7 @@ $("feed-form").onsubmit = async (event) => {
     } else {
       await dataRepository.delete("feedDraft");
     }
+    await dataRepository.write({ lastSettingsPage: "source-list" });
     appState.viewNavigationStack.length = 0;
     form.reset(); $("feed-id").value = ""; resizeTagInput();
     $("reader").hidden = true;

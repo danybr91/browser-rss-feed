@@ -18,7 +18,12 @@ $("settings").onclick = async () => {
   }
   pushCurrentView();
   appState.showingFavorites = false;
-  $("reader").hidden = true; $("manager").hidden = false; showManagerPage("source-list"); renderFeedList();
+  const { lastSettingsPage } = await dataRepository.read("lastSettingsPage");
+  const page = lastSettingsPage === "general-settings" || lastSettingsPage === "backup-settings"
+    ? lastSettingsPage
+    : "source-list";
+  $("reader").hidden = true; $("manager").hidden = false; showManagerPage(page);
+  if (page === "source-list") renderFeedList();
 };
 $("open-reader-tab").onclick = async () => {
   const favoritesParameter = appState.showingFavorites ? "&favorites=1" : "";
@@ -29,7 +34,11 @@ $("open-reader-tab").onclick = async () => {
   }
 };
 document.querySelectorAll("[data-settings-page]").forEach((tab) => {
-  tab.onclick = () => showManagerPage(tab.dataset.settingsPage);
+  tab.onclick = async () => {
+    const page = tab.dataset.settingsPage as "source-list" | "general-settings" | "backup-settings";
+    showManagerPage(page);
+    await dataRepository.write({ lastSettingsPage: page });
+  };
   tab.onkeydown = (event) => {
     if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
     event.preventDefault();
