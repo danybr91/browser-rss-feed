@@ -176,6 +176,7 @@ h1 { margin: 0; font-size: 17px; line-height: 1.2; }
 #manager[hidden], #reader[hidden] { display: none; }
 .manager-page { min-height: 0; flex: 1; overflow-y: auto; }
 .manager-page[hidden] { display: none; }
+#general-settings-page { padding-right: 8px; }
 
 .category-area {
   position: relative;
