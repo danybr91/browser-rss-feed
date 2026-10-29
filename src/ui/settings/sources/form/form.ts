@@ -1,7 +1,7 @@
 /*
- * Valida, crea y edita fuentes, y conserva el borrador del formulario.
+ * Valida, crea y edita fuentes.
  */
-// Validación, alta, edición y borrador del formulario de fuentes.
+// Validación, alta y edición del formulario de fuentes.
 import { appState } from "../../../app-state";
 import { dataRepository } from "../../../../services/data-repository";
 import { getUILanguage, i18n } from "../../../../services/localization";
@@ -78,15 +78,7 @@ $("feed-form").onsubmit = async (event) => {
     appState.preferences.badgeTags = appState.preferences.badgeTags.filter((tag) => availableTags.has(tag));
     renderTagSuggestions();
     await save();
-    if (appState.contextFeedAdd) {
-      const { suspendedFeedDraft } = await dataRepository.read("suspendedFeedDraft");
-      if (suspendedFeedDraft) await dataRepository.write({ feedDraft: suspendedFeedDraft });
-      else await dataRepository.delete("feedDraft");
-      await dataRepository.delete(["pendingFeedLink", "suspendedFeedDraft"]);
-      appState.contextFeedAdd = false;
-    } else {
-      await dataRepository.delete("feedDraft");
-    }
+    await dataRepository.delete(["feedDraft", "pendingFeedLink"]);
     await dataRepository.write({ lastSettingsPage: "source-list" });
     appState.viewNavigationStack.length = 0;
     form.reset(); $("feed-id").value = ""; resizeTagInput();
@@ -102,18 +94,13 @@ $("feed-form").onsubmit = async (event) => {
     submit.disabled = false;
   }
 };
-["feed-title", "feed-url"].forEach((id) => {
-  $(id).addEventListener("input", persistFeedDraft);
-  $(id).addEventListener("change", persistFeedDraft);
-});
-$("feed-tags").addEventListener("input", () => { renderTagSuggestions(undefined, true); persistFeedDraft(); });
+$("feed-tags").addEventListener("input", () => { renderTagSuggestions(undefined, true); });
 $("feed-tags").addEventListener("click", () => renderTagSuggestions(undefined, true));
-$("feed-tags").addEventListener("change", persistFeedDraft);
 document.addEventListener("pointerdown", (event) => {
   if (!$("tag-suggestions").contains(event.target as Node) && event.target !== $("feed-tags")) $("tag-suggestions").hidden = true;
 });
 $("feed-url").addEventListener("input", () => { $("feed-error").hidden = true; });
-$("manager").addEventListener("scroll", () => persistFeedDraft());
+window.addEventListener("blur", () => { void persistFeedDraft(); });
 const sessionHelp = $("session-help");
 const userAgent = navigator.userAgent;
 

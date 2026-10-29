@@ -12,7 +12,7 @@ import {
   clearSelectedEntry, closeEntryContextMenu, createIcon, DEFAULT_SIMILARITY_LEVEL, FAVORITES_FEED_ID, findDisplayFeed, getAvailableTags,
   getCategorySizes, getFavoritesFeed, getSimilarityLevelFromPercent, getSimilarityLevelLabel,
   isFavoriteItem, isSafeFavoriteUrl, normalizeEntryDateRange, normalizeSimilarityLevel,
-  groupSimilarEntries, useStoredSimilarGroups, matchesCategorySelection, navigateBack, openImporter, parseFeedTags, RETURN_MANAGER_PAGE_PARAM, persistFeedDraft, pushCurrentView, renderTagSuggestions, replaceIcon, save, setIconLabel,
+  groupSimilarEntries, useStoredSimilarGroups, matchesCategorySelection, navigateBack, openImporter, parseFeedTags, RETURN_MANAGER_PAGE_PARAM, pushCurrentView, renderTagSuggestions, replaceIcon, save, setIconLabel,
   registerReaderActions,
   showCategoryContextMenu, showEntryContextMenu, showManagerPage, showNotification,
   toggleFavorite, updateCategorySelection, updateLastUpdated, updateReaderHeader, updateToolbarState,
@@ -164,7 +164,8 @@ async function load() {
   const buildTime = $("build-time");
   buildTime.textContent = buildInfo ? new Date(buildInfo.builtAt).toLocaleString(getUILanguage()) : i18n("noAvailableInfo", "No disponible");
   if (buildInfo) buildTime.dateTime = buildInfo.builtAt;
-  const state = await dataRepository.read(["feeds", "favorites", "preferences", "feedDraft", "pendingFeedLink", "selectedEntry", "lastUpdated", "lastRefreshNewCount", "dismissedFeedErrors", "importNotice", "similarGroupsCache"]);
+  await browser.runtime.sendMessage({ type: "wait-context-feed-setup" }).catch(() => {});
+  const state = await dataRepository.read(["feeds", "favorites", "preferences", "pendingFeedLink", "feedDraft", "selectedEntry", "lastUpdated", "lastRefreshNewCount", "dismissedFeedErrors", "importNotice", "similarGroupsCache"]);
   useStoredSimilarGroups(state.similarGroupsCache);
   appState.favorites = Array.isArray(state.favorites) ? state.favorites.filter((item) => item && item.id && item.title && isSafeFavoriteUrl(item.url)) : [];
   appState.dismissedFeedErrors.clear();
@@ -278,29 +279,22 @@ async function load() {
     await dataRepository.write({ feeds: appState.feeds, preferences: appState.preferences });
   }
   renderTagSuggestions();
-  const draft = state.pendingFeedLink
-    ? { id: "", title: state.pendingFeedLink.title, url: state.pendingFeedLink.url, tags: "", managerVisible: true, page: "source-form" }
-    : state.feedDraft?.page === "source-form" ? state.feedDraft : null;
-  if (state.feedDraft && !draft) await dataRepository.delete("feedDraft");
-  if (draft && state.selectedEntry) await clearSelectedEntry();
-  appState.contextFeedAdd = Boolean(draft?.contextAdd || state.pendingFeedLink);
-  if (draft) {
-    $("feed-id").value = draft.id || "";
-    $("feed-title").value = draft.title || "";
-    $("feed-url").value = draft.url || "";
-    $("feed-tags").value = draft.tags || "";
+  const draft = state.feedDraft;
+  if ((draft || state.pendingFeedLink) && state.selectedEntry) await clearSelectedEntry();
+  if (draft || state.pendingFeedLink) {
+    $("feed-id").value = draft?.id || "";
+    $("feed-title").value = draft?.title || state.pendingFeedLink?.title || "";
+    $("feed-url").value = draft?.url || state.pendingFeedLink?.url || "";
+    $("feed-tags").value = draft?.tags || "";
     renderTagSuggestions();
     $("reader").hidden = true;
     $("manager").hidden = false;
     showManagerPage("source-form");
     requestAnimationFrame(() => {
-      $("manager").scrollTop = draft.scrollTop || 0;
-      if (state.pendingFeedLink) $("feed-tags").focus();
+      $("manager").scrollTop = draft?.scrollTop || 0;
+      if (!draft && state.pendingFeedLink) $("feed-tags").focus();
     });
-    if (state.pendingFeedLink) {
-      await persistFeedDraft({ managerVisible: true, page: "source-form", contextAdd: true });
-      await dataRepository.delete("pendingFeedLink");
-    }
+    await dataRepository.delete("pendingFeedLink");
   } else {
     const readerUrl = new URL(location.href);
     const returnPage = readerUrl.searchParams.get(RETURN_MANAGER_PAGE_PARAM);

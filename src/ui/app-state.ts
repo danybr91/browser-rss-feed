@@ -36,6 +36,5 @@ export const appState: RSSAppState = {
   notificationProgress,
   notificationTimer: 0,
   contextCategoryTag: "",
-  contextFeedAdd: false,
   contextEntry: null
 };

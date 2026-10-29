@@ -4,7 +4,7 @@
 // Renderizado y acciones de la lista de fuentes.
 import { appState } from "../../../app-state";
 import { i18n } from "../../../../services/localization";
-import { $, clearSelectedEntry, createIcon, getAvailableTags, persistFeedDraft, pushCurrentView, refreshReader, renderTagSuggestions, save, showManagerPage } from "../../../shared-context";
+import { $, clearSelectedEntry, createIcon, getAvailableTags, pushCurrentView, refreshReader, renderTagSuggestions, save, showManagerPage } from "../../../shared-context";
 
 
 function appendButtonIcon(button, iconName, label) {
@@ -62,7 +62,6 @@ async function editFeed(feedId) {
   $("reader").hidden = true;
   $("manager").hidden = false;
   showManagerPage("source-form");
-  persistFeedDraft({ managerVisible: true, page: "source-form" });
   window.scrollTo(0, 0);
 }
 

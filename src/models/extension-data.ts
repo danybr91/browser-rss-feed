@@ -3,24 +3,25 @@ import type { RSSFeedItem } from "./feed-item";
 import type { RSSPreferences } from "./preferences";
 import type { SimilarGroupsCache } from "../services/similar-groups-cache";
 
-export interface FeedDraft {
-  id?: string;
+export interface PendingFeedLink {
+  url: string;
   title?: string;
-  url?: string;
-  tags?: string;
-  scrollTop?: number;
-  page?: string;
-  contextAdd?: boolean;
-  managerVisible?: boolean;
+}
+
+export interface FeedDraft {
+  id: string;
+  title: string;
+  url: string;
+  tags: string;
+  scrollTop: number;
 }
 
 export interface ExtensionData {
   feeds: RSSFeed[];
   favorites: RSSFeedItem[];
   preferences: RSSPreferences;
+  pendingFeedLink: PendingFeedLink;
   feedDraft: FeedDraft;
-  suspendedFeedDraft: FeedDraft | null;
-  pendingFeedLink: FeedDraft;
   selectedEntry: { feedId: string; itemId: string };
   lastUpdated: number;
   lastRefreshNewCount: number;

@@ -5,8 +5,7 @@
 import { appState } from "../app-state";
 import { dataRepository } from "../../services/data-repository";
 import { i18n } from "../../services/localization";
-import { $, clearSelectedEntry, navigateBack, persistFeedDraft, pushCurrentView, renderTagSuggestions, showManagerPage, showNotification } from "../shared-context";
-import { load } from "../reader/reader";
+import { $, clearSelectedEntry, navigateBack, pushCurrentView, renderTagSuggestions, showManagerPage, showNotification } from "../shared-context";
 import { renderFeedList } from "./sources/list/list";
 
 
@@ -55,17 +54,8 @@ $("panel-back").onclick = async () => {
     return;
   }
   if (appState.currentManagerPage === "source-form") {
-    if (appState.contextFeedAdd) {
-      const { suspendedFeedDraft } = await dataRepository.read("suspendedFeedDraft");
-      if (suspendedFeedDraft) await dataRepository.write({ feedDraft: suspendedFeedDraft });
-      else await dataRepository.delete("feedDraft");
-      await dataRepository.delete(["pendingFeedLink", "suspendedFeedDraft"]);
-      appState.contextFeedAdd = false;
-      await load();
-      return;
-    }
     if ($("feed-id").value && !appState.viewNavigationStack.length) {
-      await dataRepository.delete("feedDraft");
+      await dataRepository.delete(["feedDraft", "pendingFeedLink"]);
       showManagerPage("source-list");
       renderFeedList();
     } else await navigateBack();
@@ -86,5 +76,4 @@ $("add-feed").onclick = async () => {
   $("feed-form").reset(); $("feed-id").value = "";
   showManagerPage("source-form");
   renderTagSuggestions();
-  persistFeedDraft({ managerVisible: true, page: "source-form" });
 };

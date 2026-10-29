@@ -341,7 +341,6 @@ function pushCurrentView() {
     managerVisible: !$("manager").hidden,
     managerPage: appState.currentManagerPage,
     showingFavorites: appState.showingFavorites,
-    contextFeedAdd: appState.contextFeedAdd,
     selectedEntryId: appState.selectedEntryId,
     selectedEntryFeedId: appState.selectedEntryFeedId,
     detailNavigationStack: appState.detailNavigationStack.map((entry) => ({ ...entry })),
@@ -354,6 +353,9 @@ function pushCurrentView() {
 
 async function navigateBack() {
   const previous = appState.viewNavigationStack.pop();
+  if (appState.currentManagerPage === "source-form") {
+    await dataRepository.delete(["feedDraft", "pendingFeedLink"]);
+  }
   if (!previous) {
     appState.showingFavorites = false;
     appState.detailNavigationStack.length = 0;
@@ -366,11 +368,7 @@ async function navigateBack() {
     return;
   }
 
-  if (appState.currentManagerPage === "source-form" && previous.managerPage !== "source-form") {
-    await dataRepository.delete("feedDraft");
-  }
   appState.showingFavorites = previous.showingFavorites;
-  appState.contextFeedAdd = previous.contextFeedAdd;
   appState.selectedEntryId = previous.selectedEntryId;
   appState.selectedEntryFeedId = previous.selectedEntryFeedId;
   appState.detailNavigationStack.splice(0, appState.detailNavigationStack.length, ...previous.detailNavigationStack);
@@ -456,7 +454,6 @@ function renderTagSuggestions(value = $("feed-tags").value, open = false) {
       suggestions.hidden = true;
       resizeTagInput();
       $("feed-tags").focus();
-      persistFeedDraft();
     };
     suggestions.append(option);
   }
@@ -470,17 +467,14 @@ function resizeTagInput() {
   input.style.height = `${Math.max(input.scrollHeight, 36)}px`;
 }
 
-function persistFeedDraft(extra = {}) {
-  if (appState.currentManagerPage !== "source-form") return dataRepository.delete("feedDraft");
+function persistFeedDraft() {
+  if (appState.currentManagerPage !== "source-form" || $("manager").hidden) return Promise.resolve();
   return dataRepository.write({ feedDraft: {
     id: $("feed-id").value,
     title: $("feed-title").value,
     url: $("feed-url").value,
     tags: $("feed-tags").value,
-    scrollTop: $("manager").scrollTop,
-    page: appState.currentManagerPage,
-    contextAdd: appState.contextFeedAdd,
-    ...extra
+    scrollTop: $("manager").scrollTop
   } });
 }
 

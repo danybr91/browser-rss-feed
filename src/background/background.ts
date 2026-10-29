@@ -14,6 +14,7 @@ declare const __FIREFOX_BUILD__: boolean;
 const extensionAction = browser.action || browser.browserAction;
 const extensionMenus = browser.menus || browser.contextMenus;
 let offscreenDocumentReady = null;
+let contextFeedSetup: Promise<void> | null = null;
 const refreshService = RSSRefreshService.create({
   getFeedsAndPreferences: () => dataRepository.read(["feeds", "preferences"]),
   clearDismissedErrors: () => dataRepository.delete("dismissedFeedErrors"),
@@ -55,15 +56,18 @@ extensionMenus?.onClicked.addListener(async (info) => {
   try {
     const url = new URL(info.linkUrl);
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || info.linkUrl.length > 2048) return;
-    // Abrir antes del primer await conserva el gesto del menú contextual requerido por el navegador.
-    const popupPromise = extensionAction.openPopup();
-    const { feedDraft } = await dataRepository.read("feedDraft");
-    await dataRepository.write({
-      pendingFeedLink: { url: url.href, title: (info.linkText || "").trim().slice(0, 200) },
-      suspendedFeedDraft: feedDraft || null
-    });
-    await popupPromise;
+    const setup = dataRepository.write({ pendingFeedLink: { url: url.href, title: (info.linkText || "").trim().slice(0, 200) } });
+    contextFeedSetup = setup;
+    try {
+      const popup = extensionAction.openPopup();
+      const results = await Promise.allSettled([setup, popup]);
+      if (results[0].status === "rejected") throw results[0].reason;
+      if (results[1].status === "rejected") throw results[1].reason;
+    } finally {
+      if (contextFeedSetup === setup) contextFeedSetup = null;
+    }
   } catch (error) {
+    await dataRepository.delete("pendingFeedLink").catch(() => {});
     console.error("No se pudo abrir el formulario para añadir el enlace RSS.", error);
   }
 });
@@ -90,6 +94,9 @@ updateUnreadBadge();
 
 browser.runtime.onMessage.addListener((message) => {
   if (message.type === "refresh") return refreshService.refresh();
+  if (message.type === "wait-context-feed-setup") {
+    return contextFeedSetup?.then(() => true, () => false) || Promise.resolve(true);
+  }
   // Firefox solo envía la respuesta si el listener devuelve una promesa; un objeto normal llega como undefined.
   if (message.type === "refresh-status") return Promise.resolve({ refreshing: refreshService.isRefreshing() });
 });

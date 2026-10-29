@@ -24,7 +24,6 @@ export interface RSSAppState {
   notificationProgress: HTMLSpanElement;
   notificationTimer: ReturnType<typeof setTimeout> | 0;
   contextCategoryTag: string;
-  contextFeedAdd: boolean;
   contextEntry: any;
 }
 
@@ -32,7 +31,6 @@ export interface RSSViewNavigationSnapshot {
   managerVisible: boolean;
   managerPage: string;
   showingFavorites: boolean;
-  contextFeedAdd: boolean;
   selectedEntryId: string;
   selectedEntryFeedId: string;
   detailNavigationStack: any[];
