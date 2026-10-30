@@ -77,7 +77,7 @@ async function main() {
 
   const entries = results.flatMap((result) => result.entries || []);
   console.log(`\nTotal: ${entries.length} entradas de ${results.filter((result) => result.entries).length} feeds.`);
-  for (const [level, label] of [["related", "Relacionadas"], ["slightly-similar", "Parecidas"], ["somewhat-similar", "Similares"], ["very-similar", "Equivalentes"], ["identical", "Idénticas"]]) {
+  for (const [level, label] of [["related", "Relacionadas"], ["slightly-similar", "Parecidas"], ["somewhat-similar", "Similares"], ["identical", "Idénticas"]]) {
     const start = performance.now();
     const duplicates = RssEntryGrouping.groupEntries(entries, { level }).filter((group) => group.length > 1);
     console.log(`${label}: ${duplicates.length} grupos, ${duplicates.reduce((sum, group) => sum + group.length, 0)} entradas agrupadas, ${Math.round(performance.now() - start)} ms.`);

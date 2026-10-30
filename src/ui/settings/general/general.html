@@ -29,9 +29,9 @@
           <div class="similarity-threshold-track">
             <span id="similarity-threshold-fill"></span>
           </div>
-          <input id="similar-threshold" type="range" min="0" max="4" step="1" value="2" aria-label="Agrupar entradas" aria-describedby="similarity-level-help" data-i18n-aria-label="groupEntries">
+          <input id="similar-threshold" type="range" min="0" step="1" aria-label="Agrupar entradas" aria-describedby="similarity-level-help" data-i18n-aria-label="groupEntries">
         </div>
-        <div class="similarity-level-labels" aria-hidden="true"><span data-i18n="related">Relacionadas</span><span data-i18n="somewhatSimilar">Parecidas</span><span data-i18n="similar">Similares</span><span data-i18n="equivalent">Equivalentes</span><span data-i18n="identical">Idénticas</span></div>
+        <div id="similarity-level-labels" class="similarity-level-labels" aria-hidden="true"></div>
         <p id="similarity-level-help" class="hint"></p>
       </section>
       <section class="options-section">

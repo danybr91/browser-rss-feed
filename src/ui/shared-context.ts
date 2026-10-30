@@ -6,6 +6,13 @@ import { appState } from "./app-state";
 import { dataRepository } from "../services/data-repository";
 import { getUILanguage, i18n } from "../services/localization";
 import { computeSimilarGroups, getSimilarEntryKey, getSimilarGroupsSignature, type SimilarGroupsCache } from "../services/similar-groups-cache";
+import {
+  DEFAULT_SIMILARITY_LEVEL,
+  getSimilarityLevelFromPercent as getConfiguredSimilarityLevelFromPercent,
+  normalizeSimilarityLevel as normalizeConfiguredSimilarityLevel,
+  SIMILARITY_LEVELS as SIMILARITY_LEVEL_DEFINITIONS,
+  type SimilarityLevel
+} from "../models/similarity-level";
 import type { RSSFeed } from "../models/feed";
 import type { RSSFeedItem } from "../models/feed-item";
 import type { RSSPreferences } from "../models/preferences";
@@ -61,34 +68,25 @@ function normalizeEntryDateRange(value: unknown): NonNullable<RSSPreferences["en
   return "all";
 }
 
-// Ordenados de menos a más exigente, igual que las posiciones del control deslizante.
-const SIMILARITY_LEVELS = [
-  { id: "related", label: i18n("related", "Relacionadas") },
-  { id: "slightly-similar", label: i18n("somewhatSimilar", "Parecidas") },
-  { id: "somewhat-similar", label: i18n("similar", "Similares") },
-  { id: "very-similar", label: i18n("equivalent", "Equivalentes") },
-  { id: "identical", label: i18n("identical", "Idénticas") }
-];
-const DEFAULT_SIMILARITY_LEVEL = "somewhat-similar";
+// El orden del registro central define las posiciones del control deslizante.
+const SIMILARITY_LEVEL_OPTIONS = Object.entries(SIMILARITY_LEVEL_DEFINITIONS).map(([id, definition]) => ({
+  id: id as SimilarityLevel,
+  label: i18n(definition.labelKey, definition.label)
+}));
 
-function normalizeSimilarityLevel(value: unknown, fallback: NonNullable<RSSPreferences["similarityLevel"]>): NonNullable<RSSPreferences["similarityLevel"]> {
-  if (value === "quite-similar") return "very-similar";
-  return SIMILARITY_LEVELS.some((level) => level.id === value)
-    ? value as NonNullable<RSSPreferences["similarityLevel"]>
-    : fallback;
+function normalizeSimilarityLevel(value: unknown, fallback: SimilarityLevel): SimilarityLevel {
+  return normalizeConfiguredSimilarityLevel(value, fallback);
 }
 
 function getSimilarityLevelLabel() {
-  return SIMILARITY_LEVELS.find((level) => level.id === appState.preferences.similarityLevel)?.label || i18n("similar", "Similares");
+  const levelId = normalizeConfiguredSimilarityLevel(appState.preferences.similarityLevel, DEFAULT_SIMILARITY_LEVEL);
+  const { labelKey, label } = SIMILARITY_LEVEL_DEFINITIONS[levelId];
+  return i18n(labelKey, label);
 }
 
-// Convierte el umbral en porcentaje de versiones anteriores al nivel equivalente.
-function getSimilarityLevelFromPercent(value: unknown, fallback: NonNullable<RSSPreferences["similarityLevel"]>): NonNullable<RSSPreferences["similarityLevel"]> {
-  const threshold = value === null || value === "" ? NaN : Number(value);
-  if (!Number.isFinite(threshold)) return fallback;
-  if (threshold >= 42) return "very-similar";
-  if (threshold >= 35) return "somewhat-similar";
-  return threshold >= 30 ? "slightly-similar" : "related";
+// Convierte umbrales guardados por versiones anteriores a uno de los niveles actuales.
+function getSimilarityLevelFromPercent(value: unknown, fallback: SimilarityLevel): SimilarityLevel {
+  return getConfiguredSimilarityLevelFromPercent(value, fallback);
 }
 document.querySelectorAll("[data-icon]").forEach((icon) => setIcon(icon, icon.dataset.icon));
 if (appState.standaloneReader) document.body.classList.add("standalone-reader");
@@ -561,7 +559,7 @@ export {
   showEntryContextMenu,
   showManagerPage,
   showNotification,
-  SIMILARITY_LEVELS,
+  SIMILARITY_LEVEL_OPTIONS,
   toggleFavorite,
   updateCategorySelection,
   updateLastUpdated,

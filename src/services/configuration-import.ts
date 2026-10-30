@@ -2,12 +2,14 @@
 import { dataRepository } from "./data-repository";
 import { i18n } from "./localization";
 import { normalizeActionShortcut } from "./action-shortcut";
+import {
+  DEFAULT_SIMILARITY_LEVEL,
+  getSimilarityLevelFromPercent,
+  normalizeSimilarityLevel
+} from "../models/similarity-level";
 import type { RSSFeed } from "../models/feed";
 import type { RSSFeedItem } from "../models/feed-item";
 import type { RSSPreferences } from "../models/preferences";
-
-type SimilarityLevel = NonNullable<RSSPreferences["similarityLevel"]>;
-const DEFAULT_SIMILARITY_LEVEL: SimilarityLevel = "somewhat-similar";
 
 function parseTags(value: unknown, knownTags: Map<string, string>): string[] {
   const candidates = Array.isArray(value) ? value : String(value || "").split(",");
@@ -24,21 +26,6 @@ function isSafeFavoriteUrl(value: unknown): boolean {
   } catch {
     return false;
   }
-}
-
-function normalizeSimilarityLevel(value: unknown, fallback: SimilarityLevel): SimilarityLevel {
-  if (value === "quite-similar") return "very-similar";
-  return ["related", "slightly-similar", "somewhat-similar", "very-similar", "identical"].includes(String(value))
-    ? String(value) as SimilarityLevel
-    : fallback;
-}
-
-function similarityLevelFromPercent(value: unknown, fallback: SimilarityLevel): SimilarityLevel {
-  const threshold = value === null || value === "" ? NaN : Number(value);
-  if (!Number.isFinite(threshold)) return fallback;
-  if (threshold >= 42) return "very-similar";
-  if (threshold >= 35) return "somewhat-similar";
-  return threshold >= 30 ? "slightly-similar" : "related";
 }
 
 function normalizeDateRange(value: unknown): RSSPreferences["entryDateRange"] {
@@ -125,7 +112,7 @@ export async function importConfiguration(data: unknown): Promise<{ feeds: numbe
     preferences.scaleCategoriesByUnread = incomingPreferences.scaleCategoriesByUnread === true;
     preferences.allowMultipleCategories = incomingPreferences.allowMultipleCategories === true;
     preferences.groupSimilarEntries = typeof incomingPreferences.groupSimilarEntries === "boolean" ? incomingPreferences.groupSimilarEntries : currentGrouping !== false;
-    preferences.similarityLevel = normalizeSimilarityLevel(incomingPreferences.similarityLevel, similarityLevelFromPercent(incomingPreferences.similarityThresholdPercent, preferences.similarityLevel || DEFAULT_SIMILARITY_LEVEL));
+    preferences.similarityLevel = normalizeSimilarityLevel(incomingPreferences.similarityLevel, getSimilarityLevelFromPercent(incomingPreferences.similarityThresholdPercent, preferences.similarityLevel || DEFAULT_SIMILARITY_LEVEL));
     delete preferences.similarityThresholdPercent;
     preferences.entryDateFormat = ["short", "long", "iso"].includes(incomingPreferences.entryDateFormat) ? incomingPreferences.entryDateFormat : preferences.entryDateFormat;
     preferences.refreshIntervalMinutes = Number.isSafeInteger(incomingPreferences.refreshIntervalMinutes) && incomingPreferences.refreshIntervalMinutes >= 1

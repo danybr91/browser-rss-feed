@@ -1,24 +1,37 @@
 /**
  * Agrupación de entradas RSS/Atom
  *
- * La entrada más reciente encabeza cada grupo. La política activa se define en {@link SIMILARITY_LEVELS}.
+ * La entrada más reciente encabeza cada grupo. Cada nivel declara una configuración completa en {@link SIMILARITY_LEVELS};
+ * {@link SimilarityRules} documenta todos sus parámetros. {@link groupEntries} requiere el nivel elegido por ajustes y no
+ * establece un nivel predeterminado propio.
  *
  * Método
- * 1. {@link normalizeUrl} compara dominio y ruta, sin protocolo, query ni fragmento. «Idénticas» usa exclusivamente este criterio;
- *    los demás niveles también pueden agrupar URLs coincidentes.
- * 2. Los títulos que cumplen {@link MIN_TITLE_LENGTH} se normalizan y dividen en trigramas; se comparan con Sørensen-Dice.
- * 3. Los trigramas presentes hasta {@link MAX_CANDIDATE_GRAM_FREQUENCY} entradas generan pares candidatos.
- * 4. {@link getRarityWeight} reduce la influencia de los fragmentos frecuentes en el conjunto.
- * 5. El umbral general está en {@link SIMILARITY_THRESHOLD}; los niveles pueden definir uno propio en {@link SIMILARITY_LEVELS}.
- * 6. El límite de fecha es opcional y se configura en {@link GroupingOptions}; cada nivel puede definirlo en {@link SIMILARITY_LEVELS}.
- *    Las entradas sin fecha válida
- *    no quedan descartadas por este límite; la unión considera el rango total del grupo.
- * 7. Los pares se unen de más a menos parecidos. Para evitar grupos unidos por cadenas débiles, la proporción mínima es
- *    {@link MIN_LINKED_PAIR_SHARE}.
+ * 1. {@link normalizeUrl} normaliza dominio y ruta, ignorando protocolo, query y fragmento. Todos los niveles agrupan
+ *    enlaces normalizados coincidentes antes de aplicar sus reglas; «Idénticas» solo usa este criterio.
+ * 2. Las reglas basadas en títulos normalizan los que cumplen {@link MIN_TITLE_LENGTH}, extraen trigramas y calculan
+ *    Sørensen-Dice ponderado.
+ * 3. Solo trigramas con frecuencia de hasta {@link MAX_CANDIDATE_GRAM_FREQUENCY} generan pares candidatos.
+ * 4. {@link getRarityWeight} reduce la influencia de trigramas frecuentes cuando {@link SimilarityRules.weightCommonFragments}
+ *    está activo.
+ * 5. Los niveles que comparan titulares definen su umbral mediante {@link SimilarityRules.similarityThreshold}; los niveles
+ *    basados en categorías o URL no aplican Sørensen-Dice. {@link DEFAULT_SIMILARITY_THRESHOLD} es el valor de reserva.
+ * 6. {@link SimilarityRules.maxTimeDifferenceHours} limita la distancia entre fechas cuando tiene un valor; `null` no
+ *    impone límite. Las fechas ausentes no descartan pares y, al unir grupos, el límite se aplica a todo su rango.
+ * 7. {@link SimilarityRules.differentFeedsOnly} restringe las coincidencias de título a fuentes distintas;
+ *    {@link SimilarityRules.avoidChains} exige que suficientes pares entre dos grupos cumplan las reglas antes de unirlos.
+ *    La proporción mínima es {@link MIN_LINKED_PAIR_SHARE}.
  *
  * Niveles
- * Los valores de similitud, filtros por fuente y límites de fecha se mantienen en {@link SIMILARITY_LEVELS}.
- * «Relacionadas» agrupa por categorías del propio elemento RSS; «Idénticas» compara solo la URL normalizada.
+ * - «Relacionadas» ({@link SIMILARITY_LEVELS.related}): el nivel más amplio; compara titulares con su umbral, agrega
+ *   coincidencias de categorías RSS y no limita fechas ni fuentes.
+ * - «Parecidas» ({@link SIMILARITY_LEVELS.slightly-similar}): eleva el umbral; permite cualquier fecha y fuente.
+ * - «Similares» ({@link SIMILARITY_LEVELS.somewhat-similar}): eleva el umbral, limita el intervalo y compara titulares
+ *   entre fuentes distintas; evita cadenas débiles y duplicados distintos de una misma fuente.
+ * - «Idénticas» ({@link SIMILARITY_LEVELS.identical}): criterio exacto de dominio y ruta; esos enlaces también se agrupan
+ *   en los niveles menos estrictos.
+ *
+ * Las diferencias de cada nivel —umbral, tiempo, URL, categorías, fuente, ponderación y unión de grupos— se configuran
+ * conjuntamente en {@link SIMILARITY_LEVELS}, sin reglas paralelas dispersas por el algoritmo.
  *
  * Rendimiento
  * Para n entradas y longitud media L, normalizar y extraer trigramas cuesta O(n·L). {@link MAX_CANDIDATE_GRAM_FREQUENCY}
@@ -42,53 +55,28 @@
  * Los benchmarks están en tests/benchmarks/.
  */
 
+import { DEFAULT_SIMILARITY_THRESHOLD, SIMILARITY_LEVELS, type SimilarityLevel, type SimilarityRules } from "../models/similarity-level";
+
 type GroupingEntry = {
   feed?: { id?: string; url?: string; title?: string;[key: string]: any };
   item: { date?: string; title?: string; url?: string; categories?: string[];[key: string]: any };
 };
-type GroupingLevel = 'very-similar' | 'somewhat-similar' | 'slightly-similar' | 'related' | 'identical';
-type GroupingOptions = {
-  level?: GroupingLevel;
-  /** Umbral propio para esta comparación; si falta, se usa el valor del nivel o {@link SIMILARITY_THRESHOLD}. */
-  similarityThreshold?: number;
-  /** Diferencia temporal máxima para unir entradas; los niveles la configuran en {@link SIMILARITY_LEVELS}. */
-  maxTimeDifferenceHours?: number;
-  [key: string]: any;
-};
-type SimilarityConfig = GroupingOptions & {
-  urlOnly?: boolean;
-  categoriesOnly?: boolean;
-  differentFeedsOnly?: boolean;
-  weightCommonFragments?: boolean;
-  avoidChains?: boolean;
-};
+type GroupingOptions = Partial<SimilarityRules> & { level: SimilarityLevel };
 
 //#region Configuración y niveles de similitud
-/** Umbral general cuando un nivel no define `similarityThreshold`. @see {@link SIMILARITY_LEVELS} */
-const SIMILARITY_THRESHOLD = 0.82;
 /** Longitud mínima del titular para usarlo en comparaciones por trigramas. @see {@link getTitleSimilarity} */
 const MIN_TITLE_LENGTH = 18;
 /** Fracción mínima de pares cruzados relacionados para unir dos grupos. @see {@link groupEntries} */
 const MIN_LINKED_PAIR_SHARE = 0.5;
 /** Frecuencia máxima de un trigrama para que genere pares candidatos. @see {@link groupEntries} */
 const MAX_CANDIDATE_GRAM_FREQUENCY = 20;
-/** Umbrales y reglas aplicados por cada nivel de agrupación. */
-const SIMILARITY_LEVELS: Record<GroupingLevel, SimilarityConfig> = {
-  // Misma noticia con un titular casi igual.
-  'very-similar': { similarityThreshold: 0.5, weightCommonFragments: true, maxTimeDifferenceHours: 48, avoidChains: true, differentFeedsOnly: true },
-  // Misma noticia contada con otras palabras.
-  'somewhat-similar': { similarityThreshold: 0.35, weightCommonFragments: true, maxTimeDifferenceHours: 48, avoidChains: true, differentFeedsOnly: true },
-  'slightly-similar': { similarityThreshold: 0.3, weightCommonFragments: true, avoidChains: true },
-  // Noticias del mismo tema, aunque se publiquen con días de diferencia.
-  related: { categoriesOnly: true },
-  identical: { urlOnly: true }
-};
 //#endregion
 
 export const RssEntryGrouping = { groupEntries, getTitleSimilarity, SIMILARITY_LEVELS };
 
 //#region Normalización y comparación de títulos
 function normalizeThreshold(value, fallback) {
+  if (value === null || value === "") return fallback;
   const threshold = Number(value);
   return Number.isFinite(threshold) ? Math.min(1, Math.max(0, threshold)) : fallback;
 }
@@ -173,9 +161,10 @@ function getTimestamp(value) {
   return Number.isFinite(timestamp) ? timestamp : NaN;
 }
 
-function groupEntries(entries: GroupingEntry[], groupingOptions: GroupingOptions = {}) {
-  const options: SimilarityConfig = { ...(groupingOptions.level ? SIMILARITY_LEVELS[groupingOptions.level] : {}), ...groupingOptions };
-  const titleSimilarityThreshold = normalizeThreshold(options.similarityThreshold, SIMILARITY_THRESHOLD);
+function groupEntries(entries: GroupingEntry[], groupingOptions: GroupingOptions) {
+  const { level, ...overrides } = groupingOptions;
+  const options: SimilarityRules = { ...SIMILARITY_LEVELS[level].rules, ...overrides };
+  const titleSimilarityThreshold = normalizeThreshold(options.similarityThreshold, DEFAULT_SIMILARITY_THRESHOLD);
   // Las versiones de una misma noticia se publican casi a la vez; más separadas suelen ser otra entrega de una serie.
   const maxTimeDifferenceMs = Number(options.maxTimeDifferenceHours) > 0 ? options.maxTimeDifferenceHours * 60 * 60 * 1000 : Infinity;
   const timestamps = entries.map(({ item }) => getTimestamp(item.date));
@@ -224,7 +213,7 @@ function groupEntries(entries: GroupingEntry[], groupingOptions: GroupingOptions
 
   entries.forEach(({ item }, index) => {
     const normalizedUrl = normalizeUrl(item.url);
-    const titleKey = !options.urlOnly && !options.categoriesOnly && titleKeys[index].length >= MIN_TITLE_LENGTH ? `title:${titleKeys[index]}` : '';
+    const titleKey = !options.urlOnly && titleKeys[index].length >= MIN_TITLE_LENGTH ? `title:${titleKeys[index]}` : '';
     const keys = [normalizedUrl && `url:${normalizedUrl}`, titleKey];
     for (const key of keys) {
       if (!key) continue;
@@ -241,7 +230,7 @@ function groupEntries(entries: GroupingEntry[], groupingOptions: GroupingOptions
     }
   });
   if (options.urlOnly) return collectGroups();
-  if (options.categoriesOnly) {
+  if (options.includeCategories) {
     const categoryGroups = new Map();
     const indexes = new Map(entries.map((entry, index) => [entry, index]));
     for (const group of collectGroups()) {
@@ -264,7 +253,6 @@ function groupEntries(entries: GroupingEntry[], groupingOptions: GroupingOptions
         }
       }
     }
-    return collectGroups();
   }
 
   const titleGrams: Set<string>[] = titleKeys.map((title) => title.length >= MIN_TITLE_LENGTH ? getTrigrams(title) : new Set<string>());

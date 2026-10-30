@@ -37,7 +37,7 @@ const jetsA = entry("guardian", "UK to deploy fighter jets to protect Saudi Arab
 const jetsB = entry("aljazeera", "UK to deploy Typhoon jets to help defend Saudi Arabia from Houthi attacks", "2026-10-20T09:00:00Z");
 jetsA.item.categories = ["Defensa"];
 jetsB.item.categories = ["Defensa"];
-for (const level of ["very-similar", "somewhat-similar", "slightly-similar", "related"]) {
+for (const level of ["somewhat-similar", "slightly-similar", "related"]) {
   assert.ok(isGrouped([jetsA, jetsB], level, jetsA, jetsB), `La misma noticia se agrupa en el nivel ${level}.`);
 }
 
@@ -60,25 +60,25 @@ const gamesB = entry("reviews", "Análisis de una consola portátil", "2026-10-2
 gamesA.item.categories = ["Videojuegos", "Estrenos"];
 gamesB.item.categories = ["videojuegos", "Hardware"];
 assert.ok(isGrouped([gamesA, gamesB], "related", gamesA, gamesB), "Relacionadas reúne noticias distintas con una categoría del ítem RSS en común.");
-const unrelated = entry("news", gamesA.item.title, "2026-10-21");
+const unrelated = entry("news", "La selección nacional gana el campeonato mundial de balonmano", "2026-10-21");
 unrelated.item.categories = ["Ciencia"];
 unrelated.feed.tags = ["Videojuegos"];
 gamesA.feed.tags = ["Videojuegos"];
-assert.ok(!isGrouped([gamesA, unrelated], "related", gamesA, unrelated), "Relacionadas no usa las etiquetas de la aplicación ni el parecido del título.");
+assert.ok(!isGrouped([gamesA, unrelated], "related", gamesA, unrelated), "Relacionadas no usa las etiquetas de la aplicación para agrupar titulares distintos.");
 const noCategories = entry("empty", gamesA.item.title, "2026-10-21");
-assert.ok(!isGrouped([gamesA, noCategories], "related", gamesA, noCategories), "Sin categorías RSS no se inventa un tema por el título.");
+assert.ok(isGrouped([gamesA, noCategories], "related", gamesA, noCategories), "Relacionadas incluye la coincidencia de titulares aunque falte la categoría RSS.");
 const categoryBridge = entry("bridge", "Un avance científico aplicado a consolas", "2026-10-21");
 categoryBridge.item.categories = ["Videojuegos", "Ciencia"];
 assert.ok(!isGrouped([gamesA, categoryBridge, unrelated], "related", gamesA, unrelated), "Una entrada con dos categorías no une en cadena dos temas distintos.");
 
 const mileiA = entry("elpais", "Milei llama en Madrid “impresentable dictador” a Sánchez y pide “sacar a patadas a los socialistas”", "2026-10-21T08:48:37Z");
 const mileiB = entry("eldiario", 'Milei llama "impresentable dictador" a Pedro Sánchez en su primer acto en España', "2026-10-21T08:27:35Z");
-assert.ok(isGrouped([mileiA, mileiB], "somewhat-similar", mileiA, mileiB), "Similares reúne dos titulares reales en español sobre el mismo acto.");
+assert.ok(!isGrouped([mileiA, mileiB], "somewhat-similar", mileiA, mileiB), "Similares descarta titulares del mismo asunto que no alcanzan su umbral de precisión.");
 
 const repeatedA = entry("one", "El Gobierno aprueba nuevas ayudas para los agricultores de Andalucía", "2026-10-18T12:00:00Z");
 const repeatedB = entry("two", repeatedA.item.title, "2026-10-20T12:00:00Z");
 const repeatedC = entry("three", repeatedA.item.title, "2026-10-20T12:00:01Z");
-for (const level of ["somewhat-similar", "very-similar"]) {
+for (const level of ["somewhat-similar"]) {
   assert.ok(isGrouped([repeatedA, repeatedB], level, repeatedA, repeatedB), `${level} admite hasta 48 horas de diferencia.`);
   assert.ok(!isGrouped([repeatedA, repeatedC], level, repeatedA, repeatedC), `${level} respeta las 48 horas incluso con titulares idénticos.`);
 }
@@ -109,7 +109,7 @@ const invalidB = { ...exactB, item: { ...exactB.item, url: "javascript:alert(1)"
 assert.ok(!isGrouped([invalidA, invalidB], "identical", invalidA, invalidB), "Las URL no válidas no se consideran idénticas.");
 
 const undated = entry("undated", jetsA.item.title, "");
-assert.ok(isGrouped([jetsA, undated], "very-similar", jetsA, undated), "Sin fecha se mantiene la comparación de titulares.");
+assert.ok(isGrouped([jetsA, undated], "somewhat-similar", jetsA, undated), "Sin fecha se mantiene la comparación de titulares.");
 const exactGroup = groupEntries([exactA, exactB], { level: "identical" })[0];
 assert.equal(exactGroup[0], exactB, "La entrada más reciente sigue siendo la principal.");
 

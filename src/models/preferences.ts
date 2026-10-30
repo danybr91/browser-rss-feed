@@ -1,3 +1,5 @@
+import type { SimilarityLevel } from "./similarity-level";
+
 export interface RSSPreferences {
   categoryActionShortcut?: { type: "none" } | { type: "key"; key: string; modifiers: string[] } | { type: "mouse"; button: number; modifiers: string[] };
   entryActionShortcut?: { type: "none" } | { type: "key"; key: string; modifiers: string[] } | { type: "mouse"; button: number; modifiers: string[] };
@@ -18,6 +20,6 @@ export interface RSSPreferences {
   scaleCategoriesByUnread?: boolean;
   allowMultipleCategories?: boolean;
   groupSimilarEntries?: boolean;
-  similarityLevel?: "related" | "slightly-similar" | "somewhat-similar" | "very-similar" | "identical";
+  similarityLevel?: SimilarityLevel;
   [key: string]: any;
 }

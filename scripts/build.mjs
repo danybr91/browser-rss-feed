@@ -134,7 +134,7 @@ await build({
 await mkdir(`${outputDirectory}/src/services`, { recursive: true });
 await build({
   entryPoints: ["src/services/entry-grouping.ts"],
-  bundle: false,
+  bundle: true,
   platform: "browser",
   target: "es2022",
   format: "esm",

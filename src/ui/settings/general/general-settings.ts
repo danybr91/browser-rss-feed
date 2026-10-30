@@ -4,10 +4,22 @@
 // Preferencias generales y nivel de agrupación.
 import { appState } from "../../app-state";
 import { i18n } from "../../../services/localization";
-import { $, DEFAULT_SIMILARITY_LEVEL, getAvailableTags, refreshReader, save, SIMILARITY_LEVELS } from "../../shared-context";
-import { RssEntryGrouping } from "../../../services/entry-grouping";
+import { $, DEFAULT_SIMILARITY_LEVEL, getAvailableTags, refreshReader, save, SIMILARITY_LEVEL_OPTIONS } from "../../shared-context";
+import { SIMILARITY_LEVELS as SIMILARITY_LEVEL_DEFINITIONS } from "../../../models/similarity-level";
 import type { RSSPreferences } from "../../../models/preferences";
 import { initializeShortcutCapture, type ShortcutKey } from "./action-shortcut";
+
+const levelLabels = $("similarity-level-labels");
+levelLabels.replaceChildren(...SIMILARITY_LEVEL_OPTIONS.map(({ label }, index) => {
+  const span = document.createElement("span");
+  span.textContent = label;
+  if (index > 0 && index < SIMILARITY_LEVEL_OPTIONS.length - 1) {
+    span.style.left = `${(index / (SIMILARITY_LEVEL_OPTIONS.length - 1)) * 100}%`;
+  }
+  return span;
+}));
+$("similar-threshold").setAttribute("max", String(SIMILARITY_LEVEL_OPTIONS.length - 1));
+$("similar-threshold").value = String(getSimilarityLevelIndex());
 
 $("scale-categories-by-unread").onchange = async () => {
   appState.preferences.scaleCategoriesByUnread = $("scale-categories-by-unread").checked;
@@ -85,14 +97,15 @@ $("group-similar-entries").onchange = async () => {
   refreshReader();
 };
 function getSimilarityLevelIndex() {
-  return Math.max(0, SIMILARITY_LEVELS.findIndex((level) => level.id === appState.preferences.similarityLevel));
+  return SIMILARITY_LEVEL_OPTIONS.findIndex((level) => level.id === (appState.preferences.similarityLevel || DEFAULT_SIMILARITY_LEVEL));
 }
 
 function updateThresholdDisplay() {
   const similarInput = $("similar-threshold");
   const index = Number(similarInput.value);
-  const level = SIMILARITY_LEVELS[index] || SIMILARITY_LEVELS[getSimilarityLevelIndex()];
-  const criteria = RssEntryGrouping.SIMILARITY_LEVELS[level.id];
+  const level = SIMILARITY_LEVEL_OPTIONS[index] || SIMILARITY_LEVEL_OPTIONS[getSimilarityLevelIndex()];
+  const definition = SIMILARITY_LEVEL_DEFINITIONS[level.id];
+  const criteria = definition.rules;
   $("similar-threshold-value").value = level.label;
   similarInput.disabled = !appState.preferences.groupSimilarEntries;
   $("similarity-threshold-label").classList.toggle("is-disabled", !appState.preferences.groupSimilarEntries);
@@ -101,14 +114,8 @@ function updateThresholdDisplay() {
     ? i18n("groupingHintLevel", "La más reciente aparece primero; las demás se muestran como «{0}».", level.label)
     : i18n("groupingDisabled", "Las entradas se mostrarán por separado.");
   similarInput.setAttribute("aria-valuetext", level.label);
-  $("similarity-threshold-fill").style.width = `${(index / (SIMILARITY_LEVELS.length - 1)) * 100}%`;
-  const similarityRule = {
-    related: i18n("similarityRelated", "Agrupa noticias que comparten una categoría del propio RSS. Si una entrada no trae categorías, solo se agrupa por enlace idéntico."),
-    "slightly-similar": i18n("similarityBroad", "Busca versiones de una misma noticia con un criterio amplio; puede incluir coincidencias dudosas."),
-    "somewhat-similar": i18n("similarityMedium", "Busca versiones de la misma noticia con un criterio intermedio. No agrupa dos enlaces de una fuente salvo que sean idénticos."),
-    "very-similar": i18n("similarityStrong", "Agrupa versiones con titulares muy parecidos. No agrupa dos enlaces de una fuente salvo que sean idénticos."),
-    identical: i18n("similarityIdentical", "Agrupa únicamente enlaces con el mismo dominio y ruta, aunque cambien los parámetros de la URL o la fecha.")
-  }[level.id];
+  $("similarity-threshold-fill").style.width = `${(index / (SIMILARITY_LEVEL_OPTIONS.length - 1)) * 100}%`;
+  const similarityRule = i18n(definition.descriptionKey, definition.description);
   const timeRule = criteria.urlOnly ? "" : criteria.maxTimeDifferenceHours
     ? i18n("timeLimit", "Hasta {0} horas entre publicaciones; si falta una fecha, se compara sin límite temporal. Los enlaces con el mismo dominio y ruta siempre se agrupan.", String(criteria.maxTimeDifferenceHours))
     : i18n("noTimeLimit", "Sin límite de tiempo entre publicaciones.");
@@ -116,7 +123,7 @@ function updateThresholdDisplay() {
 }
 
 async function saveThresholdSettings() {
-  appState.preferences.similarityLevel = SIMILARITY_LEVELS[Number($("similar-threshold").value)]?.id as RSSPreferences["similarityLevel"] || DEFAULT_SIMILARITY_LEVEL;
+  appState.preferences.similarityLevel = SIMILARITY_LEVEL_OPTIONS[Number($("similar-threshold").value)]?.id || DEFAULT_SIMILARITY_LEVEL;
   await save();
   refreshReader();
 }
