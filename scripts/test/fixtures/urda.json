@@ -1,0 +1,58 @@
+{
+  "capturedAt": "2026-10-30",
+  "sourceFile": "feeds(1).json",
+  "entries": [
+    {
+      "feed": {
+        "id": "5d73134b-9420-43a8-84a1-313590125e79",
+        "title": "EFE"
+      },
+      "item": {
+        "id": "EFE-urda",
+        "title": "La CEOE confirma el fallecimiento de la exministra Fátima Báñez en el accidente ferroviario de Urda - EFE - Agencia de noticias",
+        "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE9iRVdoOFROdGJtN0JDcUlJNGxEaUVjMUgtUi1fR25ycFdLVnVodWU2d3VLalJyZ29JTUZ2UUllbHJmNDBpN1FXaHZ6X2F4cklneS1ydWwxMG50NmNqS1hNQlFQQ3R4N1lGSC1wYkNsTmhSSEwxTVdNUA?oc=5",
+        "date": "Thu, 29 Oct 2026 16:34:01 GMT",
+        "categories": []
+      }
+    },
+    {
+      "feed": {
+        "id": "048f8cfd-bfda-4947-9f4c-d6b6fd14a321",
+        "title": "elDiario.es"
+      },
+      "item": {
+        "id": "eldiario-urda",
+        "title": "Muere la exministra Fátima Báñez en el accidente ferroviario de Urda - elDiario.es",
+        "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxQak0wM21QUkNKUEpfdlpCSEZETXRCbENUQ09iLVNROUF6UzUyV0szNy1BVG5GYWVaRlFrUjZXVWJhaVhjWEFmUWhiT00zZ1l2VkxLaE1ZMW5wVmN2ZTV0UGNNZklLdGRVbzZLaDFjVnpDblNTT1J4Nks5WEdjR1ZtZ3djVEhwN2h5LTVnZFlrYUxuaDRkWHJlcVg2ZVlEbmJQQUg1X3JRcmfSAa4BQVVfeXFMTXJ1ZDJXRnZJbUdmZ0xZMUZWM1ZQNTdXSEk3R2xLVWVVaGZsRlVWTUpVdjBJN3Zya1Y1UjJMQkV1d0xlUDZOWHZqN0dXcVV2dlFna2VjZXhLNU9wek5DcndrVnRzNmNUMEw1eFpGSVE1MG1VZjZPMWFhTTZQVTJOb1hGQ1R3ODU2clFhV2hTaXZZVTFCbUc2bzY0ZkJaVktXSUg1UXA4LUlucXdRRF9R?oc=5",
+        "date": "Thu, 29 Oct 2026 13:18:29 GMT",
+        "categories": []
+      }
+    },
+    {
+      "feed": {
+        "id": "048f8cfd-bfda-4947-9f4c-d6b6fd14a321",
+        "title": "elDiario.es"
+      },
+      "item": {
+        "id": "eldiario-decoy",
+        "title": "Explicable - elDiario.es",
+        "url": "https://news.google.com/rss/articles/CBMifkFVX3lxTFBQdVd1Ukx6M3RBMV9jRkhzZmc1LU5Lc2tqQ0NHbFp1YmRoWHBfVUgySnp6bHBYSE9BeDRIemU0alJrSTVxNlJJOERPaWlZOEdnMk9zSGNDdzRESWcxcHJHaGpRa0JSbXVFVjUtSFB4MEI1d3hJWTREbFBwQmFEUdIBgwFBVV95cUxPckZXb2xhMFVINGtfQ05LbnVPenZxNTRxVlpYbGthbnlkVHhfWEFPZWlvdWpwVEk3R01YcUh0eEFwWXFNMW1ORUJaZWQzMExOaXZVMk9iV1QtRGh2WWdCQVJDYjBBWDVWaHdiNmdDR1pmY2xadEhrODgyZVZHcUdvc1R6Zw?oc=5",
+        "date": "Thu, 29 Oct 2026 21:30:20 GMT",
+        "categories": []
+      }
+    },
+    {
+      "feed": {
+        "id": "2cf745a5-5fca-48a4-8020-8f101827a0ac",
+        "title": "20minutos"
+      },
+      "item": {
+        "id": "20min-urda",
+        "title": "Bulos, desinformaciones y contexto sobre el accidente ferroviario a la altura de Urda - 20Minutos",
+        "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxNYVJPS0lyVmFqbm91eTNUMTNqNHlyaV9SWG1aYXEtZDd1am9fSWtPUXZhR2FLRWEtcnNPMDdRRzg2bEZjX0tBRVBCeFhzekpJOF9YWHZTRUxNR05nV09uTGtWYWVFMUNvZUQwNEh3cGpIX3ZyRUJaejVjTG9CX1JxRU9yc0hGR0xaaEw5UVktQUs5QXU2d2wxU1ZoTjBOTVZUTUZIaXJsX2N1SGxFaEtjMnFkVnhqSmhxT1R4etIBwgFBVV95cUxQZGVfd0ZqVUtMc0VTQ1dVd2ZCbEJ2YWJnVVlLNHM5TG9DT3g0VG5lRzRjeFA2ekczNmhhai1KUVZVS0UtOVZiTmMxNWdLQkVfSXJfSnlsRjYwLVNZMThFUTNLUkNIWVVvY2taZVNDa2NCM3RkTVp3T3YyWjBzX3NiYjAyU2pPOEFNNFoxLXIzZzlMVWExdVRfc0hiaDcwcmQ4N2REZmEzU3llVXpGOUFWNG1RTjBBbldDRE9jMzB0LVVHZw?oc=5",
+        "date": "Wed, 28 Oct 2026 16:28:21 GMT",
+        "categories": []
+      }
+    }
+  ]
+}
