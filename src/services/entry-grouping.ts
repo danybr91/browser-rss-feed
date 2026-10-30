@@ -1,38 +1,33 @@
-/*
+/**
  * Agrupación de entradas RSS/Atom
  *
- * La entrada más reciente encabeza cada grupo. Se utilizan título, URL, fecha y categorías RSS/Atom,
- * sin depender de diccionarios por idioma ni de las etiquetas configuradas en la extensión.
+ * La entrada más reciente encabeza cada grupo. La política activa se define en {@link SIMILARITY_LEVELS}.
  *
  * Método
- * 1. URLs con mismo dominio y ruta se agrupan; se ignoran protocolo, query y fragmento. «Idénticas» termina aquí.
- * 2. Los títulos se normalizan y dividen en trigramas. Sørensen-Dice ponderado por frecuencia reduce el peso de
- *    fragmentos comunes; no requiere diccionarios ni listas de palabras por idioma.
- * 3. Para evitar comparar todas las entradas entre sí, solo generan pares los trigramas presentes en 20 entradas o menos.
- * 4. Los fragmentos frecuentes, como «Show HN» o «released», cuentan menos porque aportan poca información temática.
- * 5. «Similares» y «Equivalentes» limitan a 48 horas la diferencia entre fechas del grupo. Si falta una fecha,
- *    esa entrada se compara sin límite temporal. La identidad del enlace tiene prioridad sobre la fecha.
- * 6. Los pares se unen de más a menos parecidos (union-find). Dos grupos solo se unen si al menos la mitad de sus
- *    pares cruzados son similares, para evitar cadenas donde A~B y B~C pero A no se relaciona con C.
+ * 1. {@link normalizeUrl} compara dominio y ruta, sin protocolo, query ni fragmento. «Idénticas» usa exclusivamente este criterio;
+ *    los demás niveles también pueden agrupar URLs coincidentes.
+ * 2. Los títulos que cumplen {@link MIN_TITLE_LENGTH} se normalizan y dividen en trigramas; se comparan con Sørensen-Dice.
+ * 3. Los trigramas presentes hasta {@link MAX_CANDIDATE_GRAM_FREQUENCY} entradas generan pares candidatos.
+ * 4. {@link getRarityWeight} reduce la influencia de los fragmentos frecuentes en el conjunto.
+ * 5. El umbral general está en {@link SIMILARITY_THRESHOLD}; los niveles pueden definir uno propio en {@link SIMILARITY_LEVELS}.
+ * 6. El límite de fecha es opcional y se configura en {@link GroupingOptions}; cada nivel puede definirlo en {@link SIMILARITY_LEVELS}.
+ *    Las entradas sin fecha válida
+ *    no quedan descartadas por este límite; la unión considera el rango total del grupo.
+ * 7. Los pares se unen de más a menos parecidos. Para evitar grupos unidos por cadenas débiles, la proporción mínima es
+ *    {@link MIN_LINKED_PAIR_SHARE}.
  *
  * Niveles
- * - «Relacionadas»: categorías RSS/Atom y dc:subject; no usa etiquetas de la extensión. Normaliza mayúsculas y tildes.
- *   Cada grupo mantiene una categoría común para evitar unir temas distintos mediante entradas con varias categorías.
- *   Sin categorías, solo puede agruparse por URL idéntica. Categorías distintas no se traducen ni se tratan como sinónimos.
- * - «Parecidas»: criterio amplio para versiones de una noticia; permite misma fuente y puede producir falsos positivos.
- * - «Similares» (predeterminado): criterio intermedio, máximo 48 horas; no agrupa URLs distintas de una misma fuente.
- * - «Equivalentes»: títulos más parecidos, máximo 48 horas; tampoco agrupa URLs distintas de una misma fuente.
- * - «Idénticas»: solo coincide dominio y ruta, ignorando parámetros.
+ * Los valores de similitud, filtros por fuente y límites de fecha se mantienen en {@link SIMILARITY_LEVELS}.
+ * «Relacionadas» agrupa por categorías del propio elemento RSS; «Idénticas» compara solo la URL normalizada.
  *
  * Rendimiento
- * Para n entradas y longitud media L, normalizar y extraer trigramas cuesta O(n·L). El límite de 20 entradas por
- * trigrama acota cada lista a 190 pares; generar candidatos es O(n·L) con una constante acotada y evaluar cada par
- * cuesta O(L). El tiempo observado crece casi linealmente con n, aunque el peor caso teórico sigue siendo O(n²·L).
+ * Para n entradas y longitud media L, normalizar y extraer trigramas cuesta O(n·L). {@link MAX_CANDIDATE_GRAM_FREQUENCY}
+ * limita cuántas entradas puede conectar cada trigrama; evaluar cada candidato depende de la longitud de sus títulos.
+ * El peor caso teórico sigue siendo O(n²·L).
  * Optimizaciones
- * - El límite de candidatos es fijo en 20. Antes era el 8 % de las entradas y crecía con n: con 774 entradas,
- *   el 68 % de todos los pares posibles eran candidatos.
- * - Se acumula el peso de los trigramas poco frecuentes compartidos para calcular una cota superior de similitud
- *   y descartar sin más cálculo los pares que no pueden llegar al umbral.
+ * - El límite de frecuencia de candidatos es {@link MAX_CANDIDATE_GRAM_FREQUENCY}, independientemente del tamaño del feed.
+ * - Se acumula el peso de los trigramas poco frecuentes compartidos para calcular una cota superior de similitud y
+ *   descartar los pares que no pueden alcanzar el umbral configurado en {@link GroupingOptions} o {@link SIMILARITY_LEVELS}.
  * - Los pares se identifican con números en vez de cadenas, se precalcula el peso total de cada título y la
  *   intersección recorre siempre el conjunto más pequeño. En los conjuntos de prueba, los grupos no cambiaron.
  *
@@ -54,7 +49,9 @@ type GroupingEntry = {
 type GroupingLevel = 'very-similar' | 'somewhat-similar' | 'slightly-similar' | 'related' | 'identical';
 type GroupingOptions = {
   level?: GroupingLevel;
+  /** Umbral propio para esta comparación; si falta, se usa el valor del nivel o {@link SIMILARITY_THRESHOLD}. */
   similarityThreshold?: number;
+  /** Diferencia temporal máxima para unir entradas; los niveles la configuran en {@link SIMILARITY_LEVELS}. */
   maxTimeDifferenceHours?: number;
   [key: string]: any;
 };
@@ -67,12 +64,15 @@ type SimilarityConfig = GroupingOptions & {
 };
 
 //#region Configuración y niveles de similitud
+/** Umbral general cuando un nivel no define `similarityThreshold`. @see {@link SIMILARITY_LEVELS} */
 const SIMILARITY_THRESHOLD = 0.82;
+/** Longitud mínima del titular para usarlo en comparaciones por trigramas. @see {@link getTitleSimilarity} */
 const MIN_TITLE_LENGTH = 18;
-// Para unir dos grupos, al menos esta proporción de sus pares debe ser similar; evita cadenas A~B~C~D sin relación.
+/** Fracción mínima de pares cruzados relacionados para unir dos grupos. @see {@link groupEntries} */
 const MIN_LINKED_PAIR_SHARE = 0.5;
-// Solo los fragmentos presentes en pocas entradas generan pares candidatos; un límite fijo mantiene el coste casi lineal.
+/** Frecuencia máxima de un trigrama para que genere pares candidatos. @see {@link groupEntries} */
 const MAX_CANDIDATE_GRAM_FREQUENCY = 20;
+/** Umbrales y reglas aplicados por cada nivel de agrupación. */
 const SIMILARITY_LEVELS: Record<GroupingLevel, SimilarityConfig> = {
   // Misma noticia con un titular casi igual.
   'very-similar': { similarityThreshold: 0.5, weightCommonFragments: true, maxTimeDifferenceHours: 48, avoidChains: true, differentFeedsOnly: true },
@@ -145,7 +145,7 @@ function getSharedWeight(leftGrams, rightGrams, getWeight) {
   return shared;
 }
 
-// Los fragmentos presentes en muchas entradas («show hn», «released»…) apenas indican que dos títulos traten de lo mismo.
+/** Reduce el peso de fragmentos que aparecen con frecuencia en el conjunto. @see {@link groupEntries} */
 function getRarityWeight(frequencies, commonFrequency) {
   return (token) => {
     const frequency = frequencies.get(token) || 1;
