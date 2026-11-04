@@ -26,10 +26,10 @@ export const SIMILARITY_LEVELS = {
     labelKey: "related",
     label: "Relacionadas",
     descriptionKey: "similarityRelated",
-    description: "Combina coincidencias de titulares con categorías del RSS y admite cualquier fuente.",
+    description: "Usa el mismo criterio amplio de titulares que «Parecidas» y también agrupa entradas con categorías RSS compartidas.",
     legacyThresholdMinimum: 0,
     rules: {
-      similarityThreshold: 0.35,
+      similarityThreshold: 0.3,
       maxTimeDifferenceHours: null,
       urlOnly: false,
       includeCategories: true,
@@ -58,14 +58,14 @@ export const SIMILARITY_LEVELS = {
     labelKey: "similar",
     label: "Similares",
     descriptionKey: "similarityMedium",
-    description: "Compara titulares con un criterio más estricto entre fuentes distintas. Los enlaces idénticos se agrupan igualmente.",
+    description: "Usa el mismo criterio amplio de titulares que «Parecidas», limitado a publicaciones separadas por un máximo de 48 horas.",
     legacyThresholdMinimum: 35,
     rules: {
-      similarityThreshold: 0.7,
+      similarityThreshold: 0.6,
       maxTimeDifferenceHours: 48,
       urlOnly: false,
       includeCategories: false,
-      differentFeedsOnly: true,
+      differentFeedsOnly: false,
       weightCommonFragments: true,
       avoidChains: true
     }
@@ -108,4 +108,10 @@ export function getSimilarityLevelFromPercent(value: unknown, fallback: Similari
   const matchingLevels = Object.entries(SIMILARITY_LEVELS)
     .filter(([, { legacyThresholdMinimum }]) => legacyThresholdMinimum !== undefined && threshold >= legacyThresholdMinimum);
   return matchingLevels.at(-1)?.[0] as SimilarityLevel || Object.keys(SIMILARITY_LEVELS)[0] as SimilarityLevel;
+}
+
+export function normalizeSimilarityThresholdPercent(value: unknown, level: SimilarityLevel): number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 100
+    ? value
+    : Math.round((SIMILARITY_LEVELS[level].rules.similarityThreshold ?? SIMILARITY_LEVELS[DEFAULT_SIMILARITY_LEVEL].rules.similarityThreshold) * 100);
 }

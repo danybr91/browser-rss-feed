@@ -38,11 +38,14 @@ $("export-json").onclick = () => {
   download("feeds.json", JSON.stringify({ version: 1, feeds: feedSettings, categories, preferences, filters, favorites: appState.favorites }, null, 2), "application/json");
 };
 
-browser.runtime.onMessage.addListener((message) => {
+browser.runtime.onMessage.addListener(async (message) => {
   if (message.type === "refreshing") {
     setRefreshing(true);
     appState.dismissedFeedErrors.clear();
     render();
   } else if (message.type === "updated" || message.type === "imported") load();
-  else if (message.type === "refresh-finished") setRefreshing(false);
+  else if (message.type === "refresh-finished") {
+    await load();
+    setRefreshing(false);
+  }
 });

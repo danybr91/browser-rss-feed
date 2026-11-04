@@ -21,5 +21,7 @@ export interface RSSPreferences {
   allowMultipleCategories?: boolean;
   groupSimilarEntries?: boolean;
   similarityLevel?: SimilarityLevel;
+  similarityThresholdPercent?: number;
+  similarityExcludedWords?: string[];
   [key: string]: any;
 }

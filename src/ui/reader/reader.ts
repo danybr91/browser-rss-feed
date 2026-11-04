@@ -18,6 +18,7 @@ import {
   toggleFavorite, updateCategorySelection, updateLastUpdated, updateReaderHeader, updateToolbarState,
   showEntryUpdateToast
 } from "../shared-context";
+import { normalizeSimilarityThresholdPercent } from "../../models/similarity-level";
 import { getSimilarityLevelIndex, updateThresholdDisplay } from "../settings/general/general-settings";
 import { renderActionShortcut } from "../settings/general/action-shortcut";
 import { renderFeedList } from "../settings/sources/list/list";
@@ -27,6 +28,7 @@ import type { RSSFeedItem } from "../../models/feed-item";
 
 let suppressCategoryClickUntil = 0;
 let suppressSpecialClickUntil = 0;
+let refreshingInProgress = false;
 const ENTRY_ACTION_BUTTONS = {
   "open-tab": "open-entry-tab",
   "toggle-favorite": "toggle-entry-favorite",
@@ -198,7 +200,8 @@ async function load() {
     || "desktopActionTrigger" in storedPreferences;
   const migrateSimilarGrouping = typeof storedPreferences.groupSimilarEntries !== "boolean";
   const similarityLevel = normalizeSimilarityLevel(storedPreferences.similarityLevel, getSimilarityLevelFromPercent(storedPreferences.similarityThresholdPercent, DEFAULT_SIMILARITY_LEVEL));
-  const migrateSimilarityThreshold = storedPreferences.similarityLevel !== similarityLevel || "similarityThresholdPercent" in storedPreferences || "relatedThresholdPercent" in storedPreferences;
+  const similarityThresholdPercent = normalizeSimilarityThresholdPercent(storedPreferences.similarityThresholdPercent, similarityLevel);
+  const migrateSimilarityThreshold = storedPreferences.similarityLevel !== similarityLevel || storedPreferences.similarityThresholdPercent !== similarityThresholdPercent || "relatedThresholdPercent" in storedPreferences;
   const hasRefreshInterval = Number.isSafeInteger(storedPreferences.refreshIntervalMinutes) && storedPreferences.refreshIntervalMinutes >= 1;
   appState.feeds = storedFeeds.map((feed) => {
     const source = { ...feed };
@@ -223,6 +226,8 @@ async function load() {
     allowMultipleCategories: storedPreferences.allowMultipleCategories === true,
     groupSimilarEntries: storedPreferences.groupSimilarEntries !== false,
     similarityLevel,
+    similarityThresholdPercent,
+    similarityExcludedWords: Array.isArray(storedPreferences.similarityExcludedWords) ? storedPreferences.similarityExcludedWords.filter((word) => typeof word === "string") : [],
     entryDateFormat: ["short", "long", "iso"].includes(storedPreferences.entryDateFormat) ? storedPreferences.entryDateFormat : "short",
     refreshIntervalMinutes: hasRefreshInterval ? storedPreferences.refreshIntervalMinutes : 30,
     badgeTags: migrateBadgeTags
@@ -231,7 +236,6 @@ async function load() {
   };
   delete appState.preferences.desktopActionTrigger;
   delete appState.preferences.relatedThresholdPercent;
-  delete appState.preferences.similarityThresholdPercent;
   appState.selectedTags = migrateSelectedTags
     ? getAvailableTags()
     : [...new Set<string>(storedPreferences.selectedTags.filter((tag): tag is string => typeof tag === "string"))];
@@ -257,6 +261,7 @@ async function load() {
   $("entry-date-format").value = appState.preferences.entryDateFormat;
   $("group-similar-entries").checked = appState.preferences.groupSimilarEntries;
   $("similar-threshold").value = String(getSimilarityLevelIndex());
+  $("similarity-excluded-words").value = appState.preferences.similarityExcludedWords.join(", ");
   updateThresholdDisplay();
   const savedEntry = state.selectedEntry;
   const savedFeed = findDisplayFeed(savedEntry?.feedId);
@@ -526,7 +531,7 @@ function render() {
   entries.replaceChildren();
   const errorArea = $("feed-errors");
   errorArea.replaceChildren();
-  const errorFeeds = appState.feeds.filter((item) => item.error);
+  const errorFeeds = refreshingInProgress ? [] : appState.feeds.filter((item) => item.error);
   const currentErrorKeys = new Set<string>(errorFeeds.map((feed) => `${feed.id}:${feed.error}`));
   let dismissedErrorsChanged = false;
   for (const key of appState.dismissedFeedErrors) {
@@ -1114,6 +1119,8 @@ function getEntryBodyText(description = "") {
 // Controlador de interacción de lectura y detalle.
 
 function setRefreshing(isRefreshing) {
+  const wasRefreshing = refreshingInProgress;
+  refreshingInProgress = isRefreshing;
   const button = $("refresh");
   button.disabled = isRefreshing;
   button.classList.toggle("is-refreshing", isRefreshing);
@@ -1121,6 +1128,7 @@ function setRefreshing(isRefreshing) {
   const label = i18n(isRefreshing ? "refreshing" : "refreshFeeds", isRefreshing ? "Actualizando fuentes" : "Actualizar fuentes");
   button.setAttribute("aria-label", label);
   button.title = label;
+  if (wasRefreshing !== isRefreshing) render();
 }
 
 async function syncRefreshState() {

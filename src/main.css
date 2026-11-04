@@ -458,7 +458,7 @@ input:not([type="checkbox"]), select, textarea { display: block; width: 100%; mi
 .similarity-threshold-control.is-disabled input { cursor: not-allowed; }
 .threshold-label.is-disabled { opacity: .5; }
 .similarity-threshold-track { position: absolute; top: 12px; right: 7px; left: 7px; height: 4px; border-radius: 3px; background: var(--border); }
-.similarity-threshold-track #similarity-threshold-fill { position: absolute; z-index: 0; top: 0; left: 0; height: 4px; border-radius: 3px; background: var(--accent); }
+.similarity-threshold-track span { position: absolute; z-index: 0; top: 0; left: 0; height: 4px; border-radius: 3px; background: var(--accent); }
 .similarity-threshold-control input[type="range"] { position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: 28px; min-height: 0; margin: 0; border: 0; padding: 0; appearance: none; background: transparent; }
 .similarity-threshold-control input[type="range"]::-moz-range-track { height: 4px; border: 0; background: transparent; }
 .similarity-threshold-control input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: 2px solid var(--surface); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--accent); cursor: grab; pointer-events: auto; }

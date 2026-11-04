@@ -33,6 +33,15 @@
         </div>
         <div id="similarity-level-labels" class="similarity-level-labels" aria-hidden="true"></div>
         <p id="similarity-level-help" class="hint"></p>
+        <div id="similarity-percent-setting">
+          <div id="similarity-percent-label" class="threshold-label"><label for="similarity-percent" data-i18n="similarityPercent">Porcentaje mínimo de coincidencia</label><output id="similarity-percent-value" for="similarity-percent"></output></div>
+          <div id="similarity-percent-control" class="similarity-threshold-control">
+            <div class="similarity-threshold-track"><span id="similarity-percent-fill"></span></div>
+            <input id="similarity-percent" type="range" min="0" max="100" step="1">
+          </div>
+          <label for="similarity-excluded-words"><span data-i18n="similarityExcludedWords">Palabras excluidas de la comparación</span><textarea id="similarity-excluded-words" rows="2" aria-describedby="similarity-excluded-words-hint"></textarea></label>
+          <p id="similarity-excluded-words-hint" class="hint" data-i18n="similarityExcludedWordsHint">Separa las palabras con comas o espacios. Se ignoran al comparar titulares.</p>
+        </div>
       </section>
       <section class="options-section">
         <h3 data-i18n="entryContent">Contenido de la entrada</h3>

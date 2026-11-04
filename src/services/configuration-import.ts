@@ -5,7 +5,8 @@ import { normalizeActionShortcut } from "./action-shortcut";
 import {
   DEFAULT_SIMILARITY_LEVEL,
   getSimilarityLevelFromPercent,
-  normalizeSimilarityLevel
+  normalizeSimilarityLevel,
+  normalizeSimilarityThresholdPercent
 } from "../models/similarity-level";
 import type { RSSFeed } from "../models/feed";
 import type { RSSFeedItem } from "../models/feed-item";
@@ -113,7 +114,8 @@ export async function importConfiguration(data: unknown): Promise<{ feeds: numbe
     preferences.allowMultipleCategories = incomingPreferences.allowMultipleCategories === true;
     preferences.groupSimilarEntries = typeof incomingPreferences.groupSimilarEntries === "boolean" ? incomingPreferences.groupSimilarEntries : currentGrouping !== false;
     preferences.similarityLevel = normalizeSimilarityLevel(incomingPreferences.similarityLevel, getSimilarityLevelFromPercent(incomingPreferences.similarityThresholdPercent, preferences.similarityLevel || DEFAULT_SIMILARITY_LEVEL));
-    delete preferences.similarityThresholdPercent;
+    preferences.similarityThresholdPercent = normalizeSimilarityThresholdPercent(incomingPreferences.similarityThresholdPercent, preferences.similarityLevel);
+    preferences.similarityExcludedWords = Array.isArray(incomingPreferences.similarityExcludedWords) ? incomingPreferences.similarityExcludedWords.filter((word): word is string => typeof word === "string") : [];
     preferences.entryDateFormat = ["short", "long", "iso"].includes(incomingPreferences.entryDateFormat) ? incomingPreferences.entryDateFormat : preferences.entryDateFormat;
     preferences.refreshIntervalMinutes = Number.isSafeInteger(incomingPreferences.refreshIntervalMinutes) && incomingPreferences.refreshIntervalMinutes >= 1
       ? incomingPreferences.refreshIntervalMinutes

@@ -28,7 +28,7 @@ const refreshService = RSSRefreshService.create({
   saveRefreshResult: async (result) => {
     const { preferences = {} } = await dataRepository.read("preferences");
     if (preferences.groupSimilarEntries === false) return dataRepository.write(result);
-    const similarGroupsCache = computeSimilarGroups(getFeedEntries(result.feeds), preferences.similarityLevel || DEFAULT_SIMILARITY_LEVEL);
+    const similarGroupsCache = computeSimilarGroups(getFeedEntries(result.feeds), preferences.similarityLevel || DEFAULT_SIMILARITY_LEVEL, preferences.similarityThresholdPercent, Array.isArray(preferences.similarityExcludedWords) ? preferences.similarityExcludedWords.filter((word) => typeof word === "string") : []);
     return dataRepository.write({ ...result, similarGroupsCache });
   },
   notifyRefreshing: () => browser.runtime.sendMessage({ type: "refreshing" }).catch(() => {}),

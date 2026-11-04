@@ -22,11 +22,11 @@
  *    La proporción mínima es {@link MIN_LINKED_PAIR_SHARE}.
  *
  * Niveles
- * - «Relacionadas» ({@link SIMILARITY_LEVELS.related}): el nivel más amplio; compara titulares con su umbral, agrega
- *   coincidencias de categorías RSS y no limita fechas ni fuentes.
+ * - «Relacionadas» ({@link SIMILARITY_LEVELS.related}): aplica el criterio de titulares de «Parecidas» y agrega
+ *   coincidencias de categorías RSS.
  * - «Parecidas» ({@link SIMILARITY_LEVELS.slightly-similar}): eleva el umbral; permite cualquier fecha y fuente.
- * - «Similares» ({@link SIMILARITY_LEVELS.somewhat-similar}): eleva el umbral, limita el intervalo y compara titulares
- *   entre fuentes distintas; evita cadenas débiles y duplicados distintos de una misma fuente.
+ * - «Similares» ({@link SIMILARITY_LEVELS.somewhat-similar}): aplica el criterio de «Parecidas» con un límite de tiempo
+ *   entre publicaciones; evita cadenas débiles.
  * - «Idénticas» ({@link SIMILARITY_LEVELS.identical}): criterio exacto de dominio y ruta; esos enlaces también se agrupan
  *   en los niveles menos estrictos.
  *
@@ -61,7 +61,7 @@ type GroupingEntry = {
   feed?: { id?: string; url?: string; title?: string;[key: string]: any };
   item: { date?: string; title?: string; url?: string; categories?: string[];[key: string]: any };
 };
-type GroupingOptions = Partial<SimilarityRules> & { level: SimilarityLevel };
+type GroupingOptions = Partial<SimilarityRules> & { level: SimilarityLevel; excludedWords?: string[] };
 
 //#region Configuración y niveles de similitud
 /** Longitud mínima del titular para usarlo en comparaciones por trigramas. @see {@link getTitleSimilarity} */
@@ -162,7 +162,7 @@ function getTimestamp(value) {
 }
 
 function groupEntries(entries: GroupingEntry[], groupingOptions: GroupingOptions) {
-  const { level, ...overrides } = groupingOptions;
+  const { level, excludedWords = [], ...overrides } = groupingOptions;
   const options: SimilarityRules = { ...SIMILARITY_LEVELS[level].rules, ...overrides };
   const titleSimilarityThreshold = normalizeThreshold(options.similarityThreshold, DEFAULT_SIMILARITY_THRESHOLD);
   // Las versiones de una misma noticia se publican casi a la vez; más separadas suelen ser otra entrega de una serie.
@@ -190,7 +190,8 @@ function groupEntries(entries: GroupingEntry[], groupingOptions: GroupingOptions
     lastDates[leftRoot] = lastDate;
     return true;
   };
-  const titleKeys = entries.map(({ item }) => normalizeTitle(item.title));
+  const excluded = new Set(excludedWords.flatMap((word) => normalizeTitle(word).split(" ")).filter(Boolean));
+  const titleKeys = entries.map(({ item }) => normalizeTitle(item.title).split(" ").filter((word) => !excluded.has(word)).join(" "));
   const entryOrder = new Map<GroupingEntry, number>(entries.map((entry, index) => [entry, index]));
   const collectGroups = () => {
     const groups = new Map();
