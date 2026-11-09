@@ -37,16 +37,7 @@ function normalizeDateRange(value: unknown): RSSPreferences["entryDateRange"] {
 }
 
 export async function importConfiguration(data: unknown): Promise<{ feeds: number; favorites: number }> {
-  if (!Array.isArray(data) && (!data || typeof data !== "object")) {
-    throw new Error(i18n("invalidJsonRoot", "El archivo debe contener un objeto JSON o una lista de fuentes."));
-  }
-
-  const backup = Array.isArray(data) ? null : data as Record<string, any>;
-  const incomingFeeds = Array.isArray(data) ? data : backup?.feeds;
-  const incomingFavorites = Array.isArray(backup?.favorites) ? backup.favorites : [];
-  if (!Array.isArray(incomingFeeds) && !(incomingFeeds == null && Array.isArray(backup?.favorites))) {
-    throw new Error(i18n("invalidFeedList", "El JSON no contiene una lista de fuentes válida."));
-  }
+  const { backup, incomingFeeds, incomingFavorites } = parseImportedData(data);
 
   const { feeds: currentFeeds = [], favorites: currentFavorites = [], preferences: currentPreferences = {} } = await dataRepository.read(["feeds", "favorites", "preferences"]);
   const preferences: RSSPreferences = {
@@ -68,20 +59,7 @@ export async function importConfiguration(data: unknown): Promise<{ feeds: numbe
     ...currentPreferences
   };
   const existingTags = new Map(currentFeeds.flatMap((feed) => feed.tags || []).map((tag) => [tag.toLocaleLowerCase(), tag]));
-  const importedFeeds: RSSFeed[] = (incomingFeeds || [])
-    .filter((feed) => feed?.title && feed?.url)
-    .map((feed) => {
-      const tags = parseTags(feed.tags, existingTags);
-      return {
-        id: backup && typeof feed.id === "string" ? feed.id : crypto.randomUUID(),
-        title: feed.title,
-        url: feed.url,
-        tags: tags.length ? tags : ["General"],
-        items: [],
-        visits: 0,
-        initialized: false
-      };
-    });
+  const importedFeeds = normalizeImportedFeeds(incomingFeeds, backup, existingTags);
   const importedFavorites: RSSFeedItem[] = incomingFavorites
     .filter((item) => item?.title && isSafeFavoriteUrl(item.url))
     .map((item) => ({ ...item, id: item.id || crypto.randomUUID(), unread: false }));
@@ -95,41 +73,55 @@ export async function importConfiguration(data: unknown): Promise<{ feeds: numbe
 
   const incomingPreferences = backup?.preferences && typeof backup.preferences === "object" ? backup.preferences : null;
   const incomingFilters = backup?.filters && typeof backup.filters === "object" ? backup.filters : incomingPreferences;
-  if (incomingPreferences) {
-    const currentGrouping = preferences.groupSimilarEntries;
-    Object.assign(preferences, incomingPreferences);
-    delete preferences.relatedThresholdPercent;
-    preferences.mediaDisplay = incomingPreferences.mediaDisplay === "text" ? "text" : "media";
-    preferences.showCategoriesInList = incomingPreferences.showCategoriesInList === true;
-    preferences.categorySpecialAction = ["select-only", "toggle-notifications", "mark-read", "mark-unshown-read"].includes(incomingPreferences.categorySpecialAction)
-      ? incomingPreferences.categorySpecialAction
-      : "mark-read";
-    preferences.entrySpecialAction = ["open-tab", "toggle-favorite", "toggle-read", "mark-following-read", "mark-following-unread", "mark-similars-read", "mark-similars-unread"].includes(incomingPreferences.entrySpecialAction)
-      ? incomingPreferences.entrySpecialAction
-      : "mark-similars-read";
-    preferences.categoryActionShortcut = normalizeActionShortcut(incomingPreferences.categoryActionShortcut, incomingPreferences.desktopActionTrigger);
-    preferences.entryActionShortcut = normalizeActionShortcut(incomingPreferences.entryActionShortcut, incomingPreferences.desktopActionTrigger);
-    delete preferences.desktopActionTrigger;
-    preferences.scaleCategoriesByUnread = incomingPreferences.scaleCategoriesByUnread === true;
-    preferences.allowMultipleCategories = incomingPreferences.allowMultipleCategories === true;
-    preferences.groupSimilarEntries = typeof incomingPreferences.groupSimilarEntries === "boolean" ? incomingPreferences.groupSimilarEntries : currentGrouping !== false;
-    preferences.similarityLevel = normalizeSimilarityLevel(incomingPreferences.similarityLevel, getSimilarityLevelFromPercent(incomingPreferences.similarityThresholdPercent, preferences.similarityLevel || DEFAULT_SIMILARITY_LEVEL));
-    preferences.similarityThresholdPercent = normalizeSimilarityThresholdPercent(incomingPreferences.similarityThresholdPercent, preferences.similarityLevel);
-    preferences.similarityExcludedWords = Array.isArray(incomingPreferences.similarityExcludedWords) ? incomingPreferences.similarityExcludedWords.filter((word): word is string => typeof word === "string") : [];
-    preferences.entryDateFormat = ["short", "long", "iso"].includes(incomingPreferences.entryDateFormat) ? incomingPreferences.entryDateFormat : preferences.entryDateFormat;
-    preferences.refreshIntervalMinutes = Number.isSafeInteger(incomingPreferences.refreshIntervalMinutes) && incomingPreferences.refreshIntervalMinutes >= 1
-      ? incomingPreferences.refreshIntervalMinutes
-      : 30;
-    preferences.badgeTags = Array.isArray(incomingPreferences.badgeTags)
-      ? [...new Set<string>(incomingPreferences.badgeTags.filter((tag): tag is string => typeof tag === "string" && availableTags.has(tag)))]
-      : (preferences.badgeTags || []).filter((tag) => availableTags.has(tag));
-  }
+  if (incomingPreferences) applyImportedPreferences(preferences, incomingPreferences, availableTags);
   delete preferences.desktopActionTrigger;
   if (Array.isArray(backup?.categories)) {
     const categoryOrder = [...new Set<string>(backup.categories.filter((tag): tag is string => typeof tag === "string" && availableTags.has(tag)))];
     preferences.categoryOrder = [...categoryOrder, ...[...availableTags].filter((tag) => !categoryOrder.includes(tag))];
   }
 
+  applyImportedFilters(preferences, incomingFilters, availableTags, newTags);
+
+  await dataRepository.write({
+    feeds,
+    favorites,
+    preferences,
+    importNotice: `${i18n("importSummary", "Importación completada:")} ${importedFeeds.length} ${i18n("feedsAnd", "fuentes y")} ${importedFavorites.length} ${i18n("favoritesCount", "favoritos.")}`
+  });
+  return { feeds: importedFeeds.length, favorites: importedFavorites.length };
+}
+
+function applyImportedPreferences(preferences: RSSPreferences, incomingPreferences: any, availableTags: Set<string>) {
+  const currentGrouping = preferences.groupSimilarEntries;
+  Object.assign(preferences, incomingPreferences);
+  delete preferences.relatedThresholdPercent;
+  preferences.mediaDisplay = incomingPreferences.mediaDisplay === "text" ? "text" : "media";
+  preferences.showCategoriesInList = incomingPreferences.showCategoriesInList === true;
+  preferences.categorySpecialAction = ["select-only", "toggle-notifications", "mark-read", "mark-unshown-read"].includes(incomingPreferences.categorySpecialAction)
+    ? incomingPreferences.categorySpecialAction
+    : "mark-read";
+  preferences.entrySpecialAction = ["open-tab", "toggle-favorite", "toggle-read", "mark-following-read", "mark-following-unread", "mark-similars-read", "mark-similars-unread"].includes(incomingPreferences.entrySpecialAction)
+    ? incomingPreferences.entrySpecialAction
+    : "mark-similars-read";
+  preferences.categoryActionShortcut = normalizeActionShortcut(incomingPreferences.categoryActionShortcut, incomingPreferences.desktopActionTrigger);
+  preferences.entryActionShortcut = normalizeActionShortcut(incomingPreferences.entryActionShortcut, incomingPreferences.desktopActionTrigger);
+  delete preferences.desktopActionTrigger;
+  preferences.scaleCategoriesByUnread = incomingPreferences.scaleCategoriesByUnread === true;
+  preferences.allowMultipleCategories = incomingPreferences.allowMultipleCategories === true;
+  preferences.groupSimilarEntries = typeof incomingPreferences.groupSimilarEntries === "boolean" ? incomingPreferences.groupSimilarEntries : currentGrouping !== false;
+  preferences.similarityLevel = normalizeSimilarityLevel(incomingPreferences.similarityLevel, getSimilarityLevelFromPercent(incomingPreferences.similarityThresholdPercent, preferences.similarityLevel || DEFAULT_SIMILARITY_LEVEL));
+  preferences.similarityThresholdPercent = normalizeSimilarityThresholdPercent(incomingPreferences.similarityThresholdPercent, preferences.similarityLevel);
+  preferences.similarityExcludedWords = Array.isArray(incomingPreferences.similarityExcludedWords) ? incomingPreferences.similarityExcludedWords.filter((word): word is string => typeof word === "string") : [];
+  preferences.entryDateFormat = ["short", "long", "iso"].includes(incomingPreferences.entryDateFormat) ? incomingPreferences.entryDateFormat : preferences.entryDateFormat;
+  preferences.refreshIntervalMinutes = Number.isSafeInteger(incomingPreferences.refreshIntervalMinutes) && incomingPreferences.refreshIntervalMinutes >= 1
+    ? incomingPreferences.refreshIntervalMinutes
+    : 30;
+  preferences.badgeTags = Array.isArray(incomingPreferences.badgeTags)
+    ? [...new Set<string>(incomingPreferences.badgeTags.filter((tag): tag is string => typeof tag === "string" && availableTags.has(tag)))]
+    : (preferences.badgeTags || []).filter((tag) => availableTags.has(tag));
+}
+
+function applyImportedFilters(preferences: RSSPreferences, incomingFilters: any, availableTags: Set<string>, newTags: string[]) {
   let selectedTags: string[];
   if (incomingFilters) {
     preferences.unreadOnly = incomingFilters.unreadOnly !== false;
@@ -148,11 +140,36 @@ export async function importConfiguration(data: unknown): Promise<{ feeds: numbe
   }
   preferences.selectedTags = selectedTags;
 
-  await dataRepository.write({
-    feeds,
-    favorites,
-    preferences,
-    importNotice: `${i18n("importSummary", "Importación completada:")} ${importedFeeds.length} ${i18n("feedsAnd", "fuentes y")} ${importedFavorites.length} ${i18n("favoritesCount", "favoritos.")}`
-  });
-  return { feeds: importedFeeds.length, favorites: importedFavorites.length };
+}
+
+function normalizeImportedFeeds(incomingFeeds: any[], backup: Record<string, any> | null, existingTags: Map<string, string>): RSSFeed[] {
+  return (incomingFeeds || [])
+    .filter((feed) => feed?.title && feed?.url)
+    .map((feed) => {
+      const tags = parseTags(feed.tags, existingTags);
+      return {
+        id: backup && typeof feed.id === "string" ? feed.id : crypto.randomUUID(),
+        title: feed.title,
+        url: feed.url,
+        tags: tags.length ? tags : ["General"],
+        items: [],
+        visits: 0,
+        initialized: false
+      };
+    });
+}
+
+function parseImportedData(data: unknown) {
+  if (!Array.isArray(data) && (!data || typeof data !== "object")) {
+    throw new Error(i18n("invalidJsonRoot", "El archivo debe contener un objeto JSON o una lista de fuentes."));
+  }
+
+  const backup = Array.isArray(data) ? null : data as Record<string, any>;
+  const incomingFeeds = Array.isArray(data) ? data : backup?.feeds;
+  const incomingFavorites = Array.isArray(backup?.favorites) ? backup.favorites : [];
+  if (!Array.isArray(incomingFeeds) && !(incomingFeeds == null && Array.isArray(backup?.favorites))) {
+    throw new Error(i18n("invalidFeedList", "El JSON no contiene una lista de fuentes válida."));
+  }
+
+  return { backup, incomingFeeds, incomingFavorites };
 }

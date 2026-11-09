@@ -66,16 +66,7 @@ $("feed-form").onsubmit = async (event) => {
       initialized: sameUrl ? previous.initialized : true,
       error: ""
     };
-    const existingTags = new Set(getAvailableTags());
-    appState.feeds = previous ? appState.feeds.map((item) => item.id === id ? feed : item) : [...appState.feeds, feed];
-    const availableTags = new Set(getAvailableTags());
-    const newTags = [...availableTags].filter((tag) => !existingTags.has(tag));
-    const currentSelection = [...new Set([...appState.selectedTags.filter((tag) => availableTags.has(tag)), ...newTags])];
-    appState.selectedTags = appState.preferences.allowMultipleCategories === false
-      ? newTags.length ? [newTags[0]] : currentSelection.slice(0, 1)
-      : currentSelection;
-    appState.preferences.selectedTags = appState.selectedTags;
-    appState.preferences.badgeTags = appState.preferences.badgeTags.filter((tag) => availableTags.has(tag));
+    updateFeedSelection(previous, feed, id);
     renderTagSuggestions();
     await save();
     await dataRepository.delete(["feedDraft", "pendingFeedLink"]);
@@ -130,3 +121,16 @@ $("login").onclick = () => {
   if (!["http:", "https:"].includes(feedUrl.protocol)) return alert(i18n("httpUrlProtocol", "La URL debe empezar por http:// o https://."));
   browser.tabs.create({ url: feedUrl.origin });
 };
+
+function updateFeedSelection(previous, feed, id) {
+  const existingTags = new Set(getAvailableTags());
+  appState.feeds = previous ? appState.feeds.map((item) => item.id === id ? feed : item) : [...appState.feeds, feed];
+  const availableTags = new Set(getAvailableTags());
+  const newTags = [...availableTags].filter((tag) => !existingTags.has(tag));
+  const currentSelection = [...new Set([...appState.selectedTags.filter((tag) => availableTags.has(tag)), ...newTags])];
+  appState.selectedTags = appState.preferences.allowMultipleCategories === false
+    ? newTags.length ? [newTags[0]] : currentSelection.slice(0, 1)
+    : currentSelection;
+  appState.preferences.selectedTags = appState.selectedTags;
+  appState.preferences.badgeTags = appState.preferences.badgeTags.filter((tag) => availableTags.has(tag));
+}

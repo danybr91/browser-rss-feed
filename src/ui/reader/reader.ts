@@ -178,143 +178,9 @@ async function load() {
     await dataRepository.delete("importNotice");
     showNotification(state.importNotice);
   }
-  const storedFeeds = state.feeds || [];
-  const storedPreferences = state.preferences || {};
-  const migrateBadgeTags = !Array.isArray(storedPreferences.badgeTags);
-  const migrateSelectedTags = !Array.isArray(storedPreferences.selectedTags);
-  const migrateCategorySelection = typeof storedPreferences.allowMultipleCategories !== "boolean";
-  const migrateCategorySize = typeof storedPreferences.scaleCategoriesByUnread !== "boolean";
-  const migrateCategoryDisplay = typeof storedPreferences.showCategoriesInList !== "boolean";
-  const categorySpecialAction = ["select-only", "toggle-notifications", "mark-read", "mark-unshown-read"].includes(storedPreferences.categorySpecialAction)
-    ? storedPreferences.categorySpecialAction
-    : "mark-read";
-  const entrySpecialAction = ["open-tab", "toggle-favorite", "toggle-read", "mark-following-read", "mark-following-unread", "mark-similars-read", "mark-similars-unread"].includes(storedPreferences.entrySpecialAction)
-    ? storedPreferences.entrySpecialAction
-    : "mark-similars-read";
-  const categoryActionShortcut = normalizeActionShortcut(storedPreferences.categoryActionShortcut, storedPreferences.desktopActionTrigger);
-  const entryActionShortcut = normalizeActionShortcut(storedPreferences.entryActionShortcut, storedPreferences.desktopActionTrigger);
-  const migrateSpecialActions = storedPreferences.categorySpecialAction !== categorySpecialAction
-    || storedPreferences.entrySpecialAction !== entrySpecialAction
-    || JSON.stringify(storedPreferences.categoryActionShortcut) !== JSON.stringify(categoryActionShortcut)
-    || JSON.stringify(storedPreferences.entryActionShortcut) !== JSON.stringify(entryActionShortcut)
-    || "desktopActionTrigger" in storedPreferences;
-  const migrateSimilarGrouping = typeof storedPreferences.groupSimilarEntries !== "boolean";
-  const similarityLevel = normalizeSimilarityLevel(storedPreferences.similarityLevel, getSimilarityLevelFromPercent(storedPreferences.similarityThresholdPercent, DEFAULT_SIMILARITY_LEVEL));
-  const similarityThresholdPercent = normalizeSimilarityThresholdPercent(storedPreferences.similarityThresholdPercent, similarityLevel);
-  const migrateSimilarityThreshold = storedPreferences.similarityLevel !== similarityLevel || storedPreferences.similarityThresholdPercent !== similarityThresholdPercent || "relatedThresholdPercent" in storedPreferences;
-  const hasRefreshInterval = Number.isSafeInteger(storedPreferences.refreshIntervalMinutes) && storedPreferences.refreshIntervalMinutes >= 1;
-  appState.feeds = storedFeeds.map((feed) => {
-    const source = { ...feed };
-    delete source.notify;
-    return { ...source, tags: Array.isArray(feed.tags) && feed.tags.length ? feed.tags : ["General"] };
-  });
-  appState.preferences = {
-    ...storedPreferences,
-    // Por defecto se ocultan las entradas leídas; solo se muestran si se desactiva explícitamente.
-    unreadOnly: storedPreferences.unreadOnly !== false,
-    similarOnly: storedPreferences.similarOnly === true,
-    entryOrder: storedPreferences.entryOrder === "asc" ? "asc" : "desc",
-    entrySearch: typeof storedPreferences.entrySearch === "string" ? storedPreferences.entrySearch : "",
-    entryDateRange: normalizeEntryDateRange(storedPreferences.entryDateRange),
-    mediaDisplay: storedPreferences.mediaDisplay === "text" ? "text" : "media",
-    showCategoriesInList: storedPreferences.showCategoriesInList === true,
-    categorySpecialAction,
-    entrySpecialAction,
-    categoryActionShortcut,
-    entryActionShortcut,
-    scaleCategoriesByUnread: storedPreferences.scaleCategoriesByUnread === true,
-    allowMultipleCategories: storedPreferences.allowMultipleCategories === true,
-    groupSimilarEntries: storedPreferences.groupSimilarEntries !== false,
-    similarityLevel,
-    similarityThresholdPercent,
-    similarityExcludedWords: Array.isArray(storedPreferences.similarityExcludedWords) ? storedPreferences.similarityExcludedWords.filter((word) => typeof word === "string") : [],
-    entryDateFormat: ["short", "long", "iso"].includes(storedPreferences.entryDateFormat) ? storedPreferences.entryDateFormat : "short",
-    refreshIntervalMinutes: hasRefreshInterval ? storedPreferences.refreshIntervalMinutes : 30,
-    badgeTags: migrateBadgeTags
-      ? [...new Set(storedFeeds.filter((feed) => feed.notify).flatMap((feed) => feed.tags?.length ? feed.tags : ["General"]))]
-      : storedPreferences.badgeTags.filter((tag) => typeof tag === "string")
-  };
-  delete appState.preferences.desktopActionTrigger;
-  delete appState.preferences.relatedThresholdPercent;
-  appState.selectedTags = migrateSelectedTags
-    ? getAvailableTags()
-    : [...new Set<string>(storedPreferences.selectedTags.filter((tag): tag is string => typeof tag === "string"))];
-  if (!appState.preferences.allowMultipleCategories) {
-    const availableTags = getAvailableTags();
-    appState.selectedTags = appState.selectedTags.length === availableTags.length
-      ? []
-      : appState.selectedTags.slice(0, 1);
-  }
-  appState.preferences.selectedTags = appState.selectedTags;
-  $("entry-search").value = appState.preferences.entrySearch;
-  $("clear-entry-search").hidden = !appState.preferences.entrySearch;
-  renderEntryDateRangeFilter();
-  $("refresh-interval").value = String(appState.preferences.refreshIntervalMinutes);
-  $("media-display").value = appState.preferences.mediaDisplay;
-  $("show-categories-in-list").checked = appState.preferences.showCategoriesInList;
-  $("category-special-action").value = appState.preferences.categorySpecialAction;
-  $("entry-special-action").value = appState.preferences.entrySpecialAction;
-  renderActionShortcut("categoryActionShortcut", categoryActionShortcut);
-  renderActionShortcut("entryActionShortcut", entryActionShortcut);
-  $("scale-categories-by-unread").checked = appState.preferences.scaleCategoriesByUnread;
-  $("allow-multiple-categories").checked = appState.preferences.allowMultipleCategories;
-  $("entry-date-format").value = appState.preferences.entryDateFormat;
-  $("group-similar-entries").checked = appState.preferences.groupSimilarEntries;
-  $("similar-threshold").value = String(getSimilarityLevelIndex());
-  $("similarity-excluded-words").value = appState.preferences.similarityExcludedWords.join(", ");
-  updateThresholdDisplay();
-  const savedEntry = state.selectedEntry;
-  const savedFeed = findDisplayFeed(savedEntry?.feedId);
-  const savedItem = savedFeed?.items?.find((item) => item.id === savedEntry?.itemId);
-  const savedFeedMatches = savedFeed?.id === FAVORITES_FEED_ID || Boolean(savedFeed && matchesCategorySelection(savedFeed));
-  const savedFeedVisible = savedFeedMatches;
-  if (savedItem && savedFeedVisible) {
-    appState.selectedEntryId = savedItem.id;
-    appState.selectedEntryFeedId = savedFeed.id;
-    appState.showingFavorites = savedFeed.id === FAVORITES_FEED_ID;
-  } else {
-    appState.selectedEntryId = "";
-    appState.selectedEntryFeedId = "";
-    if (state.selectedEntry) await dataRepository.delete("selectedEntry");
-  }
-  delete appState.preferences.view;
-  delete appState.preferences.size;
-  delete appState.preferences.invertCategoryFilter;
-  if (migrateBadgeTags || migrateSelectedTags || migrateCategorySelection || migrateCategorySize || migrateCategoryDisplay || migrateSpecialActions || migrateSimilarGrouping || migrateSimilarityThreshold || !hasRefreshInterval || storedFeeds.some((feed) => !feed.tags?.length || "notify" in feed) || "view" in storedPreferences || "size" in storedPreferences) {
-    await dataRepository.write({ feeds: appState.feeds, preferences: appState.preferences });
-  }
+  await restoreReaderState(state);
   renderTagSuggestions();
-  const draft = state.feedDraft;
-  if ((draft || state.pendingFeedLink) && state.selectedEntry) await clearSelectedEntry();
-  if (draft || state.pendingFeedLink) {
-    $("feed-id").value = draft?.id || "";
-    $("feed-title").value = draft?.title || state.pendingFeedLink?.title || "";
-    $("feed-url").value = draft?.url || state.pendingFeedLink?.url || "";
-    $("feed-tags").value = draft?.tags || "";
-    renderTagSuggestions();
-    $("reader").hidden = true;
-    $("manager").hidden = false;
-    showManagerPage("source-form");
-    requestAnimationFrame(() => {
-      $("manager").scrollTop = draft?.scrollTop || 0;
-      if (!draft && state.pendingFeedLink) $("feed-tags").focus();
-    });
-    await dataRepository.delete("pendingFeedLink");
-  } else {
-    const readerUrl = new URL(location.href);
-    const returnPage = readerUrl.searchParams.get(RETURN_MANAGER_PAGE_PARAM);
-    if (returnPage) {
-      readerUrl.searchParams.delete(RETURN_MANAGER_PAGE_PARAM);
-      history.replaceState(null, "", readerUrl);
-    }
-    if (returnPage && returnPage !== "source-form") {
-      pushCurrentView();
-      appState.showingFavorites = false;
-      $("reader").hidden = true;
-      $("manager").hidden = false;
-      showManagerPage(returnPage);
-    }
-  }
+  await restoreReaderPage(state);
   renderFeedList();
   render();
 }
@@ -373,147 +239,9 @@ function createCategoryPill(category, size, isAll = false) {
   pill.type = "button";
   pill.className = `pill${notificationsEnabled ? " pill-notify" : ""}${isAll ? " pill-all" : ""}`;
   pill.style.setProperty("--pill-scale", String(isAll ? CATEGORY_SIZE_MIN / 13 : size / 13));
-  if (!isAll) {
-    pill.draggable = true;
-    pill.dataset.categoryTag = category.tag;
-    pill.addEventListener("dragstart", (event) => {
-      const nav = pill.parentElement!;
-      const categoryPills = [...nav.querySelectorAll<HTMLButtonElement>(".pill[data-category-tag]")];
-      const rowHeights = new Map<number, number>();
-      for (const categoryPill of categoryPills) {
-        rowHeights.set(categoryPill.offsetTop, Math.max(rowHeights.get(categoryPill.offsetTop) || 0, categoryPill.offsetHeight));
-      }
-      for (const categoryPill of categoryPills) {
-        const extraHeight = (rowHeights.get(categoryPill.offsetTop)! - categoryPill.offsetHeight) / 2;
-        categoryPill.style.setProperty("--drop-area-extra", `${extraHeight}px`);
-        categoryPill.classList.add("is-drop-zone");
-      }
-      event.dataTransfer?.setData("text/plain", category.tag);
-      if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
-      pill.classList.add("is-dragging");
-    });
-    pill.addEventListener("dragover", (event) => {
-      event.preventDefault();
-      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-      pill.classList.toggle("drop-before", event.clientX < pill.getBoundingClientRect().left + pill.offsetWidth / 2);
-      pill.classList.toggle("drop-after", !pill.classList.contains("drop-before"));
-    });
-    pill.addEventListener("dragleave", () => pill.classList.remove("drop-before", "drop-after"));
-    pill.addEventListener("drop", async (event) => {
-      event.preventDefault();
-      const draggedTag = event.dataTransfer?.getData("text/plain");
-      const nav = pill.parentElement!;
-      const tags = [...nav.querySelectorAll<HTMLButtonElement>(".pill[data-category-tag]")].map((button) => button.dataset.categoryTag!);
-      const fromIndex = tags.indexOf(draggedTag || "");
-      const targetIndex = tags.indexOf(category.tag);
-      if (fromIndex < 0 || fromIndex === targetIndex) return;
-      const insertAfter = event.clientX >= pill.getBoundingClientRect().left + pill.offsetWidth / 2;
-      tags.splice(fromIndex, 1);
-      const insertIndex = fromIndex < targetIndex
-        ? targetIndex - (insertAfter ? 0 : 1)
-        : targetIndex + (insertAfter ? 1 : 0);
-      tags.splice(insertIndex, 0, draggedTag!);
-      appState.preferences.categoryOrder = tags;
-      suppressCategoryClickUntil = Date.now() + 500;
-      const scrollTop = nav.scrollTop;
-      await save();
-      render();
-      nav.scrollTop = scrollTop;
-    });
-    pill.addEventListener("dragend", () => {
-      pill.classList.remove("is-dragging", "drop-before", "drop-after");
-      pill.parentElement?.querySelectorAll(".is-drop-zone, .drop-before, .drop-after").forEach((target) => {
-        target.classList.remove("is-drop-zone", "drop-before", "drop-after");
-        (target as HTMLElement).style.removeProperty("--drop-area-extra");
-      });
-    });
-  }
-  const label = document.createElement("span");
-  label.className = "pill-label";
-  label.textContent = isAll ? i18n("allCategories", "Todos") : category.tag;
-  pill.append(label);
-  if (notificationsEnabled) {
-    const notificationIcon = createIcon("bell");
-    notificationIcon.classList.add("pill-notification-icon");
-    pill.append(notificationIcon);
-  }
-  if (category.unread) {
-    const badge = document.createElement("span");
-    badge.className = "pill-badge";
-    badge.textContent = String(category.unread);
-    pill.append(badge);
-  }
-  const categorySelected = isAll ? !appState.selectedTags.length : appState.selectedTags.includes(category.tag);
-  if (tabMode) {
-    pill.setAttribute("role", "tab");
-    pill.setAttribute("aria-selected", String(categorySelected));
-    pill.tabIndex = categorySelected ? 0 : -1;
-  } else pill.setAttribute("aria-pressed", String(categorySelected));
-  const categoryName = isAll ? i18n("allCategories", "Todos") : category.tag;
-  pill.setAttribute("aria-label", `${categoryName}, ${i18n(categorySelected ? "selectedCategory" : "unselectedCategory", categorySelected ? "seleccionada" : "no seleccionada")}, ${i18n("unreadCount", "{0} entradas sin leer", String(category.unread))}${notificationsEnabled ? `, ${i18n("notificationActive", "notificación activa")}` : ""}`);
-  pill.title = isAll
-    ? i18n("showAllCategories", "Mostrar todas las categorías")
-    : tabMode
-      ? i18n("showCategoryTab", "Mostrar esta categoría")
-      : i18n(categorySelected ? "deselectingCategory" : "selectingCategory", categorySelected ? "Clic para quitar la selección · clic derecho para opciones" : "Clic para seleccionar · clic derecho para opciones");
-  if (notificationsEnabled) pill.title += ` · ${i18n("notificationsEnabled", "notificaciones activadas")}`;
-  pill.onclick = () => {
-    if (Date.now() < suppressCategoryClickUntil || Date.now() < suppressSpecialClickUntil) return;
-    if (isAll) {
-      void updateCategorySelection([]);
-      return;
-    }
-    if (tabMode) {
-      void applyCategorySelection(category.tag, true);
-      return;
-    }
-    if (appState.categoryClickTimer) {
-      clearTimeout(appState.categoryClickTimer);
-      appState.categoryClickTimer = null;
-      if (appState.pendingCategoryTag !== category.tag) {
-        void applyCategorySelection(appState.pendingCategoryTag);
-      } else {
-        appState.pendingCategoryTag = "";
-        return;
-      }
-    }
-    appState.pendingCategoryTag = category.tag;
-    appState.categoryClickTimer = setTimeout(() => {
-      appState.categoryClickTimer = null;
-      appState.pendingCategoryTag = "";
-      void applyCategorySelection(category.tag);
-    }, 250);
-  };
-  const selectOnly = () => {
-    if (appState.categoryClickTimer) clearTimeout(appState.categoryClickTimer);
-    appState.categoryClickTimer = null;
-    appState.pendingCategoryTag = "";
-    void applyCategorySelection(category.tag, true);
-  };
-  const performSpecialAction = (event: MouseEvent) => {
-    event.preventDefault();
-    const action = appState.preferences.categorySpecialAction || "mark-read";
-    if (action === "select-only") {
-      if (isAll) void updateCategorySelection([]);
-      else selectOnly();
-      return;
-    }
-    showCategoryContextMenu(event, isAll ? "" : category.tag);
-    $("category-context-menu").hidden = true;
-    if (action === "toggle-notifications") {
-      const toggle = $("toggle-category-badge");
-      toggle.checked = !toggle.checked;
-      toggle.dispatchEvent(new Event("change", { bubbles: true }));
-    } else if (action === "mark-read") {
-      $("mark-category-read").click();
-    } else if (action === "mark-unshown-read") {
-      $("mark-category-unshown-read").click();
-    }
-  };
-  if (!isAll && allowMultiple) pill.ondblclick = selectOnly;
-  registerSpecialActionTriggers(pill, appState.preferences.categoryActionShortcut || { type: "mouse", button: 0, modifiers: ["ctrlOrMeta"] }, performSpecialAction);
-  registerSwipeAction(pill, performSpecialAction);
-  pill.addEventListener("contextmenu", (event) => showCategoryContextMenu(event, category.tag));
+  if (!isAll) registerCategoryDrag(pill, category);
+  renderCategoryPillContent(pill, category, isAll, notificationsEnabled, tabMode);
+  registerCategoryActions(pill, category, isAll, allowMultiple, tabMode);
   return pill;
 }
 
@@ -529,47 +257,7 @@ function render() {
     .map((group) => group.dataset.similarRootKey)
     .filter(Boolean));
   entries.replaceChildren();
-  const errorArea = $("feed-errors");
-  errorArea.replaceChildren();
-  const errorFeeds = refreshingInProgress ? [] : appState.feeds.filter((item) => item.error);
-  const currentErrorKeys = new Set<string>(errorFeeds.map((feed) => `${feed.id}:${feed.error}`));
-  let dismissedErrorsChanged = false;
-  for (const key of appState.dismissedFeedErrors) {
-    if (!currentErrorKeys.has(key)) {
-      appState.dismissedFeedErrors.delete(key);
-      dismissedErrorsChanged = true;
-    }
-  }
-  if (dismissedErrorsChanged) dataRepository.write({ dismissedFeedErrors: [...appState.dismissedFeedErrors] });
-  for (const feed of errorFeeds) {
-    const key = `${feed.id}:${feed.error}`;
-    if (appState.dismissedFeedErrors.has(key)) continue;
-    const error = document.createElement("div");
-    error.className = "feed-error";
-    const message = document.createElement("span");
-    message.className = "feed-error-message";
-    message.textContent = `${i18n("updateFailed", "No se pudo actualizar")} ${feed.title}: ${feed.error}`;
-    const dismiss = document.createElement("button");
-    dismiss.type = "button";
-    dismiss.className = "feed-error-dismiss";
-    dismiss.setAttribute("aria-label", i18n("closeNotice", "Cerrar aviso; Mayús y clic para cerrar todos los avisos"));
-    dismiss.title = i18n("closeAllNotices", "Cerrar aviso · Mayús + clic para cerrar todos");
-    dismiss.append(createIcon("x"));
-    dismiss.onclick = async (event) => {
-      if (event.shiftKey) {
-        for (const activeFeed of errorFeeds) appState.dismissedFeedErrors.add(`${activeFeed.id}:${activeFeed.error}`);
-        errorArea.replaceChildren();
-      } else {
-        appState.dismissedFeedErrors.add(key);
-        error.remove();
-      }
-      errorArea.hidden = !errorArea.childElementCount;
-      await dataRepository.write({ dismissedFeedErrors: [...appState.dismissedFeedErrors] });
-    };
-    error.append(message, dismiss);
-    errorArea.append(error);
-  }
-  errorArea.hidden = !errorArea.childElementCount;
+  renderFeedErrors();
   $("toggle-unread-only").setAttribute("aria-pressed", String(appState.preferences.unreadOnly));
   replaceIcon($("toggle-unread-only"), appState.preferences.unreadOnly ? "inbox" : "funnel");
   $("toggle-unread-only").title = i18n(appState.preferences.unreadOnly ? "showAllEntries" : "filterUnreadOnly", appState.preferences.unreadOnly ? "Mostrar todas las entradas" : "Filtrar solo entradas sin leer");
@@ -590,39 +278,7 @@ function render() {
   const displayFeeds = appState.showingFavorites ? [getFavoritesFeed()] : appState.feeds;
   const hasEntriesSource = appState.showingFavorites ? appState.favorites.length > 0 : appState.feeds.length > 0;
   if (!hasEntriesSource) {
-    void clearSelectedEntry();
-    closeCategoryContextMenu();
-    if (!appState.showingFavorites && appState.preferences.allowMultipleCategories !== false && appState.selectedTags.length) {
-      appState.selectedTags = [];
-      appState.preferences.selectedTags = [];
-      void dataRepository.write({ preferences: appState.preferences });
-    }
-    categoryArea.hidden = true;
-    updateReaderHeader();
-    $("entry-detail").hidden = true;
-    entries.hidden = false;
-    const empty = document.createElement("div");
-    empty.className = "empty-state";
-    const title = document.createElement("h2");
-    title.textContent = i18n(appState.showingFavorites ? "emptyFavoritesTitle" : "emptyFeedsTitle", appState.showingFavorites ? "Aún no hay favoritos" : "Empieza con una fuente");
-    const message = document.createElement("p");
-    message.textContent = i18n(appState.showingFavorites ? "emptyFavoritesMessage" : "emptyFeedsMessage", appState.showingFavorites ? "Guarda entradas desde su menú contextual o desde el detalle." : "Añade un feed RSS para ver aquí sus nuevas entradas.");
-    const add = document.createElement("button");
-    add.type = "button";
-    add.className = "primary-button";
-    add.textContent = i18n(appState.showingFavorites ? "returnToEntries" : "addFeed", appState.showingFavorites ? "Volver a las entradas" : "Añadir fuente");
-    add.onclick = () => appState.showingFavorites ? $("show-favorites").click() : $("add-feed").click();
-    const actions = document.createElement("div");
-    actions.className = "empty-actions";
-    actions.append(add);
-    if (!appState.showingFavorites) {
-      const importButton = document.createElement("button");
-      importButton.textContent = i18n("importData", "Importar datos");
-      importButton.onclick = openImporter;
-      actions.append(importButton);
-    }
-    empty.append(title, message, actions);
-    entries.append(empty);
+    renderEmptyEntries(categoryArea, entries);
     return;
   }
   categoryArea.hidden = appState.showingFavorites;
@@ -1393,3 +1049,385 @@ document.addEventListener("keydown", (event) => {
   closeCategoryContextMenu();
   closeEntryContextMenu();
 });
+
+function registerCategoryDrag(pill: HTMLButtonElement, category) {
+  pill.draggable = true;
+  pill.dataset.categoryTag = category.tag;
+  pill.addEventListener("dragstart", (event) => {
+    const nav = pill.parentElement!;
+    const categoryPills = [...nav.querySelectorAll<HTMLButtonElement>(".pill[data-category-tag]")];
+    const rowHeights = new Map<number, number>();
+    for (const categoryPill of categoryPills) {
+      rowHeights.set(categoryPill.offsetTop, Math.max(rowHeights.get(categoryPill.offsetTop) || 0, categoryPill.offsetHeight));
+    }
+    for (const categoryPill of categoryPills) {
+      const extraHeight = (rowHeights.get(categoryPill.offsetTop)! - categoryPill.offsetHeight) / 2;
+      categoryPill.style.setProperty("--drop-area-extra", `${extraHeight}px`);
+      categoryPill.classList.add("is-drop-zone");
+    }
+    event.dataTransfer?.setData("text/plain", category.tag);
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+    pill.classList.add("is-dragging");
+  });
+  pill.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+    pill.classList.toggle("drop-before", event.clientX < pill.getBoundingClientRect().left + pill.offsetWidth / 2);
+    pill.classList.toggle("drop-after", !pill.classList.contains("drop-before"));
+  });
+  pill.addEventListener("dragleave", () => pill.classList.remove("drop-before", "drop-after"));
+  pill.addEventListener("drop", async (event) => {
+    event.preventDefault();
+    const draggedTag = event.dataTransfer?.getData("text/plain");
+    const nav = pill.parentElement!;
+    const tags = [...nav.querySelectorAll<HTMLButtonElement>(".pill[data-category-tag]")].map((button) => button.dataset.categoryTag!);
+    const fromIndex = tags.indexOf(draggedTag || "");
+    const targetIndex = tags.indexOf(category.tag);
+    if (fromIndex < 0 || fromIndex === targetIndex) return;
+    const insertAfter = event.clientX >= pill.getBoundingClientRect().left + pill.offsetWidth / 2;
+    tags.splice(fromIndex, 1);
+    const insertIndex = fromIndex < targetIndex
+      ? targetIndex - (insertAfter ? 0 : 1)
+      : targetIndex + (insertAfter ? 1 : 0);
+    tags.splice(insertIndex, 0, draggedTag!);
+    appState.preferences.categoryOrder = tags;
+    suppressCategoryClickUntil = Date.now() + 500;
+    const scrollTop = nav.scrollTop;
+    await save();
+    render();
+    nav.scrollTop = scrollTop;
+  });
+  pill.addEventListener("dragend", () => {
+    pill.classList.remove("is-dragging", "drop-before", "drop-after");
+    pill.parentElement?.querySelectorAll(".is-drop-zone, .drop-before, .drop-after").forEach((target) => {
+      target.classList.remove("is-drop-zone", "drop-before", "drop-after");
+      (target as HTMLElement).style.removeProperty("--drop-area-extra");
+    });
+  });
+}
+
+function registerCategoryActions(pill, category, isAll, allowMultiple, tabMode) {
+  pill.onclick = () => {
+    if (Date.now() < suppressCategoryClickUntil || Date.now() < suppressSpecialClickUntil) return;
+    if (isAll) {
+      void updateCategorySelection([]);
+      return;
+    }
+    if (tabMode) {
+      void applyCategorySelection(category.tag, true);
+      return;
+    }
+    if (appState.categoryClickTimer) {
+      clearTimeout(appState.categoryClickTimer);
+      appState.categoryClickTimer = null;
+      if (appState.pendingCategoryTag !== category.tag) {
+        void applyCategorySelection(appState.pendingCategoryTag);
+      } else {
+        appState.pendingCategoryTag = "";
+        return;
+      }
+    }
+    appState.pendingCategoryTag = category.tag;
+    appState.categoryClickTimer = setTimeout(() => {
+      appState.categoryClickTimer = null;
+      appState.pendingCategoryTag = "";
+      void applyCategorySelection(category.tag);
+    }, 250);
+  };
+  const selectOnly = () => {
+    if (appState.categoryClickTimer) clearTimeout(appState.categoryClickTimer);
+    appState.categoryClickTimer = null;
+    appState.pendingCategoryTag = "";
+    void applyCategorySelection(category.tag, true);
+  };
+  const performSpecialAction = (event: MouseEvent) => {
+    event.preventDefault();
+    const action = appState.preferences.categorySpecialAction || "mark-read";
+    if (action === "select-only") {
+      if (isAll) void updateCategorySelection([]);
+      else selectOnly();
+      return;
+    }
+    showCategoryContextMenu(event, isAll ? "" : category.tag);
+    $("category-context-menu").hidden = true;
+    if (action === "toggle-notifications") {
+      const toggle = $("toggle-category-badge");
+      toggle.checked = !toggle.checked;
+      toggle.dispatchEvent(new Event("change", { bubbles: true }));
+    } else if (action === "mark-read") {
+      $("mark-category-read").click();
+    } else if (action === "mark-unshown-read") {
+      $("mark-category-unshown-read").click();
+    }
+  };
+  if (!isAll && allowMultiple) pill.ondblclick = selectOnly;
+  registerSpecialActionTriggers(pill, appState.preferences.categoryActionShortcut || { type: "mouse", button: 0, modifiers: ["ctrlOrMeta"] }, performSpecialAction);
+  registerSwipeAction(pill, performSpecialAction);
+  pill.addEventListener("contextmenu", (event) => showCategoryContextMenu(event, category.tag));
+}
+
+function renderFeedErrors() {
+  const errorArea = $("feed-errors");
+  errorArea.replaceChildren();
+  const errorFeeds = refreshingInProgress ? [] : appState.feeds.filter((item) => item.error);
+  const currentErrorKeys = new Set<string>(errorFeeds.map((feed) => `${feed.id}:${feed.error}`));
+  let dismissedErrorsChanged = false;
+  for (const key of appState.dismissedFeedErrors) {
+    if (!currentErrorKeys.has(key)) {
+      appState.dismissedFeedErrors.delete(key);
+      dismissedErrorsChanged = true;
+    }
+  }
+  if (dismissedErrorsChanged) dataRepository.write({ dismissedFeedErrors: [...appState.dismissedFeedErrors] });
+  for (const feed of errorFeeds) {
+    const key = `${feed.id}:${feed.error}`;
+    if (appState.dismissedFeedErrors.has(key)) continue;
+    const error = document.createElement("div");
+    error.className = "feed-error";
+    const message = document.createElement("span");
+    message.className = "feed-error-message";
+    message.textContent = `${i18n("updateFailed", "No se pudo actualizar")} ${feed.title}: ${feed.error}`;
+    const dismiss = document.createElement("button");
+    dismiss.type = "button";
+    dismiss.className = "feed-error-dismiss";
+    dismiss.setAttribute("aria-label", i18n("closeNotice", "Cerrar aviso; Mayús y clic para cerrar todos los avisos"));
+    dismiss.title = i18n("closeAllNotices", "Cerrar aviso · Mayús + clic para cerrar todos");
+    dismiss.append(createIcon("x"));
+    dismiss.onclick = async (event) => {
+      if (event.shiftKey) {
+        for (const activeFeed of errorFeeds) appState.dismissedFeedErrors.add(`${activeFeed.id}:${activeFeed.error}`);
+        errorArea.replaceChildren();
+      } else {
+        appState.dismissedFeedErrors.add(key);
+        error.remove();
+      }
+      errorArea.hidden = !errorArea.childElementCount;
+      await dataRepository.write({ dismissedFeedErrors: [...appState.dismissedFeedErrors] });
+    };
+    error.append(message, dismiss);
+    errorArea.append(error);
+  }
+  errorArea.hidden = !errorArea.childElementCount;
+}
+
+function renderEmptyEntries(categoryArea, entries) {
+  void clearSelectedEntry();
+  closeCategoryContextMenu();
+  if (!appState.showingFavorites && appState.preferences.allowMultipleCategories !== false && appState.selectedTags.length) {
+    appState.selectedTags = [];
+    appState.preferences.selectedTags = [];
+    void dataRepository.write({ preferences: appState.preferences });
+  }
+  categoryArea.hidden = true;
+  updateReaderHeader();
+  $("entry-detail").hidden = true;
+  entries.hidden = false;
+  const empty = document.createElement("div");
+  empty.className = "empty-state";
+  const title = document.createElement("h2");
+  title.textContent = i18n(appState.showingFavorites ? "emptyFavoritesTitle" : "emptyFeedsTitle", appState.showingFavorites ? "Aún no hay favoritos" : "Empieza con una fuente");
+  const message = document.createElement("p");
+  message.textContent = i18n(appState.showingFavorites ? "emptyFavoritesMessage" : "emptyFeedsMessage", appState.showingFavorites ? "Guarda entradas desde su menú contextual o desde el detalle." : "Añade un feed RSS para ver aquí sus nuevas entradas.");
+  const add = document.createElement("button");
+  add.type = "button";
+  add.className = "primary-button";
+  add.textContent = i18n(appState.showingFavorites ? "returnToEntries" : "addFeed", appState.showingFavorites ? "Volver a las entradas" : "Añadir fuente");
+  add.onclick = () => appState.showingFavorites ? $("show-favorites").click() : $("add-feed").click();
+  const actions = document.createElement("div");
+  actions.className = "empty-actions";
+  actions.append(add);
+  if (!appState.showingFavorites) {
+    const importButton = document.createElement("button");
+    importButton.textContent = i18n("importData", "Importar datos");
+    importButton.onclick = openImporter;
+    actions.append(importButton);
+  }
+  empty.append(title, message, actions);
+  entries.append(empty);
+}
+
+async function restoreReaderState(state) {
+  const storedFeeds = state.feeds || [];
+  const storedPreferences = state.preferences || {};
+  const migrateBadgeTags = !Array.isArray(storedPreferences.badgeTags);
+  const migrateSelectedTags = !Array.isArray(storedPreferences.selectedTags);
+  const migrateCategorySelection = typeof storedPreferences.allowMultipleCategories !== "boolean";
+  const migrateCategorySize = typeof storedPreferences.scaleCategoriesByUnread !== "boolean";
+  const migrateCategoryDisplay = typeof storedPreferences.showCategoriesInList !== "boolean";
+  const categorySpecialAction = ["select-only", "toggle-notifications", "mark-read", "mark-unshown-read"].includes(storedPreferences.categorySpecialAction)
+    ? storedPreferences.categorySpecialAction
+    : "mark-read";
+  const entrySpecialAction = ["open-tab", "toggle-favorite", "toggle-read", "mark-following-read", "mark-following-unread", "mark-similars-read", "mark-similars-unread"].includes(storedPreferences.entrySpecialAction)
+    ? storedPreferences.entrySpecialAction
+    : "mark-similars-read";
+  const categoryActionShortcut = normalizeActionShortcut(storedPreferences.categoryActionShortcut, storedPreferences.desktopActionTrigger);
+  const entryActionShortcut = normalizeActionShortcut(storedPreferences.entryActionShortcut, storedPreferences.desktopActionTrigger);
+  const migrateSpecialActions = needsSpecialActionMigration(storedPreferences, categorySpecialAction, entrySpecialAction, categoryActionShortcut, entryActionShortcut);
+  const migrateSimilarGrouping = typeof storedPreferences.groupSimilarEntries !== "boolean";
+  const similarityLevel = normalizeSimilarityLevel(storedPreferences.similarityLevel, getSimilarityLevelFromPercent(storedPreferences.similarityThresholdPercent, DEFAULT_SIMILARITY_LEVEL));
+  const similarityThresholdPercent = normalizeSimilarityThresholdPercent(storedPreferences.similarityThresholdPercent, similarityLevel);
+  const migrateSimilarityThreshold = storedPreferences.similarityLevel !== similarityLevel || storedPreferences.similarityThresholdPercent !== similarityThresholdPercent || "relatedThresholdPercent" in storedPreferences;
+  const hasRefreshInterval = Number.isSafeInteger(storedPreferences.refreshIntervalMinutes) && storedPreferences.refreshIntervalMinutes >= 1;
+  appState.feeds = storedFeeds.map((feed) => {
+    const source = { ...feed };
+    delete source.notify;
+    return { ...source, tags: Array.isArray(feed.tags) && feed.tags.length ? feed.tags : ["General"] };
+  });
+  restorePreferences(storedPreferences, storedFeeds, { categorySpecialAction, entrySpecialAction, categoryActionShortcut, entryActionShortcut, similarityLevel, similarityThresholdPercent, hasRefreshInterval, migrateBadgeTags });
+  delete appState.preferences.desktopActionTrigger;
+  delete appState.preferences.relatedThresholdPercent;
+  appState.selectedTags = migrateSelectedTags
+    ? getAvailableTags()
+    : [...new Set<string>(storedPreferences.selectedTags.filter((tag): tag is string => typeof tag === "string"))];
+  if (!appState.preferences.allowMultipleCategories) {
+    const availableTags = getAvailableTags();
+    appState.selectedTags = appState.selectedTags.length === availableTags.length
+      ? []
+      : appState.selectedTags.slice(0, 1);
+  }
+  appState.preferences.selectedTags = appState.selectedTags;
+  $("entry-search").value = appState.preferences.entrySearch;
+  $("clear-entry-search").hidden = !appState.preferences.entrySearch;
+  renderEntryDateRangeFilter();
+  $("refresh-interval").value = String(appState.preferences.refreshIntervalMinutes);
+  $("media-display").value = appState.preferences.mediaDisplay;
+  $("show-categories-in-list").checked = appState.preferences.showCategoriesInList;
+  $("category-special-action").value = appState.preferences.categorySpecialAction;
+  $("entry-special-action").value = appState.preferences.entrySpecialAction;
+  renderActionShortcut("categoryActionShortcut", categoryActionShortcut);
+  renderActionShortcut("entryActionShortcut", entryActionShortcut);
+  $("scale-categories-by-unread").checked = appState.preferences.scaleCategoriesByUnread;
+  $("allow-multiple-categories").checked = appState.preferences.allowMultipleCategories;
+  $("entry-date-format").value = appState.preferences.entryDateFormat;
+  $("group-similar-entries").checked = appState.preferences.groupSimilarEntries;
+  $("similar-threshold").value = String(getSimilarityLevelIndex());
+  $("similarity-excluded-words").value = appState.preferences.similarityExcludedWords.join(", ");
+  updateThresholdDisplay();
+  await restoreSelectedEntry(state);
+  delete appState.preferences.view;
+  delete appState.preferences.size;
+  delete appState.preferences.invertCategoryFilter;
+  if ([migrateBadgeTags, migrateSelectedTags, migrateCategorySelection, migrateCategorySize, migrateCategoryDisplay, migrateSpecialActions, migrateSimilarGrouping, migrateSimilarityThreshold, !hasRefreshInterval].some(Boolean) || storedFeeds.some((feed) => !feed.tags?.length || "notify" in feed) || "view" in storedPreferences || "size" in storedPreferences) {
+    await dataRepository.write({ feeds: appState.feeds, preferences: appState.preferences });
+  }
+}
+
+async function restoreReaderPage(state) {
+  const draft = state.feedDraft;
+  if ((draft || state.pendingFeedLink) && state.selectedEntry) await clearSelectedEntry();
+  if (draft || state.pendingFeedLink) {
+    $("feed-id").value = draft?.id || "";
+    $("feed-title").value = draft?.title || state.pendingFeedLink?.title || "";
+    $("feed-url").value = draft?.url || state.pendingFeedLink?.url || "";
+    $("feed-tags").value = draft?.tags || "";
+    renderTagSuggestions();
+    $("reader").hidden = true;
+    $("manager").hidden = false;
+    showManagerPage("source-form");
+    requestAnimationFrame(() => {
+      $("manager").scrollTop = draft?.scrollTop || 0;
+      if (!draft && state.pendingFeedLink) $("feed-tags").focus();
+    });
+    await dataRepository.delete("pendingFeedLink");
+  } else {
+    const readerUrl = new URL(location.href);
+    const returnPage = readerUrl.searchParams.get(RETURN_MANAGER_PAGE_PARAM);
+    if (returnPage) {
+      readerUrl.searchParams.delete(RETURN_MANAGER_PAGE_PARAM);
+      history.replaceState(null, "", readerUrl);
+    }
+    if (returnPage && returnPage !== "source-form") {
+      pushCurrentView();
+      appState.showingFavorites = false;
+      $("reader").hidden = true;
+      $("manager").hidden = false;
+      showManagerPage(returnPage);
+    }
+  }
+}
+
+async function restoreSelectedEntry(state) {
+  const savedEntry = state.selectedEntry;
+  const savedFeed = findDisplayFeed(savedEntry?.feedId);
+  const savedItem = savedFeed?.items?.find((item) => item.id === savedEntry?.itemId);
+  const savedFeedMatches = savedFeed?.id === FAVORITES_FEED_ID || Boolean(savedFeed && matchesCategorySelection(savedFeed));
+  const savedFeedVisible = savedFeedMatches;
+  if (savedItem && savedFeedVisible) {
+    appState.selectedEntryId = savedItem.id;
+    appState.selectedEntryFeedId = savedFeed.id;
+    appState.showingFavorites = savedFeed.id === FAVORITES_FEED_ID;
+  } else {
+    appState.selectedEntryId = "";
+    appState.selectedEntryFeedId = "";
+    if (state.selectedEntry) await dataRepository.delete("selectedEntry");
+  }
+}
+
+function renderCategoryPillContent(pill: HTMLButtonElement, category, isAll, notificationsEnabled, tabMode) {
+  const label = document.createElement("span");
+  label.className = "pill-label";
+  label.textContent = isAll ? i18n("allCategories", "Todos") : category.tag;
+  pill.append(label);
+  if (notificationsEnabled) {
+    const notificationIcon = createIcon("bell");
+    notificationIcon.classList.add("pill-notification-icon");
+    pill.append(notificationIcon);
+  }
+  if (category.unread) {
+    const badge = document.createElement("span");
+    badge.className = "pill-badge";
+    badge.textContent = String(category.unread);
+    pill.append(badge);
+  }
+  const categorySelected = isAll ? !appState.selectedTags.length : appState.selectedTags.includes(category.tag);
+  if (tabMode) {
+    pill.setAttribute("role", "tab");
+    pill.setAttribute("aria-selected", String(categorySelected));
+    pill.tabIndex = categorySelected ? 0 : -1;
+  } else pill.setAttribute("aria-pressed", String(categorySelected));
+  const categoryName = isAll ? i18n("allCategories", "Todos") : category.tag;
+  pill.setAttribute("aria-label", `${categoryName}, ${i18n(categorySelected ? "selectedCategory" : "unselectedCategory", categorySelected ? "seleccionada" : "no seleccionada")}, ${i18n("unreadCount", "{0} entradas sin leer", String(category.unread))}${notificationsEnabled ? `, ${i18n("notificationActive", "notificación activa")}` : ""}`);
+  pill.title = isAll
+    ? i18n("showAllCategories", "Mostrar todas las categorías")
+    : tabMode
+      ? i18n("showCategoryTab", "Mostrar esta categoría")
+      : i18n(categorySelected ? "deselectingCategory" : "selectingCategory", categorySelected ? "Clic para quitar la selección · clic derecho para opciones" : "Clic para seleccionar · clic derecho para opciones");
+  if (notificationsEnabled) pill.title += ` · ${i18n("notificationsEnabled", "notificaciones activadas")}`;
+}
+
+function restorePreferences(storedPreferences, storedFeeds, { categorySpecialAction, entrySpecialAction, categoryActionShortcut, entryActionShortcut, similarityLevel, similarityThresholdPercent, hasRefreshInterval, migrateBadgeTags }) {
+  appState.preferences = {
+    ...storedPreferences,
+    // Por defecto se ocultan las entradas leídas; solo se muestran si se desactiva explícitamente.
+    unreadOnly: storedPreferences.unreadOnly !== false,
+    similarOnly: storedPreferences.similarOnly === true,
+    entryOrder: storedPreferences.entryOrder === "asc" ? "asc" : "desc",
+    entrySearch: typeof storedPreferences.entrySearch === "string" ? storedPreferences.entrySearch : "",
+    entryDateRange: normalizeEntryDateRange(storedPreferences.entryDateRange),
+    mediaDisplay: storedPreferences.mediaDisplay === "text" ? "text" : "media",
+    showCategoriesInList: storedPreferences.showCategoriesInList === true,
+    categorySpecialAction,
+    entrySpecialAction,
+    categoryActionShortcut,
+    entryActionShortcut,
+    scaleCategoriesByUnread: storedPreferences.scaleCategoriesByUnread === true,
+    allowMultipleCategories: storedPreferences.allowMultipleCategories === true,
+    groupSimilarEntries: storedPreferences.groupSimilarEntries !== false,
+    similarityLevel,
+    similarityThresholdPercent,
+    similarityExcludedWords: Array.isArray(storedPreferences.similarityExcludedWords) ? storedPreferences.similarityExcludedWords.filter((word) => typeof word === "string") : [],
+    entryDateFormat: ["short", "long", "iso"].includes(storedPreferences.entryDateFormat) ? storedPreferences.entryDateFormat : "short",
+    refreshIntervalMinutes: hasRefreshInterval ? storedPreferences.refreshIntervalMinutes : 30,
+    badgeTags: migrateBadgeTags
+      ? [...new Set(storedFeeds.filter((feed) => feed.notify).flatMap((feed) => feed.tags?.length ? feed.tags : ["General"]))]
+      : storedPreferences.badgeTags.filter((tag) => typeof tag === "string")
+  };
+}
+
+function needsSpecialActionMigration(storedPreferences, categorySpecialAction, entrySpecialAction, categoryActionShortcut, entryActionShortcut) {
+  return storedPreferences.categorySpecialAction !== categorySpecialAction
+    || storedPreferences.entrySpecialAction !== entrySpecialAction
+    || JSON.stringify(storedPreferences.categoryActionShortcut) !== JSON.stringify(categoryActionShortcut)
+    || JSON.stringify(storedPreferences.entryActionShortcut) !== JSON.stringify(entryActionShortcut)
+    || "desktopActionTrigger" in storedPreferences;
+}

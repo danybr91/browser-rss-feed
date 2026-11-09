@@ -212,96 +212,11 @@ function groupEntries(entries: GroupingEntry[], groupingOptions: GroupingOptions
   const sourceKeys = entries.map(({ feed }) => feed.id ?? feed.url ?? feed.title ?? null);
   const sourceUrlKeys = entries.map(({ item }) => normalizeUrl(item.url));
 
-  entries.forEach(({ item }, index) => {
-    const normalizedUrl = normalizeUrl(item.url);
-    const titleKey = !options.urlOnly && titleKeys[index].length >= MIN_TITLE_LENGTH ? `title:${titleKeys[index]}` : '';
-    const keys = [normalizedUrl && `url:${normalizedUrl}`, titleKey];
-    for (const key of keys) {
-      if (!key) continue;
-      if (key.startsWith('title:') && options.differentFeedsOnly) {
-        const matches = exactMatches.get(key) as number[] | undefined || [];
-        for (const match of matches) {
-          if (sourceKeys[index] === null || sourceKeys[index] !== sourceKeys[match]) union(index, match, true);
-        }
-        matches.push(index);
-        exactMatches.set(key, matches);
-        continue;
-      }
-      if (!exactMatches.has(key) || !union(index, exactMatches.get(key) as number, key.startsWith('title:'))) exactMatches.set(key, index);
-    }
-  });
+  groupExactMatches(entries, options, titleKeys, exactMatches, sourceKeys, union);
   if (options.urlOnly) return collectGroups();
-  if (options.includeCategories) {
-    const categoryGroups = new Map();
-    const indexes = new Map(entries.map((entry, index) => [entry, index]));
-    for (const group of collectGroups()) {
-      const categories = new Set(group.flatMap(({ item }) => Array.isArray(item.categories) ? item.categories : [])
-        .filter((category) => typeof category === 'string')
-        .map(normalizeTitle).filter(Boolean));
-      if (!categories.size) continue;
-      const match = [...categories].map((category) => categoryGroups.get(category)).find(Boolean);
-      if (!match) {
-        const categoryGroup = { index: indexes.get(group[0]), categories };
-        for (const category of categories) categoryGroups.set(category, categoryGroup);
-        continue;
-      }
-      union(match.index, indexes.get(group[0]));
-      // Conserva una categoría común al grupo entero para evitar cadenas entre temas distintos.
-      for (const category of match.categories) {
-        if (!categories.has(category)) {
-          categoryGroups.delete(category);
-          match.categories.delete(category);
-        }
-      }
-    }
-  }
+  groupByCategories(entries, options, collectGroups, union);
 
-  const titleGrams: Set<string>[] = titleKeys.map((title) => title.length >= MIN_TITLE_LENGTH ? getTrigrams(title) : new Set<string>());
-  const postings = new Map<string, number[]>();
-  titleGrams.forEach((grams, index) => {
-    for (const gram of grams) {
-      if (!postings.has(gram)) postings.set(gram, []);
-      postings.get(gram).push(index);
-    }
-  });
-  const gramFrequencies = new Map<string, number>([...postings].map(([gram, indexes]) => [gram, indexes.length]));
-  const commonFrequency = Math.max(4, Math.ceil(entries.length * 0.05));
-  const gramWeight = options.weightCommonFragments ? getRarityWeight(gramFrequencies, commonFrequency) : undefined;
-  const maxCommonGramFrequency = MAX_CANDIDATE_GRAM_FREQUENCY;
-  const weightOfGram: (gram: string) => number = gramWeight || (() => 1);
-  const gramTotals = titleGrams.map((grams) => [...grams].reduce<number>((total, gram) => total + weightOfGram(gram), 0));
-  // Peso de los fragmentos demasiado frecuentes para generar candidatos; acota lo que dos títulos pueden compartir además de lo contado.
-  const frequentGramTotals = titleGrams.map((grams) => [...grams]
-    .filter((gram) => postings.get(gram).length > maxCommonGramFrequency)
-    .reduce<number>((total, gram) => total + weightOfGram(gram), 0));
-  // Clave numérica izquierda * n + derecha, con izquierda < derecha; acumula el peso compartido de fragmentos poco frecuentes.
-  const sharedRareWeights = new Map<number, number>();
-  for (const [gram, indexes] of postings) {
-    if (indexes.length > maxCommonGramFrequency) continue;
-    const weight = weightOfGram(gram);
-    for (let left = 0; left < indexes.length; left += 1) {
-      const base = indexes[left] * entries.length;
-      for (let right = left + 1; right < indexes.length; right += 1) {
-        const key = base + indexes[right];
-        sharedRareWeights.set(key, (sharedRareWeights.get(key) || 0) + weight);
-      }
-    }
-  }
-
-  const similarPairs = [];
-  for (const [key, sharedRareWeight] of sharedRareWeights) {
-    const left = Math.floor(key / entries.length);
-    const right = key - left * entries.length;
-    if (options.differentFeedsOnly && sourceKeys[left] !== null && sourceKeys[left] === sourceKeys[right]) continue;
-    if (Number.isFinite(timestamps[left]) && Number.isFinite(timestamps[right]) &&
-      Math.abs(timestamps[left] - timestamps[right]) > maxTimeDifferenceMs) continue;
-    const gramTotal = gramTotals[left] + gramTotals[right];
-    const maxCharacterSimilarity = gramTotal ? (2 * (sharedRareWeight + Math.min(frequentGramTotals[left], frequentGramTotals[right]))) / gramTotal : 0;
-    if (maxCharacterSimilarity < titleSimilarityThreshold) continue;
-    const characterSimilarity = getSharedWeight(titleGrams[left], titleGrams[right], weightOfGram) * 2 / gramTotal;
-    if (characterSimilarity < titleSimilarityThreshold) continue;
-    similarPairs.push({ left, right, key, similarity: characterSimilarity });
-  }
+  const similarPairs = findSimilarPairs(entries, titleKeys, options, { sourceKeys, timestamps, maxTimeDifferenceMs, titleSimilarityThreshold });
   similarPairs.sort((left, right) => right.similarity - left.similarity);
   const exactRoots = entries.map((_, index) => find(index));
   const similarPairKeys = new Set(similarPairs.map(({ key }) => key));
@@ -313,6 +228,13 @@ function groupEntries(entries: GroupingEntry[], groupingOptions: GroupingOptions
     if (!members.has(root)) members.set(root, []);
     members.get(root).push(index);
   });
+  mergeSimilarGroups(similarPairs, { find, members, options, sourceKeys, sourceUrlKeys, isLinked, union });
+
+  return collectGroups();
+}
+//#endregion
+
+function mergeSimilarGroups(similarPairs, { find, members, options, sourceKeys, sourceUrlKeys, isLinked, union }) {
   // Se une primero lo más parecido, y solo si los dos grupos están bien conectados entre sí.
   for (const { left, right } of similarPairs) {
     const leftRoot = find(left);
@@ -342,6 +264,111 @@ function groupEntries(entries: GroupingEntry[], groupingOptions: GroupingOptions
     members.delete(rightRoot);
   }
 
-  return collectGroups();
 }
-//#endregion
+
+
+function groupExactMatches(entries: GroupingEntry[], options: SimilarityRules, titleKeys: string[], exactMatches: Map<string, number | number[]>, sourceKeys, union) {
+    entries.forEach(({ item }, index) => {
+      const normalizedUrl = normalizeUrl(item.url);
+      const titleKey = !options.urlOnly && titleKeys[index].length >= MIN_TITLE_LENGTH ? `title:${titleKeys[index]}` : '';
+      const keys = [normalizedUrl && `url:${normalizedUrl}`, titleKey];
+      for (const key of keys) {
+        if (!key) continue;
+        if (key.startsWith('title:') && options.differentFeedsOnly) {
+          const matches = exactMatches.get(key) as number[] | undefined || [];
+          for (const match of matches) {
+            if (sourceKeys[index] === null || sourceKeys[index] !== sourceKeys[match]) union(index, match, true);
+          }
+          matches.push(index);
+          exactMatches.set(key, matches);
+          continue;
+        }
+        if (!exactMatches.has(key) || !union(index, exactMatches.get(key) as number, key.startsWith('title:'))) exactMatches.set(key, index);
+      }
+    });
+  }
+
+
+function groupByCategories(entries: GroupingEntry[], options: SimilarityRules, collectGroups, union) {
+  if (options.includeCategories) {
+    const categoryGroups = new Map();
+    const indexes = new Map(entries.map((entry, index) => [entry, index]));
+    for (const group of collectGroups()) {
+      const categories = new Set(group.flatMap(({ item }) => Array.isArray(item.categories) ? item.categories : [])
+        .filter((category) => typeof category === 'string')
+        .map(normalizeTitle).filter(Boolean));
+      if (!categories.size) continue;
+      const match = [...categories].map((category) => categoryGroups.get(category)).find(Boolean);
+      if (!match) {
+        const categoryGroup = { index: indexes.get(group[0]), categories };
+        for (const category of categories) categoryGroups.set(category, categoryGroup);
+        continue;
+      }
+      union(match.index, indexes.get(group[0]));
+      // Conserva una categoría común al grupo entero para evitar cadenas entre temas distintos.
+      for (const category of match.categories) {
+        if (!categories.has(category)) {
+          categoryGroups.delete(category);
+          match.categories.delete(category);
+        }
+      }
+    }
+  }
+}
+
+
+function findSimilarPairs(entries: GroupingEntry[], titleKeys: string[], options: SimilarityRules, { sourceKeys, timestamps, maxTimeDifferenceMs, titleSimilarityThreshold }) {
+  const titleGrams: Set<string>[] = titleKeys.map((title) => title.length >= MIN_TITLE_LENGTH ? getTrigrams(title) : new Set<string>());
+  const postings = new Map<string, number[]>();
+  titleGrams.forEach((grams, index) => {
+    for (const gram of grams) {
+      if (!postings.has(gram)) postings.set(gram, []);
+      postings.get(gram).push(index);
+    }
+  });
+  const gramFrequencies = new Map<string, number>([...postings].map(([gram, indexes]) => [gram, indexes.length]));
+  const commonFrequency = Math.max(4, Math.ceil(entries.length * 0.05));
+  const gramWeight = options.weightCommonFragments ? getRarityWeight(gramFrequencies, commonFrequency) : undefined;
+  const maxCommonGramFrequency = MAX_CANDIDATE_GRAM_FREQUENCY;
+  const weightOfGram: (gram: string) => number = gramWeight || (() => 1);
+  const gramTotals = titleGrams.map((grams) => [...grams].reduce<number>((total, gram) => total + weightOfGram(gram), 0));
+  // Peso de los fragmentos demasiado frecuentes para generar candidatos; acota lo que dos títulos pueden compartir además de lo contado.
+  const frequentGramTotals = titleGrams.map((grams) => [...grams]
+    .filter((gram) => postings.get(gram).length > maxCommonGramFrequency)
+    .reduce<number>((total, gram) => total + weightOfGram(gram), 0));
+  // Clave numérica izquierda * n + derecha, con izquierda < derecha; acumula el peso compartido de fragmentos poco frecuentes.
+  const sharedRareWeights = collectSharedRareWeights(postings, entries.length, maxCommonGramFrequency, weightOfGram);
+
+  const similarPairs = [];
+  for (const [key, sharedRareWeight] of sharedRareWeights) {
+    const left = Math.floor(key / entries.length);
+    const right = key - left * entries.length;
+    if (options.differentFeedsOnly && sourceKeys[left] !== null && sourceKeys[left] === sourceKeys[right]) continue;
+    if (Number.isFinite(timestamps[left]) && Number.isFinite(timestamps[right]) &&
+      Math.abs(timestamps[left] - timestamps[right]) > maxTimeDifferenceMs) continue;
+    const gramTotal = gramTotals[left] + gramTotals[right];
+    const maxCharacterSimilarity = gramTotal ? (2 * (sharedRareWeight + Math.min(frequentGramTotals[left], frequentGramTotals[right]))) / gramTotal : 0;
+    if (maxCharacterSimilarity < titleSimilarityThreshold) continue;
+    const characterSimilarity = getSharedWeight(titleGrams[left], titleGrams[right], weightOfGram) * 2 / gramTotal;
+    if (characterSimilarity < titleSimilarityThreshold) continue;
+    similarPairs.push({ left, right, key, similarity: characterSimilarity });
+  }
+  return similarPairs;
+}
+
+function collectSharedRareWeights(postings: Map<string, number[]>, entryCount: number, maxCommonGramFrequency: number, weightOfGram: (gram: string) => number) {
+  const sharedRareWeights = new Map<number, number>();
+  for (const [gram, indexes] of postings) {
+    if (indexes.length > maxCommonGramFrequency) continue;
+    const weight = weightOfGram(gram);
+    for (let left = 0; left < indexes.length; left += 1) {
+      const base = indexes[left] * entryCount;
+      for (let right = left + 1; right < indexes.length; right += 1) {
+        const key = base + indexes[right];
+        sharedRareWeights.set(key, (sharedRareWeights.get(key) || 0) + weight);
+      }
+    }
+  }
+
+  return sharedRareWeights;
+}

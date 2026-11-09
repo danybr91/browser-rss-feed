@@ -57,27 +57,9 @@ function feedItemMedia(item, feedUrl, description) {
     if (media.length >= 8) break;
     const url = feedItemUrl(candidate.url, feedUrl);
     if (!url || media.some((entry) => entry.url === url)) continue;
-    const type = String(candidate.type || "").split(";")[0].trim().toLowerCase();
-    const path = new URL(url).pathname.toLowerCase();
-    const kind = type.startsWith("image/") && type !== "image/svg+xml" || candidate.medium === "image" || /\.(avif|bmp|gif|jpe?g|png|webp)$/.test(path)
-      ? "image"
-      : type.startsWith("video/") || candidate.medium === "video" || /\.(mp4|m4v|ogv|webm)$/.test(path)
-        ? "video"
-        : "";
-    if (kind && !(kind === "image" && /\.svgz?$/i.test(path))) media.push({ url, kind, type });
+    addCandidateMedia(media, candidate, url);
   }
-  if (typeof DOMParser !== "undefined") {
-    const embeddedMedia = new DOMParser().parseFromString(description, "text/html");
-    for (const element of embeddedMedia.querySelectorAll("img[src], video[src], video source[src]")) {
-      if (media.length >= 8) break;
-      const url = feedItemUrl(element.getAttribute("src"), feedUrl);
-      const kind = element.localName === "img" ? "image" : "video";
-      const path = url ? new URL(url).pathname.toLowerCase() : "";
-      if (url && !(kind === "image" && /\.svgz?$/i.test(path)) && !media.some((item) => item.url === url)) {
-        media.push({ url, kind, type: element.getAttribute("type") || "" });
-      }
-    }
-  }
+  addEmbeddedMedia(media, description, feedUrl);
   return media;
 }
 //#endregion
@@ -121,3 +103,29 @@ export function parseFeedItems(xmlText: string, feedUrl: string, fallbackTitle =
     .filter((item) => item.title && isHttpUrl(item.url));
 }
 //#endregion
+
+function addEmbeddedMedia(media, description, feedUrl) {
+  if (typeof DOMParser !== "undefined") {
+    const embeddedMedia = new DOMParser().parseFromString(description, "text/html");
+    for (const element of embeddedMedia.querySelectorAll("img[src], video[src], video source[src]")) {
+      if (media.length >= 8) break;
+      const url = feedItemUrl(element.getAttribute("src"), feedUrl);
+      const kind = element.localName === "img" ? "image" : "video";
+      const path = url ? new URL(url).pathname.toLowerCase() : "";
+      if (url && !(kind === "image" && /\.svgz?$/i.test(path)) && !media.some((item) => item.url === url)) {
+        media.push({ url, kind, type: element.getAttribute("type") || "" });
+      }
+    }
+  }
+}
+
+function addCandidateMedia(media, candidate, url) {
+  const type = String(candidate.type || "").split(";")[0].trim().toLowerCase();
+  const path = new URL(url).pathname.toLowerCase();
+  const kind = type.startsWith("image/") && type !== "image/svg+xml" || candidate.medium === "image" || /\.(avif|bmp|gif|jpe?g|png|webp)$/.test(path)
+    ? "image"
+    : type.startsWith("video/") || candidate.medium === "video" || /\.(mp4|m4v|ogv|webm)$/.test(path)
+      ? "video"
+      : "";
+  if (kind && !(kind === "image" && /\.svgz?$/i.test(path))) media.push({ url, kind, type });
+}
