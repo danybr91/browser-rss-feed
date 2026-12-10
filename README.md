@@ -18,7 +18,7 @@ Extensión de navegador basada en Manifest V3 para leer fuentes RSS y Atom desde
 
 ## Datos y privacidad
 
-La configuración, el estado de lectura y los favoritos se guardan en el almacenamiento local de la extensión. La exportación no incluye el historial de entradas descargadas ni las credenciales o cookies administradas por el navegador. Los favoritos sí incluyen una copia del contenido guardado.
+Las preferencias de la extensión se guardan en el almacenamiento sincronizado del navegador. En Firefox de escritorio, Firefox Sync debe tener activada la sincronización de complementos; Firefox para Android no sincroniza estos datos. Para recuperar preferencias guardadas en un archivo, impórtalo desde la extensión. Las fuentes, el estado de lectura y los favoritos se guardan en el almacenamiento local y se pueden trasladar con la exportación JSON. La exportación no incluye el historial de entradas descargadas ni las credenciales o cookies administradas por el navegador. Los favoritos sí incluyen una copia del contenido guardado.
 
 La extensión solicita acceso a sitios HTTP y HTTPS para descargar las fuentes configuradas y, si se activa la visualización multimedia, sus imágenes y vídeos.
 

@@ -84,9 +84,13 @@ browser.runtime.onStartup.addListener(async () => {
 });
 
 browser.storage.onChanged.addListener(async (changes, areaName) => {
-  if (areaName !== "local") return;
-  if (changes.feeds || changes.preferences) updateUnreadBadge();
-  if (changes.preferences && changes.preferences.oldValue?.refreshIntervalMinutes !== changes.preferences.newValue?.refreshIntervalMinutes) {
+  if (areaName === "local") {
+    if (changes.feeds) updateUnreadBadge();
+    return;
+  }
+  if (areaName !== "sync" || !changes.preferences) return;
+  updateUnreadBadge();
+  if (changes.preferences.oldValue?.refreshIntervalMinutes !== changes.preferences.newValue?.refreshIntervalMinutes) {
     await scheduleFeedRefresh();
   }
 });
