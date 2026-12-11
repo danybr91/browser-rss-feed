@@ -73,7 +73,7 @@ assert.ok(!isGrouped([gamesA, categoryBridge, unrelated], "related", gamesA, unr
 
 const mileiA = entry("elpais", "Milei llama en Madrid “impresentable dictador” a Sánchez y pide “sacar a patadas a los socialistas”", "2026-10-21T08:48:37Z");
 const mileiB = entry("eldiario", 'Milei llama "impresentable dictador" a Pedro Sánchez en su primer acto en España', "2026-10-21T08:27:35Z");
-assert.ok(!isGrouped([mileiA, mileiB], "somewhat-similar", mileiA, mileiB), "Similares descarta titulares del mismo asunto que no alcanzan su umbral de precisión.");
+assert.ok(isGrouped([mileiA, mileiB], "somewhat-similar", mileiA, mileiB), "Similares agrupa la misma noticia contada con otro titular dentro de 48 horas.");
 
 const repeatedA = entry("one", "El Gobierno aprueba nuevas ayudas para los agricultores de Andalucía", "2026-10-18T12:00:00Z");
 const repeatedB = entry("two", repeatedA.item.title, "2026-10-20T12:00:00Z");

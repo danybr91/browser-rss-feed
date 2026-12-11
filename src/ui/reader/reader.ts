@@ -1265,7 +1265,7 @@ async function restoreReaderState(state) {
   const migrateSpecialActions = needsSpecialActionMigration(storedPreferences, categorySpecialAction, entrySpecialAction, categoryActionShortcut, entryActionShortcut);
   const migrateSimilarGrouping = typeof storedPreferences.groupSimilarEntries !== "boolean";
   const similarityLevel = normalizeSimilarityLevel(storedPreferences.similarityLevel, getSimilarityLevelFromPercent(storedPreferences.similarityThresholdPercent, DEFAULT_SIMILARITY_LEVEL));
-  const similarityThresholdPercent = normalizeSimilarityThresholdPercent(storedPreferences.similarityThresholdPercent, similarityLevel);
+  const similarityThresholdPercent = normalizeSimilarityThresholdPercent(storedPreferences.similarityThresholdPercent);
   const migrateSimilarityThreshold = storedPreferences.similarityLevel !== similarityLevel || storedPreferences.similarityThresholdPercent !== similarityThresholdPercent || "relatedThresholdPercent" in storedPreferences;
   const hasRefreshInterval = Number.isSafeInteger(storedPreferences.refreshIntervalMinutes) && storedPreferences.refreshIntervalMinutes >= 1;
   appState.feeds = storedFeeds.map((feed) => {

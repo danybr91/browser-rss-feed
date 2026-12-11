@@ -148,6 +148,14 @@ await build({
   format: "esm",
   outfile: `${outputDirectory}/src/services/feed-parser.mjs`
 });
+await build({
+  entryPoints: ["src/services/similar-groups-cache.ts"],
+  bundle: true,
+  platform: "browser",
+  target: "es2022",
+  format: "esm",
+  outfile: `${outputDirectory}/src/services/similar-groups-cache.mjs`
+});
 // #endregion
 
 // #region Chrome

@@ -5,7 +5,7 @@
 import { appState } from "../../app-state";
 import { i18n } from "../../../services/localization";
 import { $, DEFAULT_SIMILARITY_LEVEL, getAvailableTags, refreshReader, save, SIMILARITY_LEVEL_OPTIONS } from "../../shared-context";
-import { normalizeSimilarityThresholdPercent, SIMILARITY_LEVELS as SIMILARITY_LEVEL_DEFINITIONS } from "../../../models/similarity-level";
+import { levelUsesUserThreshold, normalizeSimilarityThresholdPercent, SIMILARITY_LEVELS as SIMILARITY_LEVEL_DEFINITIONS } from "../../../models/similarity-level";
 import type { RSSPreferences } from "../../../models/preferences";
 import { initializeShortcutCapture, type ShortcutKey } from "./action-shortcut";
 
@@ -108,9 +108,13 @@ function updateThresholdDisplay() {
   const criteria = definition.rules;
   $("similar-threshold-value").value = level.label;
   $("similarity-percent-setting").hidden = criteria.urlOnly;
+  const usesPercent = levelUsesUserThreshold(level.id);
+  $("similarity-percent-label").hidden = !usesPercent;
+  $("similarity-percent-control").hidden = !usesPercent;
+  $("similarity-percent-not-applicable").hidden = usesPercent;
   $("similarity-percent").disabled = !appState.preferences.groupSimilarEntries;
   $("similarity-excluded-words").disabled = !appState.preferences.groupSimilarEntries;
-  $("similarity-percent").value = String(normalizeSimilarityThresholdPercent(appState.preferences.similarityThresholdPercent, level.id));
+  $("similarity-percent").value = String(normalizeSimilarityThresholdPercent(appState.preferences.similarityThresholdPercent));
   $("similarity-percent-label").classList.toggle("is-disabled", !appState.preferences.groupSimilarEntries);
   $("similarity-percent-control").classList.toggle("is-disabled", !appState.preferences.groupSimilarEntries);
   updateSimilarityPercentDisplay();
