@@ -1,0 +1,922 @@
+{
+  "description": "Portadas españolas del 12 y 13 de noviembre de 2026: varias versiones de las mismas noticias, coberturas desde ángulos distintos y noticias sueltas.",
+  "capturedAt": "2026-11-13",
+  "expected": {
+    "identical": [],
+    "somewhat-similar": [
+      [
+        "ms-elpais",
+        "ms-elpais-365",
+        "ms-eldiario",
+        "ms-huffpost"
+      ],
+      [
+        "ipc-elpais",
+        "ipc-elmundo",
+        "ipc-europapress"
+      ],
+      [
+        "grammy-elpais",
+        "grammy-eldiario",
+        "grammy-20min",
+        "grammy-huffpost"
+      ],
+      [
+        "wet-elpais",
+        "wet-huffpost"
+      ],
+      [
+        "decreto-eldiario",
+        "decreto-huffpost",
+        "decreto-medidas",
+        "decreto-20min"
+      ],
+      [
+        "nvidia-huffpost",
+        "nvidia-eldiario"
+      ],
+      [
+        "debate-20min",
+        "debate-europapress"
+      ],
+      [
+        "uteca-elpais",
+        "uteca-20min"
+      ],
+      [
+        "cerebro-elpais",
+        "cerebro-eldiario"
+      ],
+      [
+        "futbol-elpais",
+        "futbol-elmundo",
+        "futbol-20min"
+      ],
+      [
+        "wild-20min",
+        "wild-huffpost",
+        "wild-confidencial"
+      ]
+    ],
+    "related": [
+      [
+        "ms-elpais",
+        "ms-elpais-365",
+        "ms-eldiario",
+        "ms-huffpost",
+        "ms-memes"
+      ],
+      [
+        "ipc-elpais",
+        "ipc-elmundo",
+        "ipc-europapress"
+      ],
+      [
+        "grammy-elpais",
+        "grammy-eldiario",
+        "grammy-20min",
+        "grammy-huffpost",
+        "grammy-actuacion",
+        "grammy-shakira",
+        "wet-elpais",
+        "wet-huffpost"
+      ],
+      [
+        "decreto-eldiario",
+        "decreto-huffpost",
+        "decreto-medidas",
+        "decreto-20min",
+        "decreto-juez"
+      ],
+      [
+        "nvidia-huffpost",
+        "nvidia-eldiario",
+        "nvidia-sucesores"
+      ],
+      [
+        "debate-20min",
+        "debate-europapress"
+      ],
+      [
+        "uteca-elpais",
+        "uteca-20min"
+      ],
+      [
+        "cerebro-elpais",
+        "cerebro-eldiario"
+      ],
+      [
+        "futbol-elpais",
+        "futbol-elmundo",
+        "futbol-20min"
+      ],
+      [
+        "wild-20min",
+        "wild-huffpost",
+        "wild-confidencial",
+        "wild-abascal"
+      ]
+    ],
+    "slightly-similar": [
+      [
+        "ms-elpais",
+        "ms-elpais-365",
+        "ms-eldiario",
+        "ms-huffpost"
+      ],
+      [
+        "ipc-elpais",
+        "ipc-elmundo",
+        "ipc-europapress"
+      ],
+      [
+        "grammy-elpais",
+        "grammy-eldiario",
+        "grammy-20min",
+        "grammy-huffpost"
+      ],
+      [
+        "wet-elpais",
+        "wet-huffpost"
+      ],
+      [
+        "decreto-eldiario",
+        "decreto-huffpost",
+        "decreto-medidas",
+        "decreto-20min"
+      ],
+      [
+        "nvidia-huffpost",
+        "nvidia-eldiario"
+      ],
+      [
+        "debate-20min",
+        "debate-europapress"
+      ],
+      [
+        "uteca-elpais",
+        "uteca-20min"
+      ],
+      [
+        "cerebro-elpais",
+        "cerebro-eldiario"
+      ],
+      [
+        "futbol-elpais",
+        "futbol-elmundo",
+        "futbol-20min"
+      ],
+      [
+        "wild-20min",
+        "wild-huffpost",
+        "wild-confidencial"
+      ]
+    ]
+  },
+  "minimums": {
+    "identical": {
+      "precision": 1,
+      "recall": 1
+    },
+    "somewhat-similar": {
+      "precision": 0.95,
+      "recall": 0
+    },
+    "slightly-similar": {
+      "precision": 0.95,
+      "recall": 0.05
+    },
+    "related": {
+      "precision": 0.6,
+      "recall": 0.3
+    }
+  },
+  "entries": [
+    {
+      "feed": {
+        "id": "El País",
+        "title": "El País"
+      },
+      "item": {
+        "id": "ms-elpais",
+        "title": "Microsoft no logra recuperar la normalidad de sus servicios tras una caída global de más de 12 horas",
+        "url": "https://elpais.com/tecnologia/2026-11-13/microsoft-no-logra-recuperar-sus-servicios-tras-una-caida-global-de-mas-de-12-horas.html",
+        "date": "2026-11-13T08:06:10.000Z",
+        "categories": [
+          "Tecnología",
+          "Microsoft",
+          "Internet",
+          "Comunicaciones",
+          "Telecomunicaciones"
+        ],
+        "description": "Un ejecutivo de la compañía descarta que haya un ciberataque detrás de los fallos que han tumbado el correo electrónico Outlook, la plataforma Teams o la IA de Copilot y que han afectado a la administración de Australia y Japón"
+      }
+    },
+    {
+      "feed": {
+        "id": "El País",
+        "title": "El País"
+      },
+      "item": {
+        "id": "ms-elpais-365",
+        "title": "Una caída de Microsoft 365 tumba el correo corporativo a usuarios de todo el mundo",
+        "url": "https://elpais.com/tecnologia/2026-11-12/una-caida-de-microsoft-365-tumba-el-correo-corporativo-a-usuarios-de-todo-el-mundo.html",
+        "date": "2026-11-12T18:50:16.000Z",
+        "categories": [
+          "Tecnología",
+          "Microsoft",
+          "Correo electrónico",
+          "España",
+          "Estados Unidos",
+          "América",
+          "Internet"
+        ],
+        "description": "La compañía atribuye los fallos, que afectan a servicios como Copilot, a una carga elevada en parte de su infraestructura y no ha dado hora de resolución"
+      }
+    },
+    {
+      "feed": {
+        "id": "elDiario.es",
+        "title": "elDiario.es"
+      },
+      "item": {
+        "id": "ms-eldiario",
+        "title": "Outlook y Teams siguen sin funcionar: Microsoft no consigue recuperar sus servicios tras una caída global",
+        "url": "https://www.eldiario.es/tecnologia/microsoft-sufre-caida-global-servicios-outlook-teams_1_13660555.html",
+        "date": "2026-11-13T06:45:14.000Z",
+        "categories": [],
+        "description": "La compañía niega un ataque cibernético y asegura que continúa trabajando para subsanar los problemas en el servicio que impide el acceso a usuarios Microsoft propone un plan de salidas voluntarias para 60.000 empleados, un cuarto de su plantilla &nbsp;Los servicios de la tecnol&oacute;gica Microsoft, entre ellos Microsoft Outlook y Microsoft Teams, sufrieron este jueves una ca&iacute;da global, s"
+      }
+    },
+    {
+      "feed": {
+        "id": "HuffPost ES",
+        "title": "HuffPost ES"
+      },
+      "item": {
+        "id": "ms-huffpost",
+        "title": "Caída mundial de Microsoft: Outlook, Teams y Microsoft 365 no funcionan, qué está pasando y cuándo se soluciona",
+        "url": "https://www.huffingtonpost.es/sociedad/caida-mundial-microsoft-outlook-teams-microsoft-365-funcionan-que-esta-pasando-cuando-soluciona-f202611.html",
+        "date": "2026-11-13T08:12:15.000Z",
+        "categories": [
+          "Sociedad"
+        ],
+        "description": "Los servicios de la tecnológica Microsoft, entre ellos Microsoft Outlook y Microsoft Teams, sufrieron este jueves una caída global, según confirmó la compañía. Microsoft, considerada la mayor empresa de software del mundo, vio como sus plataformas sufrieron una interrupción simultánea. ]]>"
+      }
+    },
+    {
+      "feed": {
+        "id": "20minutos",
+        "title": "20minutos"
+      },
+      "item": {
+        "id": "ms-memes",
+        "title": "La caída de Microsoft desata los memes en redes: \"viernes sin trabajo\", referencias a películas y reuniones canceladas",
+        "url": "https://www.20minutos.es/gonzoo/caida-microsoft-desata-los-memes-redes-viernes-sin-trabajo-referencias-peliculas-reuniones-canceladas_7060576_0.html",
+        "date": "2026-11-13T08:18:26.000Z",
+        "categories": [
+          "Gonzoo"
+        ],
+        "description": "La compañía ha confirmado que la incidencia afecta a Exchange Online, su servicio de correo electrónico en la nube."
+      }
+    },
+    {
+      "feed": {
+        "id": "El País",
+        "title": "El País"
+      },
+      "item": {
+        "id": "ipc-elpais",
+        "title": "La inflación se mantiene en el 4,9% en octubre por la presión del turismo y el gas",
+        "url": "https://elpais.com/economia/2026-11-13/la-inflacion-se-mantiene-en-el-49-en-octubre-por-la-presion-del-turismo-y-el-gas.html",
+        "date": "2026-11-13T08:00:11.000Z",
+        "categories": [
+          "Economía",
+          "Inflación",
+          "Turismo",
+          "Alimentos",
+          "Impuestos",
+          "IPC",
+          "Precio energía",
+          "Precios",
+          "Precio carburantes",
+          "Ataque contra Irán",
+          "Petróleo",
+          "Combustibles",
+          "Gas",
+          "Gasolina"
+        ],
+        "description": "Los alimentos dan un respiro a los hogares y continúan las rebajas fiscales a los carburantes"
+      }
+    },
+    {
+      "feed": {
+        "id": "El Mundo",
+        "title": "El Mundo"
+      },
+      "item": {
+        "id": "ipc-elmundo",
+        "title": "La inflación se mantuvo en el 4,9% en octubre tras contenerse los precios de combustibles y alimentos",
+        "url": "https://www.elmundo.es/economia/2026/11/13/6af6c4cf21efa00c2b8b45b3.html",
+        "date": "2026-11-13T08:31:33.000Z",
+        "categories": [
+          "Artículos Gabriela Galarza"
+        ],
+        "description": "En el comportamiento de los precios de octubre presionó a la baja la ampliación del descuento al diésel hasta los 20 céntimos el litro, mientras que el de la gasolina seguía reducido a 5 céntimos&nbsp; Leer"
+      }
+    },
+    {
+      "feed": {
+        "id": "Europa Press",
+        "title": "Europa Press"
+      },
+      "item": {
+        "id": "ipc-europapress",
+        "title": "El IPC siguió en el 4,9% en octubre y en diciembre continuará el descuento de 20 céntimos a gasolinas",
+        "url": "https://www.europapress.es/economia/macroeconomia-00338/noticia-ine-confirma-ipc-siguio-octubre-49-subir-gas-bajar-gasolinas-20261113090023.html",
+        "date": "2026-11-13T08:00:23.000Z",
+        "categories": [
+          "Economía Finanzas",
+          "Macroeconomía"
+        ],
+        "description": "El Índice de Precios de Consumo (IPC) mantuvo en octubre su crecimiento interanual en el 4,9%, en niveles de febrero de 2023, y encadenó así tres meses consecutivos con un alza superior al 4%, según los datos definitivos publicados este viernes por el Instituto Nacional de Estadística (INE), que coinciden con los avanzados a finales del mes pasado."
+      }
+    },
+    {
+      "feed": {
+        "id": "El País",
+        "title": "El País"
+      },
+      "item": {
+        "id": "grammy-elpais",
+        "title": "Rosalía, reina de los Latin Grammy: gana el premio a disco del año por ‘Lux’ y a canción del año por ‘La Perla’",
+        "url": "https://elpais.com/us/entretenimiento/2026-11-13/rosalia-reina-de-los-latin-grammy-gana-el-premio-a-disco-del-ano-por-lux-y-a-cancion-del-ano-por-la-perla.html",
+        "date": "2026-11-13T05:12:21.000Z",
+        "categories": [
+          "Estados Unidos",
+          "América",
+          "Música",
+          "Cantantes",
+          "Rosalía",
+          "Jorge Drexler",
+          "Premios Grammy",
+          "Latin Grammy",
+          "Anitta",
+          "Willie Colon",
+          "Daddy Yankee",
+          "Janet Jackson",
+          "Música latina",
+          "Karol G"
+        ],
+        "description": "La cantante catalana inauguró la gala y se llevó cinco de los siete galardones a los que optaba. El argentino Milo J. logró cuatro, entre ellos, el de mejor grabación del año por ‘Niño’. Karol G recogió el de mejor álbum de música urbana por ‘Tropicoqueta’"
+      }
+    },
+    {
+      "feed": {
+        "id": "elDiario.es",
+        "title": "elDiario.es"
+      },
+      "item": {
+        "id": "grammy-eldiario",
+        "title": "Rosalía arrasa en los Latin Grammy con seis premios, entre ellos el de mejor álbum por 'Lux'",
+        "url": "https://www.eldiario.es/cultura/rosalia-arrasa-latin-grammy-seis-premios_1_13660552.html",
+        "date": "2026-11-13T06:20:34.000Z",
+        "categories": [],
+        "description": "La cantante catalana recibió el reconocimiento al álbum, la canción ('La Perla'), álbum alternativo, vídeo musical en formato corto o ingeniería de disco; Alejandro Sanz y Yeray Cortés, también fueron premiados Hidrogenesse: “La cultura es esnob y busca la seriedad, pero el humor también puede ser muy trascendente” Rosal&iacute;a hi hecho historia este jueves al convertirse en la artista m&aacute;"
+      }
+    },
+    {
+      "feed": {
+        "id": "20minutos",
+        "title": "20minutos"
+      },
+      "item": {
+        "id": "grammy-20min",
+        "title": "Rosalía arrasa en los Latin Grammy con cinco premios y hace historia al ser la primera en llevarse el álbum del año en todos sus discos",
+        "url": "https://www.20minutos.es/musica/latin-grammy-aria-vega-recibe-latin-grammy-mejor-artista-nuevo_7060535_0.html",
+        "date": "2026-11-13T03:32:05.000Z",
+        "categories": [
+          "Música"
+        ],
+        "description": "Milo J fue el segundo más premiado, con cuatro Latin Grammy, entre ellos grabación del año por 'Niño' y mejor álbum folk por 'La vida era más corta'."
+      }
+    },
+    {
+      "feed": {
+        "id": "HuffPost ES",
+        "title": "HuffPost ES"
+      },
+      "item": {
+        "id": "grammy-huffpost",
+        "title": "Rosalía hace historia en los Latin Grammy 2026 con seis premios y deja una frase para el recuerdo: \"Una ya no está para bisutería\"",
+        "url": "https://www.huffingtonpost.es/life/influencers-celebrities/rosalia-embolsa-latin-grammy-cancionno-la-perla-f202611.html",
+        "date": "2026-11-13T03:16:39.000Z",
+        "categories": [
+          "Influencers y Celebrities"
+        ],
+        "description": "Rosalía se ha convertido en una de las grandes triunfadoras de los Latin Grammy 2026. La artista española ha conquistado este jueves el premio a álbum del año por \"Lux\" , el máximo reconocimiento de la 27ª edición de los galardones, celebrada en el MGM Grand Garden Arena de Las Vegas . Un éxito al que se suma el premio a canción del año por \"La Perla\", con el que ha firmado una noche especialmente"
+      }
+    },
+    {
+      "feed": {
+        "id": "20minutos",
+        "title": "20minutos"
+      },
+      "item": {
+        "id": "grammy-actuacion",
+        "title": "Así ha sido la 'celestial' actuación de Rosalía para abrir la gala de los Latin Grammy 2026",
+        "url": "https://www.20minutos.es/musica/asi-ha-sido-actuacion-rosalia-para-abrir-gala-los-latin-grammy-2026_7060614_0.html",
+        "date": "2026-11-13T09:18:07.000Z",
+        "categories": [
+          "Música"
+        ],
+        "description": "La cantante catalana ya abrió la gala con su versión de 'Se nos rompió el amor' en 2023, cuando se celebró en Sevilla."
+      }
+    },
+    {
+      "feed": {
+        "id": "HuffPost ES",
+        "title": "HuffPost ES"
+      },
+      "item": {
+        "id": "grammy-shakira",
+        "title": "Rosalía ha superado a Shakira, pero aún no es la artista con más Latin Grammy",
+        "url": "https://www.huffingtonpost.es/life/cultura/rosalia-superado-shakiraun-artista-mas-latin-grammy-f202611.html",
+        "date": "2026-11-13T08:03:31.000Z",
+        "categories": [
+          "Cultura"
+        ],
+        "description": "La celebración de la gala de entrega de los Latin Grammy ha tenido una protagonista absoluta: Rosalía. La catalana llegaba nominada en siete categorías y ha conseguido llevarse a casa seis premios: Álbum del año, Canción del año, Mejor álbum de música alternativa, Mejor canción pop, Mejor video musical versión corta, Mejor ingeniería de grabación para un álbum. ]]>"
+      }
+    },
+    {
+      "feed": {
+        "id": "El País",
+        "title": "El País"
+      },
+      "item": {
+        "id": "wet-elpais",
+        "title": "Rosalía escala en el cine: tendrá su primer papel con peso en ‘Wet’ junto a Javier Bardem y el protagonista de ‘Más que rivales’",
+        "url": "https://elpais.com/cultura/cine/2026-11-12/rosalia-escala-en-el-cine-tendra-su-primer-papel-con-peso-en-wet-junto-a-javier-bardem-y-el-protagonista-de-mas-que-rivales.html",
+        "date": "2026-11-12T14:50:31.000Z",
+        "categories": [
+          "Cultura",
+          "Rosalía",
+          "Cine",
+          "Javier Bardem",
+          "Connor Storrie",
+          "Productoras cine",
+          "Euphoria",
+          "Películas",
+          "Actores",
+          "Actrices",
+          "Rodaje"
+        ],
+        "description": "La película de la directora Alma Har’el, que se rodará en 2027, será el próximo paso en la gran pantalla de la cantante, que ya debutó en ‘Dolor y gloria’ y participó en la serie ‘Euphoria’"
+      }
+    },
+    {
+      "feed": {
+        "id": "HuffPost ES",
+        "title": "HuffPost ES"
+      },
+      "item": {
+        "id": "wet-huffpost",
+        "title": "Rosalía aterriza en Hollywood: confirmada como una de las protagonistas de la película 'Wet' junto a Javier Bardem",
+        "url": "https://www.huffingtonpost.es/life/cultura/rosalia-protagonista-pelicula-wet-javier-bardem-f202611.html",
+        "date": "2026-11-12T16:23:41.000Z",
+        "categories": [
+          "Cultura"
+        ],
+        "description": "Lo ha adelantado en exclusiva la revista especializada Deadline: Rosalía y Javier Bardem, junto a Rebecca Ferguson, Connor Storrie y Odessa A'zion, completan el reparto de Wet, película que dirigirá la israelí-estadounidense Alma Har'el -su último trabajo fue la Honey Boy, con Shia LaBeouf-. ]]>"
+      }
+    },
+    {
+      "feed": {
+        "id": "elDiario.es",
+        "title": "elDiario.es"
+      },
+      "item": {
+        "id": "decreto-eldiario",
+        "title": "El Gobierno saca adelante el decreto que prorroga los alquileres y prohíbe desahucios",
+        "url": "https://www.eldiario.es/politica/gobierno-sortea-rechazo-pp-vox-junts-logra-prohibir-desahucios-2031-horas-iniciarse-campana_1_13657109.html",
+        "date": "2026-11-12T11:37:11.000Z",
+        "categories": [],
+        "description": "La Diputación Permanente convalida el decreto que incluye esa medida, junto a otras como la prórroga de alquileres, con los votos a favor de PSOE, Frente Amplio, ERC, EH Bildu, PNV, Podemos y BNG. El rechazo del PNV tumba el segundo decreto, que convertía los alquileres en indefinidos Las medidas del nuevo decreto de vivienda: prórroga extraordinaria, escudo antidesahucios y alquiler de temporada "
+      }
+    },
+    {
+      "feed": {
+        "id": "HuffPost ES",
+        "title": "HuffPost ES"
+      },
+      "item": {
+        "id": "decreto-huffpost",
+        "title": "El decreto de vivienda es convalidado por una Diputación Permanente que deja caer la prórroga automática de alquileres",
+        "url": "https://www.huffingtonpost.es/politica/los-decretos-vivienda-son-convalidados-diputacion-permanente-f202611.html",
+        "date": "2026-11-12T11:39:11.000Z",
+        "categories": [
+          "Política"
+        ],
+        "description": "Sin giros de guion en una Diputación Permanente en la que ya se habían adelantado las posturas que determinarían el resultado de la votación de los reales decretos-leyes que conforman el paquete de medidas del Gobierno contra la crisis de vivienda . Los mismos que fueron bautizados con el nombre de decreto Maricarmen, pero que, en reflejo de lo acontecido antes en el Congreso, solo uno ha consegui"
+      }
+    },
+    {
+      "feed": {
+        "id": "elDiario.es",
+        "title": "elDiario.es"
+      },
+      "item": {
+        "id": "decreto-medidas",
+        "title": "Las medidas del nuevo decreto de vivienda: prórroga extraordinaria, veto a fondos buitre y alquiler de temporada",
+        "url": "https://www.eldiario.es/economia/medidas-nuevo-decreto-vivienda-prorroga-extraordinaria-escudo-antidesahucios-alquiler-temporada_1_13657013.html",
+        "date": "2026-11-12T11:37:29.000Z",
+        "categories": [],
+        "description": "La Diputación Permanente refrenda las prórrogas extraordinarias, el escudo antidesahucios y la regulación del alquiler de habitaciones y temporada El decreto de vivienda pone coto al Plan Vive de Ayuso: prohíbe que los gastos extra suban los alquileres asequibles Un d&iacute;a despu&eacute;s de la multitudinaria huelga general por la vivienda convocada por el Sindicato de Inquilinas y secundada po"
+      }
+    },
+    {
+      "feed": {
+        "id": "20minutos",
+        "title": "20minutos"
+      },
+      "item": {
+        "id": "decreto-20min",
+        "title": "Qué cambia a partir de ahora con el decreto de vivienda: así afecta a inquilinos y propietarios",
+        "url": "https://www.20minutos.es/vivienda/cambia-partir-ahora-decreto-vivienda-asi-afecta-inquilinos-propietarios_7060461_0.html",
+        "date": "2026-11-12T17:48:37.000Z",
+        "categories": [
+          "Vivienda"
+        ],
+        "description": "Buena parte de las medidas de este decreto ya estaban en vigor desde el 8 de octubre, pero la convalidación del texto garantiza que continúen aplicándose."
+      }
+    },
+    {
+      "feed": {
+        "id": "elDiario.es",
+        "title": "elDiario.es"
+      },
+      "item": {
+        "id": "decreto-juez",
+        "title": "El juez aplica el decreto de vivienda y suspende el desahucio instado por un fondo a una madre con seis hijos",
+        "url": "https://www.eldiario.es/catalunya/juez-aplica-decreto-vivienda-suspende-desahucio-instado-fondo-madre-seis-hijos_1_13657711.html",
+        "date": "2026-11-12T21:57:46.000Z",
+        "categories": [],
+        "description": "El magistrado constata que la normativa “reconoce importantes derechos” a la familia vulnerable de Badalona y frena la petición de Divarian La Justicia europea suspende el desahucio de Kalita, la vecina de Badalona con seis niños a la que un fondo buitre quiere echar Un juez ha aplicado el &uacute;ltimo decreto de vivienda del Gobierno y ha paralizado el desahucio instado por el fondo Divarian a K"
+      }
+    },
+    {
+      "feed": {
+        "id": "HuffPost ES",
+        "title": "HuffPost ES"
+      },
+      "item": {
+        "id": "nvidia-huffpost",
+        "title": "Jensen Huang dimite como CEO de Nvidia tras una investigación sobre su relación con una presunta espía china",
+        "url": "https://www.huffingtonpost.es/tecnologia/jensen-huang-deja-direccion-nvidia-plena-crisis-investigacion-interna-infidelidad-espia-china-f202611.html",
+        "date": "2026-11-12T14:10:49.000Z",
+        "categories": [
+          "Tecnología"
+        ],
+        "description": "El fundador y consejero delegado de Nvidia , Jensen Huang, ha abandonado la dirección de la compañía en medio de la crisis abierta por una investigación interna relacionada con sus vínculos personales con una directiva que está siendo investigada en Estados Unidos por su presunta relación con una trama de desvío de chips avanzados hacia China. ]]>"
+      }
+    },
+    {
+      "feed": {
+        "id": "elDiario.es",
+        "title": "elDiario.es"
+      },
+      "item": {
+        "id": "nvidia-eldiario",
+        "title": "Espías, contrabando e infidelidades: las cloacas de la IA tumban a Jensen Huang, creador del imperio Nvidia",
+        "url": "https://www.eldiario.es/tecnologia/espias-contrabando-e-infidelidades-cloacas-ia-tumban-jensen-huang-creador-imperio-nvidia_1_13658846.html",
+        "date": "2026-11-12T21:57:44.000Z",
+        "categories": [],
+        "description": "El escándalo de engaños del primer gran magnate de la IA oculta otro aún mayor sobre su implicación en los envíos ilegales de chips a China, que podrían suponer hasta el 20% de la facturación total de Nvidia Jensen Huang dimite tras el escándalo de su relación con una espía china y con otra ejecutiva de su empresa Jensen Huang ha ca&iacute;do en la cumbre de su poder. El cofundador y consejero del"
+      }
+    },
+    {
+      "feed": {
+        "id": "El Mundo",
+        "title": "El Mundo"
+      },
+      "item": {
+        "id": "nvidia-sucesores",
+        "title": "Los cinco posibles sucesores de Jensen Huang en Nvidia: desde su hija hasta los directivos de la competencia",
+        "url": "https://www.elmundo.es/economia/empresas/2026/11/13/6af6d69cfc6c836b0f8b4587.html",
+        "date": "2026-11-13T09:31:55.000Z",
+        "categories": [
+          "Nvidia",
+          "Empresas",
+          "Actualidad Económica",
+          "economía"
+        ],
+        "description": "El consejo de administración estudia varios candidatos, entre ellos Madison Huang, de 35 años; Lisa Su, de AMD, y Rene Haas, de Arm. El nuevo consejero delegado también tendrá que gestionar una red de 242 participaciones que ha convertido al gigante de los chips en el 'banco de la IA'.&nbsp; Leer"
+      }
+    },
+    {
+      "feed": {
+        "id": "20minutos",
+        "title": "20minutos"
+      },
+      "item": {
+        "id": "debate-20min",
+        "title": "RTVE organizará el 23 de noviembre un debate electoral con siete partidos",
+        "url": "https://www.20minutos.es/television/rtve-organizara-23-noviembre-un-debate-parlamentario-con-psoe-pp-vox-frente-amplio-erc-bildu-pnv_7060623_0.html",
+        "date": "2026-11-13T09:52:29.000Z",
+        "categories": [
+          "Televisión"
+        ],
+        "description": "El debate estará moderado por el periodista Xabier Fortes y se emitirá en La 1, el Canal 24 horas, Radio 5, RTVE.es y RTVE Play."
+      }
+    },
+    {
+      "feed": {
+        "id": "Europa Press",
+        "title": "Europa Press"
+      },
+      "item": {
+        "id": "debate-europapress",
+        "title": "RTVE organizará el 23 de noviembre un debate parlamentario con PP, PSOE, Vox, Frente Amplio, ERC, Bildu y PNV",
+        "url": "https://www.europapress.es/sociedad/noticia-rtve-organizara-23-noviembre-debate-parlamentario-pp-psoe-vox-frente-amplio-erc-bildu-pnv-20261113094527.html",
+        "date": "2026-11-13T08:45:27.000Z",
+        "categories": [
+          "Sociedad"
+        ],
+        "description": "RTVE organizará y emitirá en directo un debate electoral entre los portavoces de siete formaciones políticas con grupo parlamentario en el Congreso el lunes 23 de noviembre: PP, PSOE, VOX, Frente Amplio, ERC, Euskal Herria Bildu y EAJ-PNV."
+      }
+    },
+    {
+      "feed": {
+        "id": "El País",
+        "title": "El País"
+      },
+      "item": {
+        "id": "uteca-elpais",
+        "title": "Mario Rodríguez releva a Eduardo Olano en la presidencia de UTECA",
+        "url": "https://elpais.com/comunicacion/2026-11-12/mario-rodriguez-releva-a-eduardo-olano-en-la-presidencia-de-uteca.html",
+        "date": "2026-11-12T16:13:46.000Z",
+        "categories": [
+          "Comunicación",
+          "Medios comunicación",
+          "Periodismo",
+          "Grupo comunicación",
+          "Grupo multimedia",
+          "Televisión",
+          "Televisión privada",
+          "Mediaset",
+          "UTECA"
+        ],
+        "description": "El presidente de Mediaset España compaginará a partir del próximo enero el cargo al frente de la asociación que representa a las televisiones privadas"
+      }
+    },
+    {
+      "feed": {
+        "id": "20minutos",
+        "title": "20minutos"
+      },
+      "item": {
+        "id": "uteca-20min",
+        "title": "Mario Rodríguez, presidente de Mediaset, estará al frente de UTECA a partir del próximo año",
+        "url": "https://www.20minutos.es/television/mario-rodriguez-presidente-mediaset-se-pondra-frente-uteca_7060389_0.html",
+        "date": "2026-11-12T16:05:33.000Z",
+        "categories": [
+          "Televisión"
+        ],
+        "description": "El máximo responsable de Mediaset España sucederá el 1 de enero de 2027 a Eduardo Olano, que pasa a ser vicepresidente junto a Lucía Fernández del Viso."
+      }
+    },
+    {
+      "feed": {
+        "id": "El País",
+        "title": "El País"
+      },
+      "item": {
+        "id": "cerebro-elpais",
+        "title": "Creado el mayor mapa del área cerebral clave en párkinson, alzhéimer, esquizofrenia y autismo",
+        "url": "https://elpais.com/ciencia/2026-11-12/creado-el-mayor-mapa-del-area-cerebral-clave-en-parkinson-alzheimer-esquizofrenia-y-autismo.html",
+        "date": "2026-11-12T16:00:10.000Z",
+        "categories": [
+          "Neurología",
+          "Cerebro",
+          "Neurociencia",
+          "Esquizofrenia",
+          "Alzhéimer",
+          "Párkinson",
+          "Autismo",
+          "Trastornos compulsivos",
+          "Adicciones",
+          "Ciencia",
+          "Salud"
+        ],
+        "description": "Un consorcio internacional presenta el atlas celular más detallado de los ganglios basales, donde hay claves ocultas de las principales dolencias cerebrales"
+      }
+    },
+    {
+      "feed": {
+        "id": "elDiario.es",
+        "title": "elDiario.es"
+      },
+      "item": {
+        "id": "cerebro-eldiario",
+        "title": "Publican el mapa detallado de la 'estación central' del cerebro donde aparecen el párkinson y otras enfermedades",
+        "url": "https://www.eldiario.es/sociedad/publican-mapa-detallado-estacion-central-cerebro-aparecen-parkinson-enfermedades_1_13643420.html",
+        "date": "2026-11-12T16:00:55.000Z",
+        "categories": [],
+        "description": "El primer atlas celular de los ganglios basales será una poderosa herramienta para comprender su papel en enfermedad de Huntington, el trastorno bipolar, el autismo o la esquizofrenia Hemeroteca - El gran atlas de las células cerebrales humanas abre una nueva era en la neurociencia Algunas enfermedades neurodegenerativas como el p&aacute;rkinson y trastornos como la bipolaridad tienen su origen en"
+      }
+    },
+    {
+      "feed": {
+        "id": "El País",
+        "title": "El País"
+      },
+      "item": {
+        "id": "futbol-elpais",
+        "title": "España exprime un penalti caído del cielo y doblega a la República Checa",
+        "url": "https://elpais.com/deportes/futbol/2026-11-12/espana-exprime-un-penalti-caido-del-cielo-y-doblega-a-la-republica-checa.html",
+        "date": "2026-11-12T22:09:01.000Z",
+        "categories": [
+          "Fútbol",
+          "Futbolistas",
+          "Entrenadores",
+          "Competiciones",
+          "Deportes",
+          "Liga de las Naciones",
+          "Selección española fútbol",
+          "Selección Fútbol República Checa",
+          "Luis de la Fuente",
+          "Santi Denia",
+          "Martín Zubimendi",
+          "Álex Baena",
+          "Marc Pubill"
+        ],
+        "description": "La Roja abre el camino a la victoria con una pena máxima inocente de un rival que le generó muchos problemas a balón parado y se juega el primer puesto del grupo el domingo contra Inglaterra"
+      }
+    },
+    {
+      "feed": {
+        "id": "El Mundo",
+        "title": "El Mundo"
+      },
+      "item": {
+        "id": "futbol-elmundo",
+        "title": "España gana hasta cuando le da igual: vence en Praga y le basta un punto contra Inglaterra el domingo para ser primera",
+        "url": "https://www.elmundo.es/deportes/futbol/uefa-nations-league/2026/11/12/6af6075221efa05b5e8b45c0.html",
+        "date": "2026-11-12T21:48:19.000Z",
+        "categories": [
+          "deportes",
+          "Selección de Fútbol de España",
+          "fútbol",
+          "Uefa Nations League",
+          "Artículos Eduardo J. Castelao"
+        ],
+        "description": "La selección solventa el trámite ante la República Checa y suma 44 partidos invicta&nbsp; Leer"
+      }
+    },
+    {
+      "feed": {
+        "id": "20minutos",
+        "title": "20minutos"
+      },
+      "item": {
+        "id": "futbol-20min",
+        "title": "España no se cansa de ganar: tumba a República Checa y acaricia el liderato en la Nations League",
+        "url": "https://www.20minutos.es/deportes/futbol/republica-checa-espana-nations-league-directo-marcador-goles-ultima-hora-jornada-5_7060442_6.html",
+        "date": "2026-11-12T18:20:17.000Z",
+        "categories": [
+          "Fútbol"
+        ],
+        "description": "La Roja prolonga su racha de imbatibilidad hasta los 44 partidos gracias a los goles de Baena y Pubill, aunque tendrá que esperar a certificar el primer puesto de su grupo en la última jornada."
+      }
+    },
+    {
+      "feed": {
+        "id": "20minutos",
+        "title": "20minutos"
+      },
+      "item": {
+        "id": "wild-20min",
+        "title": "Feijóo, con Jordi Wild: \"Creo en la centralidad, tengo amigos socialistas y voté a González en el año 1982\"",
+        "url": "https://www.20minutos.es/nacional/entrevistas-jordi-wild-directo-youtuber-publica-esta-manana-forma-sucesiva-las-entrevistas-colau-feijoo-sanchez_7060536_6.html",
+        "date": "2026-11-13T03:56:08.000Z",
+        "categories": [
+          "Nacional"
+        ],
+        "description": "Ada Colau abrirá la serie de entrevistas a las 8.00 horas, seguida de Alberto Núñez Feijóo a las 10.00 y Pedro Sánchez a las 12.00 horas de este viernes."
+      }
+    },
+    {
+      "feed": {
+        "id": "HuffPost ES",
+        "title": "HuffPost ES"
+      },
+      "item": {
+        "id": "wild-huffpost",
+        "title": "Vídeo de la entrevista de Jordi Wild a Alberto Núñez Feijóo",
+        "url": "https://www.huffingtonpost.es/politica/video-de-la-entrevista-de-jordi-wild-a-alberto-nunez-feijoo-f202611.html",
+        "date": "2026-11-13T09:00:22.000Z",
+        "categories": [
+          "Política"
+        ],
+        "description": "Tras mucho runrún y en medio de una altísima expectación, ha llegado el día de la publicación de los vídeos de las comentadas entrevistas electorales del youtuber Jordi Wild a los principales candidatos a las elecciones generales del 29 de noviembre. Tras la de Ada Colau , le ha llegado el turno a la del líder del PP, Alberto Núñez Feijóo. A las 12.00h se publicará la tercera y última entrevista c"
+      }
+    },
+    {
+      "feed": {
+        "id": "El Confidencial",
+        "title": "El Confidencial"
+      },
+      "item": {
+        "id": "wild-confidencial",
+        "title": "Alberto Núñez Feijóo, en la entrevista con Jordi Wild, sobre el IMV: \"500.000 inmigrantes cobrándolo sin haber trabajado 1 hora en el último año\"",
+        "url": "https://www.elconfidencial.com/espana/2026-11-13/alberto-nunez-feijo-entrevista-jordi-wild-imv-inmigrantes_4464365/",
+        "date": "2026-11-13T10:15:00.000Z",
+        "categories": [],
+        "description": ""
+      }
+    },
+    {
+      "feed": {
+        "id": "El País",
+        "title": "El País"
+      },
+      "item": {
+        "id": "wild-abascal",
+        "title": "Arranca la campaña con el plantón de Abascal a Jordi Wild: “Todo el efecto positivo que había conseguido con Broncano se ha diluido”",
+        "url": "https://elpais.com/podcasts/hoy-en-el-pais/2026-11-13/arranca-la-campana-con-el-planton-de-abascal-a-jordi-wild-todo-el-efecto-positivo-que-habia-conseguido-con-broncano-se-ha-diluido.html",
+        "date": "2026-11-13T04:45:01.000Z",
+        "categories": [
+          "Podcast",
+          "Santiago Abascal",
+          "Alberto Núñez Feijóo",
+          "Ada Colau",
+          "Pedro Sánchez",
+          "Elecciones Generales"
+        ],
+        "description": "Xosé Hermida analiza la actualidad política de cara al 29N"
+      }
+    },
+    {
+      "feed": {
+        "id": "El País",
+        "title": "El País"
+      },
+      "item": {
+        "id": "solo-santander",
+        "title": "El Santander absorbe en Reino Unido a 1.000 trabajadores de TSB y aspira a culminar la fusión el próximo año",
+        "url": "https://cincodias.elpais.com/companias/2026-11-13/el-santander-absorbe-en-reino-unido-a-1000-trabajadores-de-tsb-y-aspira-a-culminar-la-fusion-el-proximo-ano.html",
+        "date": "2026-11-13T04:15:00.000Z",
+        "categories": [
+          "Empresas",
+          "Banca",
+          "Banco Santander",
+          "Bancos",
+          "Finanzas",
+          "Banco Sabadell",
+          "Ana Patricia Botín",
+          "Economía"
+        ],
+        "description": "El banco aspira a obtener ganancias por 470 millones de euros por la transacción"
+      }
+    },
+    {
+      "feed": {
+        "id": "El País",
+        "title": "El País"
+      },
+      "item": {
+        "id": "solo-lince",
+        "title": "Sesenta huesos y un millón de años: hallado en Murcia el esqueleto más antiguo de un lince ibérico",
+        "url": "https://elpais.com/ciencia/2026-11-13/hallado-en-murcia-el-esqueleto-mas-antiguo-de-un-lince-iberico.html",
+        "date": "2026-11-13T04:30:01.000Z",
+        "categories": [
+          "Ciencia",
+          "Paleontología",
+          "Murcia",
+          "Abanilla",
+          "Hallazgos arqueológicos",
+          "Lince ibérico",
+          "Animales"
+        ],
+        "description": "El ejemplar murió atrapado en una gruta kárstica y ha sido encontrado en una vieja cantera abandonada"
+      }
+    },
+    {
+      "feed": {
+        "id": "20minutos",
+        "title": "20minutos"
+      },
+      "item": {
+        "id": "solo-disney",
+        "title": "Disney+ prepara una suscripción gratuita para ver canales y parte de su catálogo sin pagar",
+        "url": "https://www.20minutos.es/tecnologia/aplicaciones/disney-prepara-suscripcion-gratuita-ver-canales-sin-pagar_7059880_0.html",
+        "date": "2026-11-13T04:00:00.000Z",
+        "categories": [
+          "Aplicaciones"
+        ],
+        "description": "Por ahora, Diseny no ha explicado qué títulos estarán disponibles ni cuánto contenido ofrecerá."
+      }
+    }
+  ]
+}

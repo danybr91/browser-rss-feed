@@ -10,7 +10,8 @@ const commands = [
   "scripts/test/prueba-parser.mjs",
   "scripts/test/prueba-niveles-similitud.js",
   "scripts/test/prueba-umbrales-es.js",
-  "scripts/test/prueba-urda.js"
+  "scripts/test/prueba-urda.js",
+  "scripts/test/prueba-metricas-agrupacion.js"
 ];
 
 for (const script of commands) {

@@ -1,6 +1,46 @@
 {
   "capturedAt": "2026-10-30",
   "sourceFile": "feeds(1).json",
+  "expected": {
+    "identical": [],
+    "somewhat-similar": [
+      [
+        "EFE-urda",
+        "eldiario-urda"
+      ]
+    ],
+    "slightly-similar": [
+      [
+        "EFE-urda",
+        "eldiario-urda"
+      ]
+    ],
+    "related": [
+      [
+        "EFE-urda",
+        "eldiario-urda",
+        "20min-urda"
+      ]
+    ]
+  },
+  "minimums": {
+    "identical": {
+      "precision": 1,
+      "recall": 1
+    },
+    "somewhat-similar": {
+      "precision": 1,
+      "recall": 1
+    },
+    "slightly-similar": {
+      "precision": 1,
+      "recall": 1
+    },
+    "related": {
+      "precision": 1,
+      "recall": 1
+    }
+  },
   "entries": [
     {
       "feed": {

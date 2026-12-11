@@ -1,0 +1,843 @@
+{
+  "description": "English-language world news from 26 October to 13 November 2026: several versions of the same stories, coverage from different angles, a story repeated more than 48 hours apart and standalone items.",
+  "capturedAt": "2026-11-13",
+  "expected": {
+    "identical": [],
+    "slightly-similar": [
+      [
+        "ms-bbc",
+        "ms-guardian",
+        "ms-dw",
+        "ms-aljazeera"
+      ],
+      [
+        "huang-france24",
+        "huang-bbc",
+        "huang-dw"
+      ],
+      [
+        "senate-aljazeera",
+        "senate-dw",
+        "senate-bbc"
+      ],
+      [
+        "abudhabi-before",
+        "abudhabi-after"
+      ],
+      [
+        "europe-bbc",
+        "europe-france24"
+      ],
+      [
+        "mississippi-aljazeera",
+        "mississippi-npr"
+      ],
+      [
+        "gaza-guardian",
+        "gaza-npr"
+      ],
+      [
+        "kane-dw",
+        "kane-dw-2"
+      ],
+      [
+        "hegseth-bbc",
+        "hegseth-dw"
+      ],
+      [
+        "vanhollen-1",
+        "vanhollen-2"
+      ]
+    ],
+    "somewhat-similar": [
+      [
+        "ms-bbc",
+        "ms-guardian",
+        "ms-dw",
+        "ms-aljazeera"
+      ],
+      [
+        "huang-france24",
+        "huang-bbc",
+        "huang-dw"
+      ],
+      [
+        "senate-aljazeera",
+        "senate-dw",
+        "senate-bbc"
+      ],
+      [
+        "europe-bbc",
+        "europe-france24"
+      ],
+      [
+        "mississippi-aljazeera",
+        "mississippi-npr"
+      ],
+      [
+        "gaza-guardian",
+        "gaza-npr"
+      ],
+      [
+        "kane-dw",
+        "kane-dw-2"
+      ],
+      [
+        "hegseth-bbc",
+        "hegseth-dw"
+      ],
+      [
+        "vanhollen-1",
+        "vanhollen-2"
+      ]
+    ],
+    "related": [
+      [
+        "ms-bbc",
+        "ms-guardian",
+        "ms-dw",
+        "ms-aljazeera",
+        "ms-uk"
+      ],
+      [
+        "huang-france24",
+        "huang-bbc",
+        "huang-dw",
+        "senate-aljazeera",
+        "senate-dw",
+        "senate-bbc",
+        "huang-why",
+        "huang-kress"
+      ],
+      [
+        "abudhabi-before",
+        "abudhabi-after",
+        "abudhabi-kremlin",
+        "europe-bbc",
+        "europe-france24"
+      ],
+      [
+        "mississippi-aljazeera",
+        "mississippi-npr",
+        "mississippi-history"
+      ],
+      [
+        "gaza-guardian",
+        "gaza-npr",
+        "gaza-dw",
+        "gaza-shelters",
+        "hamilton-visit",
+        "hamilton-says"
+      ],
+      [
+        "kane-dw",
+        "kane-dw-2",
+        "kane-caps"
+      ],
+      [
+        "hegseth-reprimand",
+        "hegseth-bbc",
+        "hegseth-dw"
+      ],
+      [
+        "vanhollen-1",
+        "vanhollen-2"
+      ]
+    ]
+  },
+  "minimums": {
+    "identical": {
+      "precision": 1,
+      "recall": 1
+    },
+    "somewhat-similar": {
+      "precision": 0.95,
+      "recall": 0.15
+    },
+    "slightly-similar": {
+      "precision": 0.95,
+      "recall": 0.2
+    },
+    "related": {
+      "precision": 0.3,
+      "recall": 0.25
+    }
+  },
+  "entries": [
+    {
+      "feed": {
+        "id": "BBC",
+        "title": "BBC"
+      },
+      "item": {
+        "id": "ms-bbc",
+        "title": "What we know about the global Microsoft outage",
+        "url": "https://www.bbc.co.uk/news/articles/cwvg238zrnm5o?at_medium=RSS&at_campaign=rss",
+        "date": "2026-11-13T09:59:20.000Z",
+        "categories": [],
+        "description": "Microsoft has said the outage was not caused by a cyber-security incident, but efforts to fix the issues have so far been largely unsuccessful."
+      }
+    },
+    {
+      "feed": {
+        "id": "Guardian",
+        "title": "Guardian"
+      },
+      "item": {
+        "id": "ms-guardian",
+        "title": "Microsoft scrambles to fix global outage affecting Teams and Outlook",
+        "url": "https://www.theguardian.com/technology/2026/nov/13/microsoft-outage-outlook-teams-word-excel-reports",
+        "date": "2026-11-13T10:15:13.000Z",
+        "categories": [
+          "Microsoft",
+          "Technology sector",
+          "Business",
+          "Technology",
+          "US news",
+          "Australia news",
+          "World news"
+        ],
+        "description": "Tech company ‘seeing positive results’ with efforts and says no indication problem was caused by cyber-attack Microsoft outage hits UK hospitals, GPs, schools and police Microsoft outage – live updates Tell us: have you been affected by the outage? Microsoft is scrambling to fix an outage of some of its systems that has caused huge disruption to users, organisations and businesses across the globe"
+      }
+    },
+    {
+      "feed": {
+        "id": "DW",
+        "title": "DW"
+      },
+      "item": {
+        "id": "ms-dw",
+        "title": "Microsoft works to restore Outlook and Teams after global outage",
+        "url": "https://www.dw.com/en/microsoft-works-to-restore-outlook-and-teams-after-global-outage/a-79935611?maca=en-rss-en-all-1573-xml-mrss",
+        "date": "2026-11-13T07:46:00.000Z",
+        "categories": [
+          "News"
+        ],
+        "description": "A Microsoft outage disrupted Outlook and Teams worldwide, with reports from scores of countries and territories. The software giant said that efforts to repair the major Outlook outage are ongoing but not as expected."
+      }
+    },
+    {
+      "feed": {
+        "id": "Al Jazeera",
+        "title": "Al Jazeera"
+      },
+      "item": {
+        "id": "ms-aljazeera",
+        "title": "Microsoft hit by global outages: What happened and why?",
+        "url": "https://www.aljazeera.com/news/2026/11/13/microsoft-hit-by-global-outages-what-happened-and-why?traffic_source=rss",
+        "date": "2026-11-13T09:30:55.000Z",
+        "categories": [
+          "News"
+        ],
+        "description": "Outlook, Teams and Copilot remain disrupted in 74 countries as Microsoft reports ‘marginal success’ in fixing outage."
+      }
+    },
+    {
+      "feed": {
+        "id": "Guardian",
+        "title": "Guardian"
+      },
+      "item": {
+        "id": "ms-uk",
+        "title": "Microsoft outage hits hospitals, GPs, schools and police across UK",
+        "url": "https://www.theguardian.com/technology/2026/nov/13/microsoft-outage-hits-nhs-hospitals-gps-schools-and-police-across-uk",
+        "date": "2026-11-13T10:11:39.000Z",
+        "categories": [
+          "Microsoft",
+          "NHS",
+          "Hospitals",
+          "Police",
+          "UK news",
+          "Schools",
+          "Universities",
+          "Higher education"
+        ],
+        "description": "NHS suffering ‘serious’ and widespread disruption, while people are told of possible delays in receiving prescriptions Microsoft outage – live updates Hospitals, GPs and police forces across the UK have been hit by the global Microsoft outage, as key services battle to get systems back online. Police forces across the country reported that their systems had been affected, while NHS sources said th"
+      }
+    },
+    {
+      "feed": {
+        "id": "France24",
+        "title": "France24"
+      },
+      "item": {
+        "id": "huang-france24",
+        "title": "Jensen Huang resigns as Nvidia CEO after mounting scandals",
+        "url": "https://www.france24.com/en/tv-shows/business/20261112-jensen-huang-resigns-as-nvidia-ceo-after-mounting-scandals",
+        "date": "2026-11-12T22:10:28.000Z",
+        "categories": [
+          "Business"
+        ],
+        "description": "Jensen Huang, long considered the face of the AI revolution, has resigned as Nvidia's President, CEO and board member as sandals over his romantic affairs wiped hundreds of billions of dollars from the company's market value in a matter of days. US lawmakers signal they'll likely push for tighter export restrictions for AI chips. Meanwhile, the rapid buildout of AI data centre is sparking anger an"
+      }
+    },
+    {
+      "feed": {
+        "id": "BBC",
+        "title": "BBC"
+      },
+      "item": {
+        "id": "huang-bbc",
+        "title": "Jensen Huang has resigned, what's next for Nvidia?",
+        "url": "https://www.bbc.co.uk/news/videos/cmdx1r99kp9wo?at_medium=RSS&at_campaign=rss",
+        "date": "2026-11-12T19:33:37.000Z",
+        "categories": [],
+        "description": "The BBC's Samira Hussain reports from Wall Street on what the fall of the tech superstar means for the company and AI."
+      }
+    },
+    {
+      "feed": {
+        "id": "DW",
+        "title": "DW"
+      },
+      "item": {
+        "id": "huang-dw",
+        "title": "Jensen Huang: Spy row, affairs leave Nvidia without its rockstar CEO",
+        "url": "https://www.dw.com/en/jensen-huang-spy-row-affairs-leave-nvidia-without-its-rockstar-ceo/a-79926972?maca=en-rss-en-all-1573-xml-mrss",
+        "date": "2026-11-12T15:08:00.000Z",
+        "categories": [
+          "Business"
+        ],
+        "description": "Jensen Huang, who built Nvidia into the world’s dominant AI chipmaker, is stepping down as CEO over extramarital affairs. DW examines how losing its figurehead will affect the firm and the US-China AI race."
+      }
+    },
+    {
+      "feed": {
+        "id": "Al Jazeera",
+        "title": "Al Jazeera"
+      },
+      "item": {
+        "id": "senate-aljazeera",
+        "title": "Nvidia’s Huang, Lutnick summoned to testify to US Senate",
+        "url": "https://www.aljazeera.com/news/2026/11/13/nvidias-huang-lutnick-summoned-to-testify-to-us-senate?traffic_source=rss",
+        "date": "2026-11-13T08:49:59.000Z",
+        "categories": [
+          "News"
+        ],
+        "description": "The Banking Committee says the ex-tech CEO and the commerce secretary could face legal action if they fail to appear."
+      }
+    },
+    {
+      "feed": {
+        "id": "DW",
+        "title": "DW"
+      },
+      "item": {
+        "id": "senate-dw",
+        "title": "US Senate asks Huang, Lutnick to testify on Nvidia",
+        "url": "https://www.dw.com/en/us-senate-asks-huang-lutnick-to-testify-on-nvidia/a-79936707?maca=en-rss-en-all-1573-xml-mrss",
+        "date": "2026-11-13T08:02:00.000Z",
+        "categories": [
+          "News"
+        ],
+        "description": "Senate Banking Committee Chairman Tim Scott has asked Commerce Secretary Howard Lutnick and former Nvidia chief Jensen Huang to testify, as House Republicans demand closed-door interviews amid national security concerns."
+      }
+    },
+    {
+      "feed": {
+        "id": "BBC",
+        "title": "BBC"
+      },
+      "item": {
+        "id": "senate-bbc",
+        "title": "Ex-Nvidia CEO Jensen Huang summoned to testify before Congress about affair with alleged Chinese spy",
+        "url": "https://www.bbc.co.uk/news/articles/cmq5vd1wdgz6o?at_medium=RSS&at_campaign=rss",
+        "date": "2026-11-13T03:57:01.000Z",
+        "categories": [],
+        "description": "Huang abruptly quit on Thursday as head of one of the world's most valuable companies after revelations of alleged extramarital affairs."
+      }
+    },
+    {
+      "feed": {
+        "id": "DW",
+        "title": "DW"
+      },
+      "item": {
+        "id": "huang-why",
+        "title": "Why Nvidia CEO's affair with alleged Chinese spy matters for AI race",
+        "url": "https://www.dw.com/en/why-nvidia-ceo-s-affair-with-alleged-chinese-spy-matters-for-ai-race/a-79898338?maca=en-rss-en-all-1573-xml-mrss",
+        "date": "2026-11-09T11:18:00.000Z",
+        "categories": [
+          "Business"
+        ],
+        "description": "Nvidia CEO Jensen Huang has apologized for an affair with a woman the US believes was spying for China. The story could have profound implications for the world's most valuable company and the global AI race."
+      }
+    },
+    {
+      "feed": {
+        "id": "Guardian",
+        "title": "Guardian"
+      },
+      "item": {
+        "id": "huang-kress",
+        "title": "Who is Colette Kress, interim Nvidia CEO after Jensen Huang exit?",
+        "url": "https://www.theguardian.com/technology/2026/nov/12/jensen-huang-nvidia-ceo-replacement",
+        "date": "2026-11-13T03:02:06.000Z",
+        "categories": [
+          "Nvidia",
+          "US news",
+          "World news",
+          "Technology",
+          "Jensen Huang"
+        ],
+        "description": "Chief financial officer, reportedly disparaged by Huang during summer meeting, to take over on short-term basis The hunt is on for a new Nvidia CEO. It comes after a whirlwind week, which saw the company head and co-founder, Jensen Huang, resign amid multiple allegations of extramarital affairs , including one that involved an alleged Chinese spy and two with company employees. Nvidia immediately "
+      }
+    },
+    {
+      "feed": {
+        "id": "DW",
+        "title": "DW"
+      },
+      "item": {
+        "id": "abudhabi-before",
+        "title": "New trilateral talks on Ukraine war in Abu Dhabi: What to expect?",
+        "url": "https://www.dw.com/en/new-trilateral-talks-on-ukraine-war-in-abu-dhabi-what-to-expect/a-79905734?maca=en-rss-en-all-1573-xml-mrss",
+        "date": "2026-11-09T23:46:00.000Z",
+        "categories": [
+          "World"
+        ],
+        "description": "Ukrainian and Russian representatives last met in February for talks on ending the war, but the same sticking points remain. Ukraine continues to demand security guarantees, which is a non-starter for Russia."
+      }
+    },
+    {
+      "feed": {
+        "id": "DW",
+        "title": "DW"
+      },
+      "item": {
+        "id": "abudhabi-after",
+        "title": "What have the talks with Russia and the US in Abu Dhabi achieved for Ukraine?",
+        "url": "https://www.dw.com/en/what-have-the-talks-with-russia-and-the-us-in-abu-dhabi-achieved-for-ukraine/a-79930613?maca=en-rss-en-all-1573-xml-mrss",
+        "date": "2026-11-12T16:44:00.000Z",
+        "categories": [
+          "World"
+        ],
+        "description": "The first trilateral talks between Ukraine, the US and Russia in nine months have ended with an agreement on exchanging prisoners. Does this mark a genuine breakthrough and a step toward peace?"
+      }
+    },
+    {
+      "feed": {
+        "id": "NPR",
+        "title": "NPR"
+      },
+      "item": {
+        "id": "abudhabi-kremlin",
+        "title": "U.S. envoys meet with Putin in the Kremlin after Ukraine talks in Abu Dhabi",
+        "url": "https://www.npr.org/2026/11/12/nx-s1-6038809/us-envoys-meet-putin-russia-ukraine-war-talks",
+        "date": "2026-11-12T15:26:34.000Z",
+        "categories": [],
+        "description": "Jared Kushner and Steve Witkoff went to the Kremlin to brief Russian President Vladimir Putin and are scheduled to fly later to Ireland for talks with Ukrainian President Volodymyr Zelenskyy."
+      }
+    },
+    {
+      "feed": {
+        "id": "BBC",
+        "title": "BBC"
+      },
+      "item": {
+        "id": "europe-bbc",
+        "title": "Zelensky welcomes US bringing Europe into Russia-Ukraine peace talks",
+        "url": "https://www.bbc.co.uk/news/articles/ckn80j9jv3jxo?at_medium=RSS&at_campaign=rss",
+        "date": "2026-11-13T02:01:35.000Z",
+        "categories": [],
+        "description": "The Ukrainian president says it makes sense for European leaders to be involved as Ukraine hopes to eventually join the EU."
+      }
+    },
+    {
+      "feed": {
+        "id": "France24",
+        "title": "France24"
+      },
+      "item": {
+        "id": "europe-france24",
+        "title": "'Big development' in peace talks as Ukraine says Europe to join Russia negotiations",
+        "url": "https://www.france24.com/en/video/20261113-big-development-in-peace-talks-as-ukraine-says-europe-to-join-russia-negotiations",
+        "date": "2026-11-13T10:13:57.000Z",
+        "categories": [],
+        "description": "Ukraine's President Volodymyr Zelensky and US envoy Jared Kushner said Thursday Europe would join the next round of talks with Russia, as Vladimir Putin indicated Moscow will not compromise on its hardline demands to end almost five years of war. Kushner and fellow envoy Steve Witkoff held over four hours of talks with Putin in the Kremlin before jetting to debrief Zelensky in Dublin. France 24's "
+      }
+    },
+    {
+      "feed": {
+        "id": "Al Jazeera",
+        "title": "Al Jazeera"
+      },
+      "item": {
+        "id": "mississippi-aljazeera",
+        "title": "Mississippi elects first black senator in nearly 150 years",
+        "url": "https://www.aljazeera.com/video/newsfeed/2026/11/13/mississippi-elects-first-black-senator-in-nearly-150-years?traffic_source=rss",
+        "date": "2026-11-13T03:21:25.000Z",
+        "categories": [
+          "Show Types"
+        ],
+        "description": "Scott Colom will be the first black senator to represent Mississippi since 1881."
+      }
+    },
+    {
+      "feed": {
+        "id": "NPR",
+        "title": "NPR"
+      },
+      "item": {
+        "id": "mississippi-npr",
+        "title": "Colom wins Mississippi Senate race. And, White House warns Dems over future probes",
+        "url": "https://www.npr.org/2026/11/12/g-s1-153171/up-first-newsletter-scott-colom-trump-democrats-ukraine-russia",
+        "date": "2026-11-12T12:15:48.000Z",
+        "categories": [],
+        "description": "After more than a week of counting ballots, Scott Colom has narrowly won the Mississippi Senate seat. And, the White House has sent a letter warning Democrats who plan to investigate the administration."
+      }
+    },
+    {
+      "feed": {
+        "id": "BBC",
+        "title": "BBC"
+      },
+      "item": {
+        "id": "mississippi-history",
+        "title": "Before Scott Colom, these two men were the last black US senators from Mississippi",
+        "url": "https://www.bbc.co.uk/news/articles/cmde1y19g19do?at_medium=RSS&at_campaign=rss",
+        "date": "2026-11-12T14:12:55.000Z",
+        "categories": [],
+        "description": "The Democratic candidate won in a southern state that had not seated a black senator since 1874."
+      }
+    },
+    {
+      "feed": {
+        "id": "Guardian",
+        "title": "Guardian"
+      },
+      "item": {
+        "id": "gaza-guardian",
+        "title": "Israeli airstrike on Nasser hospital in Gaza kills surgeon and five others",
+        "url": "https://www.theguardian.com/world/2026/nov/12/israeli-airstrike-nasser-hospital-gaza-kills-surgeon",
+        "date": "2026-11-12T12:19:01.000Z",
+        "categories": [
+          "Gaza",
+          "Palestine",
+          "Israel",
+          "Middle East and north Africa",
+          "Israel-Gaza war",
+          "World news",
+          "Hamas"
+        ],
+        "description": "Hospital director says 28 wounded in attack on one of few remaining medical facilities in the strip An Israeli airstrike on Nasser hospital in southern Gaza killed six people, including a surgeon and a disabled man, and wounded 28 others, according to the hospital director. The Israeli military carried out the attack on the hospital, in Khan Younis, early on Thursday saying in a statement it had s"
+      }
+    },
+    {
+      "feed": {
+        "id": "NPR",
+        "title": "NPR"
+      },
+      "item": {
+        "id": "gaza-npr",
+        "title": "An Israeli strike on a Gaza hospital kills 6 people, including a doctor and a child",
+        "url": "https://www.npr.org/2026/11/12/nx-s1-6038339/israeli-strike-gaza-hospital",
+        "date": "2026-11-12T09:29:30.000Z",
+        "categories": [],
+        "description": "The victims included a surgeon, and dozens more were injured. Israel said it was targeting a Hamas commander and other militants. The commander was not found among the dead."
+      }
+    },
+    {
+      "feed": {
+        "id": "DW",
+        "title": "DW"
+      },
+      "item": {
+        "id": "gaza-dw",
+        "title": "Humanitarian situation in Gaza worsens amid political deadlock",
+        "url": "https://www.dw.com/en/humanitarian-situation-in-gaza-worsens-amid-political-deadlock/a-79931403?maca=en-rss-en-all-1573-xml-mrss",
+        "date": "2026-11-13T09:30:00.000Z",
+        "categories": [
+          "World"
+        ],
+        "description": "In war-battered Gaza, heavy rain flooded and damaged thousands of tents. Several people died. Could pressure by Trump's Board of Peace on Israel and Hamas help to ease the humanitarian crisis amid stalled peace talks?"
+      }
+    },
+    {
+      "feed": {
+        "id": "NPR",
+        "title": "NPR"
+      },
+      "item": {
+        "id": "gaza-shelters",
+        "title": "Aid groups call on Israel to allow shelters in Gaza amid a humanitarian emergency",
+        "url": "https://www.npr.org/2026/11/12/nx-s1-6035686/aid-groups-call-on-israel-to-allow-shelters-in-gaza-amid-a-humanitarian-emergency",
+        "date": "2026-11-12T09:29:50.000Z",
+        "categories": [],
+        "description": "Winter storms have brought flooding and deadly landslides to thousands living in tents in Gaza. Palestinians have no where to go after years of devasting war."
+      }
+    },
+    {
+      "feed": {
+        "id": "Guardian",
+        "title": "Guardian"
+      },
+      "item": {
+        "id": "hamilton-visit",
+        "title": "Lewis Hamilton visits Egypt’s Rafah crossing and Gaza aid facilities",
+        "url": "https://www.theguardian.com/world/2026/nov/10/lewis-hamilton-egypt-rafah-crossing-gaza-aid-facilities",
+        "date": "2026-11-10T15:39:26.000Z",
+        "categories": [
+          "Gaza",
+          "Egypt",
+          "Lewis Hamilton",
+          "Africa",
+          "Middle East and north Africa",
+          "Palestine",
+          "World news",
+          "Aid"
+        ],
+        "description": "Seven-time F1 world champion tours border area and logistics warehouses operated by Egyptian Red Crescent Lewis Hamilton has visited Egypt’s Rafah border crossing with the Gaza Strip to meet organisations sending humanitarian aid to the territory. The seven-time Formula One world champion has spoken out about conflict and humanitarian crises in the region, and has called for peace. He has frequent"
+      }
+    },
+    {
+      "feed": {
+        "id": "Guardian",
+        "title": "Guardian"
+      },
+      "item": {
+        "id": "hamilton-says",
+        "title": "Lewis Hamilton says ‘Israel’s genocide in Gaza is appalling’ after Rafah visit",
+        "url": "https://www.theguardian.com/sport/2026/nov/12/lewis-hamilton-gaza-visit-rafah-israel",
+        "date": "2026-11-12T18:00:50.000Z",
+        "categories": [
+          "Lewis Hamilton",
+          "Motor sport",
+          "Sport",
+          "Formula One",
+          "Formula One 2026",
+          "Gaza",
+          "Palestine",
+          "Israel",
+          "Middle East and north Africa"
+        ],
+        "description": "F1 driver urges Israel to let aid into Gaza Trip involved tour of facilities with aid workers Formula One driver Lewis Hamilton said on Wednesday that Israel must allow aid ⁠trucks into Gaza, a day after he visited the Rafah border crossing in Egypt. Hamilton, a seven-time ⁠world champion, arrived ⁠in ​El Arish on Tuesday, where he was briefed on how aid is prepared and coordinated before it ⁠is s"
+      }
+    },
+    {
+      "feed": {
+        "id": "DW",
+        "title": "DW"
+      },
+      "item": {
+        "id": "kane-dw",
+        "title": "England and Bayern Munich striker Harry Kane wins Ballon d'Or",
+        "url": "https://www.dw.com/en/england-and-bayern-munich-striker-harry-kane-wins-ballon-d-or/a-79771067?maca=en-rss-en-all-1573-xml-mrss",
+        "date": "2026-10-26T23:06:00.000Z",
+        "categories": [
+          "News"
+        ],
+        "description": "The England captain ends his country's 25-year wait for the prestigious award after scoring 73 goals for club and country last season, beating competition from Lamine Yamal and Kylian Mbappe."
+      }
+    },
+    {
+      "feed": {
+        "id": "DW",
+        "title": "DW"
+      },
+      "item": {
+        "id": "kane-dw-2",
+        "title": "Harry Kane: Ballon d’Or for Bayern Munich striker",
+        "url": "https://www.dw.com/en/harry-kane-ballon-d-or-for-bayern-munich-striker/a-79723299?maca=en-rss-en-all-1573-xml-mrss",
+        "date": "2026-10-27T14:11:00.000Z",
+        "categories": [
+          "Sports"
+        ],
+        "description": "Bayern Munich striker Harry Kane has won football's most prestigious individual prize, beating Kylian Mbappe and Lamine Yamal. Kane has developed even more in the Bundesliga despite an uneven league."
+      }
+    },
+    {
+      "feed": {
+        "id": "Al Jazeera",
+        "title": "Al Jazeera"
+      },
+      "item": {
+        "id": "kane-caps",
+        "title": "Harry Kane breaks caps record as England reach Nations League knockouts",
+        "url": "https://www.aljazeera.com/sports/2026/11/13/harry-kane-england-appearance-record-126-croatia-nations-league-quarterfinals?traffic_source=rss",
+        "date": "2026-11-13T05:38:36.000Z",
+        "categories": [
+          "Sport"
+        ],
+        "description": "England moved to second spot in Group A3 behind Spain, confirming their place in the Nations League last eight in March."
+      }
+    },
+    {
+      "feed": {
+        "id": "BBC",
+        "title": "BBC"
+      },
+      "item": {
+        "id": "hegseth-reprimand",
+        "title": "Hegseth and advisers reprimanded by guard at Tomb of the Unknown Soldier",
+        "url": "https://www.bbc.co.uk/news/videos/ck5y132yq1ymo?at_medium=RSS&at_campaign=rss",
+        "date": "2026-11-11T21:43:35.000Z",
+        "categories": [],
+        "description": "Following a ceremony marking Veterans Day, a group that included Defence Secretary Pete Hegseth was shouted at to be quiet."
+      }
+    },
+    {
+      "feed": {
+        "id": "BBC",
+        "title": "BBC"
+      },
+      "item": {
+        "id": "hegseth-bbc",
+        "title": "Hegseth awards medal to war memorial guard who reprimanded him and group",
+        "url": "https://www.bbc.co.uk/news/articles/cmvg2r3dq7xno?at_medium=RSS&at_campaign=rss",
+        "date": "2026-11-12T18:47:35.000Z",
+        "categories": [],
+        "description": "Specialist Thomas Iglesias had shouted at Hegseth's group to be quiet after they could be heard talking and laughing at the Tomb of the Unknown Soldier."
+      }
+    },
+    {
+      "feed": {
+        "id": "DW",
+        "title": "DW"
+      },
+      "item": {
+        "id": "hegseth-dw",
+        "title": "Pete Hegseth honors soldier who scolded him at Arlington cemetery",
+        "url": "https://www.dw.com/en/pete-hegseth-honors-soldier-who-scolded-him-at-arlington-cemetery/a-79935075?maca=en-rss-en-all-1573-xml-mrss",
+        "date": "2026-11-12T19:07:00.000Z",
+        "categories": [
+          "News"
+        ],
+        "description": "The soldier had reprimanded the US defense secretary and his group after they were heard talking and laughing at the Tomb of the Unknown Soldier. The site is one of the most solemn military memorials in the US."
+      }
+    },
+    {
+      "feed": {
+        "id": "Guardian",
+        "title": "Guardian"
+      },
+      "item": {
+        "id": "vanhollen-1",
+        "title": "Chris Van Hollen to challenge Chuck Schumer for Senate majority leader",
+        "url": "https://www.theguardian.com/us-news/2026/nov/12/chris-van-hollen-chuck-schumer-senate-majority-leader",
+        "date": "2026-11-13T02:30:07.000Z",
+        "categories": [
+          "US Senate",
+          "Chuck Schumer",
+          "US politics",
+          "US news",
+          "US Congress"
+        ],
+        "description": "Maryland Democrat challenges party leader after midterms sweep, saying: ‘The American people called for change’ Chris Van Hollen, the Democratic senator of Maryland, announced on Thursday that he is challenging Chuck Schumer for the role of Senate majority leader when Democrats regain the chamber’s majority in January. “In this election, the American people called for change. They called for a cha"
+      }
+    },
+    {
+      "feed": {
+        "id": "Guardian",
+        "title": "Guardian"
+      },
+      "item": {
+        "id": "vanhollen-2",
+        "title": "Chris Van Hollen says he will run for Senate majority leader, challenging fellow Democrat Chuck Schumer – as it happened",
+        "url": "https://www.theguardian.com/us-news/live/2026/nov/12/mississippi-scott-colom-ukraine-donald-trump",
+        "date": "2026-11-13T03:04:16.000Z",
+        "categories": [
+          "US news",
+          "Mississippi",
+          "Donald Trump",
+          "US midterm elections 2026",
+          "Democrats",
+          "Republicans"
+        ],
+        "description": "This live blog is now closed. Chris Van Hollen to challenge Chuck Schumer for Senate majority leader Sign up for the Breaking News US email Perhaps you saw this ad from Scott Colom, who was just elected to serve as Mississippi’s first Democratic senator since 1989: The New York Times spoke to Russ Hudson , the man who is grilling in the first part of the ad and uttered the “sheeeit” that has now b"
+      }
+    },
+    {
+      "feed": {
+        "id": "Guardian",
+        "title": "Guardian"
+      },
+      "item": {
+        "id": "solo-storm",
+        "title": "Storm Charles causes floods and flight cancellations across southern Europe",
+        "url": "https://www.theguardian.com/environment/2026/nov/13/storm-charles-floods-flight-cancellations-southern-europe-weather",
+        "date": "2026-11-13T08:49:19.000Z",
+        "categories": [
+          "Environment",
+          "Extreme weather",
+          "World news",
+          "Portugal",
+          "Spain",
+          "Canada",
+          "Europe",
+          "Americas"
+        ],
+        "description": "Heavy rain and strong winds have also caused disruption across British Columbia, Canada, over the last week Storm Charles has brought destructive weather to the Iberian peninusla this week, particularly in Portugal and the far south of Spain. Heavy rain and strong south-westerly winds arrived first in the Portuguese island of Madeira, before the system headed towards the mainland on 11 November. A"
+      }
+    },
+    {
+      "feed": {
+        "id": "DW",
+        "title": "DW"
+      },
+      "item": {
+        "id": "solo-budget",
+        "title": "Germany news: Parliament agrees on debt-laden 2027 budget",
+        "url": "https://www.dw.com/en/germany-news-parliament-agrees-on-debt-laden-2027-budget/live-79936897?maca=en-rss-en-all-1573-xml-mrss",
+        "date": "2026-11-13T08:52:00.000Z",
+        "categories": [
+          "News"
+        ],
+        "description": "The budget committee in the Bundestag worked into the night to sign off on next year's spending plans. These include levels of new debt only eclipsed once, at the height of the COVID pandemic. DW has more."
+      }
+    },
+    {
+      "feed": {
+        "id": "Guardian",
+        "title": "Guardian"
+      },
+      "item": {
+        "id": "solo-cop33",
+        "title": "China rules out hosting Cop33 climate summit in 2028",
+        "url": "https://www.theguardian.com/environment/2026/nov/12/china-rules-out-hosting-cop33-climate-summit-in-2028",
+        "date": "2026-11-12T22:00:15.000Z",
+        "categories": [
+          "Cop31",
+          "World news",
+          "China",
+          "Climate crisis",
+          "Environment",
+          "Asia Pacific"
+        ],
+        "description": "Decision disappoints experts hoping for world’s biggest emitter to take global lead on climate crisis China has ruled out hosting the Cop33 UN climate summit in 2028 after months of deliberations, leaving the field open for other Asian countries to hold it, the Guardian understands. The decision will disappoint many countries and climate experts, who had hoped the world’s biggest emitter would tak"
+      }
+    },
+    {
+      "feed": {
+        "id": "Al Jazeera",
+        "title": "Al Jazeera"
+      },
+      "item": {
+        "id": "solo-australia",
+        "title": "Australia’s friendly against Jordan moved to Qatar over security concerns",
+        "url": "https://www.aljazeera.com/sports/2026/11/13/australia-jordan-football-friendly-amman-doha-qatar-socceroos?traffic_source=rss",
+        "date": "2026-11-13T07:59:31.000Z",
+        "categories": [
+          "Sport"
+        ],
+        "description": "Asian football giants Australia's upcoming friendly with Jordan was initially scheduled to be played in Amman."
+      }
+    },
+    {
+      "feed": {
+        "id": "Al Jazeera",
+        "title": "Al Jazeera"
+      },
+      "item": {
+        "id": "solo-cummins",
+        "title": "Australia captain Pat Cummins denies involvement in ‘Sandpapergate’ scandal",
+        "url": "https://www.aljazeera.com/sports/2026/11/13/pat-cummins-australia-usman-khawaja-sandpapergate-test-south-africa?traffic_source=rss",
+        "date": "2026-11-13T06:13:11.000Z",
+        "categories": [
+          "Sport"
+        ],
+        "description": "Cummins says Khawaja was '100 percent wrong' in claiming the whole team knew about the 2018 ball-tampering scandal."
+      }
+    }
+  ]
+}
