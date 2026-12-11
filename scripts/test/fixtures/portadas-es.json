@@ -180,11 +180,11 @@
     },
     "somewhat-similar": {
       "precision": 0.95,
-      "recall": 0.05
+      "recall": 0.1
     },
     "slightly-similar": {
       "precision": 0.95,
-      "recall": 0.05
+      "recall": 0.1
     },
     "related": {
       "precision": 0.6,

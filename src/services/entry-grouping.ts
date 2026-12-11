@@ -68,8 +68,17 @@ type GroupingOptions = Partial<SimilarityRules> & { level: SimilarityLevel; excl
 const MIN_TITLE_LENGTH = 18;
 /** Fracción mínima de pares cruzados relacionados para unir dos grupos. @see {@link groupEntries} */
 const MIN_LINKED_PAIR_SHARE = 0.5;
-/** Frecuencia máxima de un trigrama para que genere pares candidatos. @see {@link groupEntries} */
+/** Frecuencia máxima de un trigrama o palabra para que genere pares candidatos. @see {@link groupEntries} */
 const MAX_CANDIDATE_GRAM_FREQUENCY = 20;
+/** Palabras significativas compartidas necesarias para que cuente la similitud por palabras. @see {@link findSimilarPairs} */
+const MIN_SHARED_WORDS = 2;
+/** Longitud mínima de una palabra significativa. @see {@link getMeaningfulWords} */
+const MIN_WORD_LENGTH = 4;
+/** Palabras frecuentes en español e inglés que no indican tema. */
+const STOP_WORDS = new Set([
+  'about', 'after', 'amid', 'before', 'from', 'have', 'into', 'over', 'says', 'their', 'there', 'they', 'this', 'that', 'what', 'when', 'were', 'will', 'with', 'your',
+  'algo', 'ante', 'bajo', 'cada', 'casi', 'como', 'contra', 'cual', 'cuando', 'desde', 'donde', 'durante', 'ella', 'ellas', 'ellos', 'entre', 'esas', 'esos', 'esta', 'estaba', 'estaban', 'este', 'esto', 'estos', 'fueron', 'hasta', 'otra', 'otras', 'otro', 'otros', 'para', 'pero', 'porque', 'quien', 'sobre', 'tras', 'unas', 'unos'
+]);
 //#endregion
 
 export const RssEntryGrouping = { groupEntries, getTitleSimilarity, SIMILARITY_LEVELS };
@@ -139,6 +148,11 @@ function getRarityWeight(frequencies, commonFrequency) {
     const frequency = frequencies.get(token) || 1;
     return frequency <= commonFrequency ? 1 : commonFrequency / frequency;
   };
+}
+
+/** Palabras del titular normalizado que pueden indicar tema. @see {@link findSimilarPairs} */
+function getMeaningfulWords(title: string): Set<string> {
+  return new Set(title.split(' ').filter((word) => word.length >= MIN_WORD_LENGTH && !STOP_WORDS.has(word)));
 }
 
 function getTitleSimilarity(left, right) {
@@ -338,20 +352,41 @@ function findSimilarPairs(entries: GroupingEntry[], titleKeys: string[], options
     .reduce<number>((total, gram) => total + weightOfGram(gram), 0));
   // Clave numérica izquierda * n + derecha, con izquierda < derecha; acumula el peso compartido de fragmentos poco frecuentes.
   const sharedRareWeights = collectSharedRareWeights(postings, entries.length, maxCommonGramFrequency, weightOfGram);
+  // Las palabras significativas detectan el mismo tema contado con otra redacción, que los trigramas penalizan.
+  const titleWords = titleKeys.map((title) => title.length >= MIN_TITLE_LENGTH ? getMeaningfulWords(title) : new Set<string>());
+  const wordPostings = new Map<string, number[]>();
+  titleWords.forEach((words, index) => {
+    for (const word of words) {
+      if (!wordPostings.has(word)) wordPostings.set(word, []);
+      wordPostings.get(word).push(index);
+    }
+  });
+  const wordWeight = options.weightCommonFragments
+    ? getRarityWeight(new Map([...wordPostings].map(([word, indexes]) => [word, indexes.length])), commonFrequency)
+    : () => 1;
+  const wordTotals = titleWords.map((words) => [...words].reduce<number>((total, word) => total + wordWeight(word), 0));
+  const sharedWordCounts = collectSharedRareWeights(wordPostings, entries.length, maxCommonGramFrequency, () => 1);
 
   const similarPairs = [];
-  for (const [key, sharedRareWeight] of sharedRareWeights) {
+  for (const key of new Set([...sharedRareWeights.keys(), ...sharedWordCounts.keys()])) {
     const left = Math.floor(key / entries.length);
     const right = key - left * entries.length;
     if (options.differentFeedsOnly && sourceKeys[left] !== null && sourceKeys[left] === sourceKeys[right]) continue;
     if (Number.isFinite(timestamps[left]) && Number.isFinite(timestamps[right]) &&
       Math.abs(timestamps[left] - timestamps[right]) > maxTimeDifferenceMs) continue;
+    let similarity = 0;
     const gramTotal = gramTotals[left] + gramTotals[right];
+    const sharedRareWeight = sharedRareWeights.get(key) || 0;
     const maxCharacterSimilarity = gramTotal ? (2 * (sharedRareWeight + Math.min(frequentGramTotals[left], frequentGramTotals[right]))) / gramTotal : 0;
-    if (maxCharacterSimilarity < titleSimilarityThreshold) continue;
-    const characterSimilarity = getSharedWeight(titleGrams[left], titleGrams[right], weightOfGram) * 2 / gramTotal;
-    if (characterSimilarity < titleSimilarityThreshold) continue;
-    similarPairs.push({ left, right, key, similarity: characterSimilarity });
+    if (maxCharacterSimilarity >= titleSimilarityThreshold) {
+      similarity = getSharedWeight(titleGrams[left], titleGrams[right], weightOfGram) * 2 / gramTotal;
+    }
+    if (similarity < titleSimilarityThreshold && (sharedWordCounts.get(key) || 0) >= MIN_SHARED_WORDS) {
+      const wordTotal = wordTotals[left] + wordTotals[right];
+      if (wordTotal) similarity = Math.max(similarity, getSharedWeight(titleWords[left], titleWords[right], wordWeight) * 2 / wordTotal);
+    }
+    if (similarity < titleSimilarityThreshold) continue;
+    similarPairs.push({ left, right, key, similarity });
   }
   return similarPairs;
 }
