@@ -436,6 +436,7 @@ body.source-form-visible #manager { max-height: 646px; }
 .options-section:first-child { margin-top: 4px; padding-top: 4px; border-top: 0; border-bottom: 0; padding-bottom: 12px; }
 .form-actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 7px; margin: 12px 0; }
 .refresh-interval-label { display: block; margin: 10px 0; font-weight: 550; }
+.refresh-interval-label[hidden] { display: none; }
 .refresh-interval-label input { max-width: 120px; }
 .refresh-interval-label input:focus-visible { outline-offset: -2px; }
 .shortcut-setting { display: grid; gap: 5px; margin: 12px 0; font-weight: 550; }

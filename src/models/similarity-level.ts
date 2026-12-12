@@ -129,6 +129,19 @@ export function normalizeSimilarityThresholdPercent(value: unknown): number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 100 ? value : DEFAULT_SIMILARITY_PERCENT;
 }
 
+export const DEFAULT_SIMILARITY_WINDOW_HOURS = SIMILARITY_LEVELS["somewhat-similar"].rules.maxTimeDifferenceHours;
+export const MAX_SIMILARITY_WINDOW_HOURS = 168;
+
+/** Valida la ventana de «Similares» guardada: horas enteras entre 1 y {@link MAX_SIMILARITY_WINDOW_HOURS}. */
+export function normalizeSimilarityWindowHours(value: unknown): number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= MAX_SIMILARITY_WINDOW_HOURS ? value : DEFAULT_SIMILARITY_WINDOW_HOURS;
+}
+
+/** Horas máximas entre publicaciones que aplica un nivel; solo «Similares» usa la ventana del usuario. */
+export function getEffectiveWindowHours(level: SimilarityLevel, windowHours: unknown): number | null {
+  return level === "somewhat-similar" ? normalizeSimilarityWindowHours(windowHours) : SIMILARITY_LEVELS[level].rules.maxTimeDifferenceHours;
+}
+
 /** Umbral de titulares (0–1) que aplica un nivel: el porcentaje del usuario o el criterio propio del nivel. */
 export function getEffectiveSimilarityThreshold(level: SimilarityLevel, percent: unknown): number | null {
   return levelUsesUserThreshold(level)

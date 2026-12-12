@@ -18,7 +18,7 @@ import {
   toggleFavorite, updateCategorySelection, updateLastUpdated, updateReaderHeader, updateToolbarState,
   showEntryUpdateToast
 } from "../shared-context";
-import { normalizeSimilarityThresholdPercent } from "../../models/similarity-level";
+import { normalizeSimilarityThresholdPercent, normalizeSimilarityWindowHours } from "../../models/similarity-level";
 import { getSimilarityLevelIndex, updateThresholdDisplay } from "../settings/general/general-settings";
 import { renderActionShortcut } from "../settings/general/action-shortcut";
 import { renderFeedList } from "../settings/sources/list/list";
@@ -1415,6 +1415,7 @@ function restorePreferences(storedPreferences, storedFeeds, { categorySpecialAct
     groupSimilarEntries: storedPreferences.groupSimilarEntries !== false,
     similarityLevel,
     similarityThresholdPercent,
+    similarityWindowHours: normalizeSimilarityWindowHours(storedPreferences.similarityWindowHours),
     similarityExcludedWords: Array.isArray(storedPreferences.similarityExcludedWords) ? storedPreferences.similarityExcludedWords.filter((word) => typeof word === "string") : [],
     entryDateFormat: ["short", "long", "iso"].includes(storedPreferences.entryDateFormat) ? storedPreferences.entryDateFormat : "short",
     refreshIntervalMinutes: hasRefreshInterval ? storedPreferences.refreshIntervalMinutes : 30,

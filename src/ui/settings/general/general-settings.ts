@@ -5,7 +5,7 @@
 import { appState } from "../../app-state";
 import { i18n } from "../../../services/localization";
 import { $, DEFAULT_SIMILARITY_LEVEL, getAvailableTags, refreshReader, save, SIMILARITY_LEVEL_OPTIONS } from "../../shared-context";
-import { levelUsesUserThreshold, normalizeSimilarityThresholdPercent, SIMILARITY_LEVELS as SIMILARITY_LEVEL_DEFINITIONS } from "../../../models/similarity-level";
+import { getEffectiveWindowHours, levelUsesUserThreshold, MAX_SIMILARITY_WINDOW_HOURS, normalizeSimilarityThresholdPercent, normalizeSimilarityWindowHours, SIMILARITY_LEVELS as SIMILARITY_LEVEL_DEFINITIONS } from "../../../models/similarity-level";
 import type { RSSPreferences } from "../../../models/preferences";
 import { initializeShortcutCapture, type ShortcutKey } from "./action-shortcut";
 
@@ -127,8 +127,12 @@ function updateThresholdDisplay() {
   similarInput.setAttribute("aria-valuetext", level.label);
   $("similarity-threshold-fill").style.width = `${(index / (SIMILARITY_LEVEL_OPTIONS.length - 1)) * 100}%`;
   const similarityRule = i18n(definition.descriptionKey, definition.description);
-  const timeRule = criteria.urlOnly ? "" : criteria.maxTimeDifferenceHours
-    ? i18n("timeLimit", "Hasta {0} horas entre publicaciones; si falta una fecha, se compara sin límite temporal. Los enlaces con el mismo dominio y ruta siempre se agrupan.", String(criteria.maxTimeDifferenceHours))
+  const windowHours = getEffectiveWindowHours(level.id, appState.preferences.similarityWindowHours);
+  $("similarity-window-setting").hidden = level.id !== "somewhat-similar";
+  $("similarity-window").disabled = !appState.preferences.groupSimilarEntries;
+  $("similarity-window").value = String(normalizeSimilarityWindowHours(appState.preferences.similarityWindowHours));
+  const timeRule = criteria.urlOnly ? "" : windowHours
+    ? i18n("timeLimit", "Hasta {0} horas entre publicaciones; si falta una fecha, se compara sin límite temporal. Los enlaces con el mismo dominio y ruta siempre se agrupan.", String(windowHours))
     : i18n("noTimeLimit", "Sin límite de tiempo entre publicaciones.");
   $("similarity-level-help").textContent = `${similarityRule} ${timeRule}`.trim();
 }
@@ -159,6 +163,19 @@ $("similarity-percent").onchange = async () => {
     return;
   }
   appState.preferences.similarityThresholdPercent = percent;
+  await save();
+  refreshReader();
+};
+
+$("similarity-window").onchange = async () => {
+  const input = $("similarity-window");
+  const hours = Number(input.value);
+  if (!Number.isInteger(hours) || hours < 1 || hours > MAX_SIMILARITY_WINDOW_HOURS) {
+    updateThresholdDisplay();
+    return;
+  }
+  appState.preferences.similarityWindowHours = hours;
+  updateThresholdDisplay();
   await save();
   refreshReader();
 };

@@ -6,8 +6,7 @@ import { parseFeedItems } from "../services/feed-parser";
 import { dataRepository } from "../services/data-repository";
 import { RSSRefreshService } from "../services/rss-refresh-service";
 import { i18n } from "../services/localization";
-import { computeSimilarGroups, getFeedEntries } from "../services/similar-groups-cache";
-import { DEFAULT_SIMILARITY_LEVEL } from "../models/similarity-level";
+import { computeSimilarGroups, getFeedEntries, getGroupingSettings } from "../services/similar-groups-cache";
 
 // Firefox mantiene DOMParser en su contexto de fondo; el service worker de Chrome usa Offscreen.
 declare const __FIREFOX_BUILD__: boolean;
@@ -28,7 +27,7 @@ const refreshService = RSSRefreshService.create({
   saveRefreshResult: async (result) => {
     const { preferences = {} } = await dataRepository.read("preferences");
     if (preferences.groupSimilarEntries === false) return dataRepository.write(result);
-    const similarGroupsCache = computeSimilarGroups(getFeedEntries(result.feeds), preferences.similarityLevel || DEFAULT_SIMILARITY_LEVEL, preferences.similarityThresholdPercent, Array.isArray(preferences.similarityExcludedWords) ? preferences.similarityExcludedWords.filter((word) => typeof word === "string") : []);
+    const similarGroupsCache = computeSimilarGroups(getFeedEntries(result.feeds), getGroupingSettings(preferences));
     return dataRepository.write({ ...result, similarGroupsCache });
   },
   notifyRefreshing: () => browser.runtime.sendMessage({ type: "refreshing" }).catch(() => {}),

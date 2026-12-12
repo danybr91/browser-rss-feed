@@ -5,7 +5,7 @@
 import { appState } from "./app-state";
 import { dataRepository } from "../services/data-repository";
 import { getUILanguage, i18n } from "../services/localization";
-import { computeSimilarGroups, getSimilarEntryKey, getSimilarGroupsSignature, type SimilarGroupsCache } from "../services/similar-groups-cache";
+import { computeSimilarGroups, getGroupingSettings, getSimilarEntryKey, getSimilarGroupsSignature, type SimilarGroupsCache } from "../services/similar-groups-cache";
 import {
   DEFAULT_SIMILARITY_LEVEL,
   getSimilarityLevelFromPercent as getConfiguredSimilarityLevelFromPercent,
@@ -104,9 +104,10 @@ function useStoredSimilarGroups(cache?: SimilarGroupsCache) {
   if (cache) similarGroupsCache = cache;
 }
 function groupSimilarEntries<T extends { feed: RSSFeed; item: RSSFeedItem }>(entries: T[], level: RSSPreferences["similarityLevel"]): T[][] {
-  const signature = getSimilarGroupsSignature(entries, level, appState.preferences.similarityThresholdPercent, appState.preferences.similarityExcludedWords);
+  const settings = { ...getGroupingSettings(appState.preferences), level };
+  const signature = getSimilarGroupsSignature(entries, settings);
   if (similarGroupsCache?.signature !== signature) {
-    similarGroupsCache = computeSimilarGroups(entries, level, appState.preferences.similarityThresholdPercent, appState.preferences.similarityExcludedWords, signature);
+    similarGroupsCache = computeSimilarGroups(entries, settings, signature);
     void dataRepository.write({ similarGroupsCache });
   }
   const entriesByKey = new Map<string, T>(entries.map((entry) => [getSimilarEntryKey(entry), entry]));
