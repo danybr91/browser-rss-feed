@@ -153,7 +153,7 @@ Archivos: `src/services/entry-grouping.ts`.
 | 1. Medición de precisión y recall | Hecha: fixtures `portadas-es.json` (40 entradas) y `world-news-en.json` (40), `urda.json` etiquetado y `prueba-metricas-agrupacion.js` en `npm test`. | `f28b709` |
 | 2. Porcentaje solo para «mismo tema» | Hecha. Similares usa el mismo umbral que Parecidas (antes 0,60). | `057ef25` |
 | 3. Comparación por palabras | Hecha, con 2 palabras compartidas como mínimo. | `7247ac8` |
-| 4. Coletilla de la fuente | Hecha. | `871421d` |
+| 4. Coletilla de la fuente | Hecha y después cambiada a lista manual en los ajustes («Coletillas que se quitan de los titulares»): la detección automática era más difícil de mantener y de entender. | `871421d` y siguiente |
 | 5. Relacionadas por anclas | Hecha. Las categorías RSS solo cuentan si son específicas (≤ 10 % del conjunto) y el grupo conserva una en común; las genéricas («News», «Tecnología») unían temas distintos. | `9af6292` |
 | 6. Anidamiento de niveles | Hecha; se cumple en los fixtures y en 721 entradas reales. | `281fd88` |
 | 7. Normalización de enlaces | Hecha. | `4775a44` |

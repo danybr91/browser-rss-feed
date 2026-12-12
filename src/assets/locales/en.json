@@ -223,6 +223,8 @@
   "similarityMedium": "Groups the same story using the match percentage, like Somewhat similar, but only for publications no more than 48 hours apart.",
   "groupingPreview": "With these settings, {0} groups are formed with {1} entries.",
   "groupingPreviewNone": "With these settings, no entries are grouped.",
+  "similarityTitleSuffixes": "Suffixes removed from titles",
+  "similarityTitleSuffixesHint": "One per line, for example “Reuters” or “News agency”. They are only removed at the end of a title, after “ - ” or “ | ”.",
   "similarityWindowHours": "Maximum hours between publications",
   "similarityPercentNotApplicable": "The match percentage only applies to Somewhat similar and Similar.",
   "similarityIdentical": "Groups only links with the same domain and path; protocol, query parameters, and fragments are ignored.",

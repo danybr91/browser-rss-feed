@@ -148,6 +148,7 @@ function updateThresholdDisplay() {
   $("similarity-percent-not-applicable").hidden = usesPercent;
   $("similarity-percent").disabled = !appState.preferences.groupSimilarEntries;
   $("similarity-excluded-words").disabled = !appState.preferences.groupSimilarEntries;
+  $("similarity-title-suffixes").disabled = !appState.preferences.groupSimilarEntries;
   $("similarity-percent").value = String(normalizeSimilarityThresholdPercent(appState.preferences.similarityThresholdPercent));
   $("similarity-percent-label").classList.toggle("is-disabled", !appState.preferences.groupSimilarEntries);
   $("similarity-percent-control").classList.toggle("is-disabled", !appState.preferences.groupSimilarEntries);
@@ -215,6 +216,14 @@ $("similarity-window").onchange = async () => {
   }
   appState.preferences.similarityWindowHours = hours;
   updateThresholdDisplay();
+  await save();
+  refreshReader();
+};
+
+$("similarity-title-suffixes").onchange = async () => {
+  const suffixes = $("similarity-title-suffixes").value.split("\n").map((suffix) => suffix.trim()).filter(Boolean);
+  appState.preferences.similarityTitleSuffixes = [...new Set(suffixes)];
+  $("similarity-title-suffixes").value = appState.preferences.similarityTitleSuffixes.join("\n");
   await save();
   refreshReader();
 };

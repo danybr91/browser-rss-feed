@@ -9,7 +9,7 @@
  * 1. {@link normalizeUrl} normaliza dominio y ruta (sin www., m., amp., /amp, /index.* ni barra final) y conserva solo
  *    los parámetros que identifican el artículo; ignora protocolo, rastreo y fragmento. Todos los niveles agrupan
  *    enlaces normalizados coincidentes antes de aplicar sus reglas; «Idénticas» solo usa este criterio.
- * 2. {@link removeSourceSuffixes} quita la coletilla de la fuente («… - EFE», «… | El País») y los titulares que cumplen
+ * 2. {@link removeTitleSuffixes} quita las coletillas configuradas por el usuario («… - EFE») y los titulares que cumplen
  *    {@link MIN_TITLE_LENGTH} se comparan de dos formas: Sørensen-Dice ponderado de trigramas de caracteres y de palabras
  *    significativas ({@link getMeaningfulWords}, con al menos {@link MIN_SHARED_WORDS} compartidas). Vale la mayor.
  * 3. Solo trigramas y palabras con frecuencia de hasta {@link MAX_CANDIDATE_GRAM_FREQUENCY} generan pares candidatos.
@@ -73,7 +73,7 @@ type GroupingEntry = {
   feed?: { id?: string; url?: string; title?: string;[key: string]: any };
   item: { date?: string; title?: string; url?: string; categories?: string[];[key: string]: any };
 };
-type GroupingOptions = Partial<SimilarityRules> & { level: SimilarityLevel; excludedWords?: string[] };
+type GroupingOptions = Partial<SimilarityRules> & { level: SimilarityLevel; excludedWords?: string[]; titleSuffixes?: string[] };
 
 //#region Configuración y niveles de similitud
 /** Longitud mínima del titular para usarlo en comparaciones por trigramas. @see {@link getTitleSimilarity} */
@@ -103,7 +103,7 @@ const STOP_WORDS = new Set([
 ]);
 //#endregion
 
-export const RssEntryGrouping = { groupEntries, getTitleSimilarity, normalizeUrl, removeSourceSuffixes, SIMILARITY_LEVELS };
+export const RssEntryGrouping = { groupEntries, getTitleSimilarity, normalizeUrl, removeTitleSuffixes, SIMILARITY_LEVELS };
 
 //#region Normalización y comparación de títulos
 function normalizeThreshold(value, fallback) {
@@ -211,48 +211,29 @@ function getMeaningfulWords(title: string): Set<string> {
 
 /** Separadores con los que los agregadores añaden la fuente al final del titular. */
 const SOURCE_SUFFIX_SEPARATOR = / [-|–—] /g;
-/** Palabras como máximo de una coletilla de fuente; evita recortar frases del propio titular. */
-const MAX_SOURCE_SUFFIX_WORDS = 6;
-/** Proporción de entradas de una fuente que deben compartir el mismo final para tratarlo como coletilla. */
-const MIN_REPEATED_SUFFIX_SHARE = 0.5;
-const MIN_REPEATED_SUFFIX_ENTRIES = 3;
 
-/** Finales candidatos a coletilla: el texto tras cada separador, del más largo al más corto. */
+/** Finales tras cada separador, del más largo al más corto. */
 function getTitleSuffixes(title: string): string[] {
   return [...title.matchAll(SOURCE_SUFFIX_SEPARATOR)].map((match) => title.slice(match.index + match[0].length));
 }
 
 /**
- * Quita la coletilla de la fuente («… - EFE - Agencia de noticias», «… | El País»): el final más largo que contiene el
- * nombre de la fuente o que se repite en la mayoría de sus entradas. No recorta si el titular quedaría demasiado corto.
+ * Quita del final del titular las coletillas que configura el usuario («EFE», «Agencia de noticias»…), solo cuando van
+ * tras un separador. Se repite para coletillas encadenadas y no recorta si el titular quedaría demasiado corto.
  */
-function removeSourceSuffixes(entries: GroupingEntry[]): string[] {
-  const sourceOf = ({ feed }: GroupingEntry) => feed?.id ?? feed?.url ?? feed?.title ?? '';
-  const suffixCounts = new Map<string, Map<string, number>>();
-  const entryCounts = new Map<string, number>();
-  for (const entry of entries) {
-    const source = sourceOf(entry);
-    entryCounts.set(source, (entryCounts.get(source) || 0) + 1);
-    if (!suffixCounts.has(source)) suffixCounts.set(source, new Map());
-    const counts = suffixCounts.get(source);
-    for (const suffix of new Set(getTitleSuffixes(String(entry.item.title || '')).map(normalizeTitle))) counts.set(suffix, (counts.get(suffix) || 0) + 1);
-  }
-  return entries.map((entry) => {
-    const title = String(entry.item.title || '');
-    const source = sourceOf(entry);
-    const feedName = normalizeTitle(entry.feed?.title);
-    const entryCount = entryCounts.get(source);
-    const isSourceSuffix = (suffix: string) => {
-      const normalized = normalizeTitle(suffix);
-      if (!normalized || normalized.split(' ').length > MAX_SOURCE_SUFFIX_WORDS) return false;
-      if (feedName && ` ${normalized} `.includes(` ${feedName} `)) return true;
-      const repeated = suffixCounts.get(source).get(normalized) || 0;
-      return entryCount >= MIN_REPEATED_SUFFIX_ENTRIES && repeated >= MIN_REPEATED_SUFFIX_SHARE * entryCount;
-    };
-    const suffix = getTitleSuffixes(title).find(isSourceSuffix);
-    if (suffix === undefined) return title;
-    const cleaned = title.slice(0, title.length - suffix.length).replace(/ [-|–—] $/, '');
-    return normalizeTitle(cleaned).length >= MIN_TITLE_LENGTH ? cleaned : title;
+function removeTitleSuffixes(titles: string[], suffixes: string[] = []): string[] {
+  const removable = new Set(suffixes.map(normalizeTitle).filter(Boolean));
+  if (!removable.size) return titles;
+  return titles.map((original) => {
+    let title = original;
+    for (let suffix = getTitleSuffixes(title).find((candidate) => removable.has(normalizeTitle(candidate)));
+      suffix !== undefined;
+      suffix = getTitleSuffixes(title).find((candidate) => removable.has(normalizeTitle(candidate)))) {
+      const cleaned = title.slice(0, title.length - suffix.length).replace(/ [-|–—] $/, '');
+      if (normalizeTitle(cleaned).length < MIN_TITLE_LENGTH) break;
+      title = cleaned;
+    }
+    return title;
   });
 }
 
@@ -316,7 +297,7 @@ function getTimestamp(value) {
 }
 
 function groupEntries(entries: GroupingEntry[], groupingOptions: GroupingOptions) {
-  const { level, excludedWords = [], ...overrides } = groupingOptions;
+  const { level, excludedWords = [], titleSuffixes = [], ...overrides } = groupingOptions;
   const options: SimilarityRules = { ...SIMILARITY_LEVELS[level].rules, ...overrides };
   const titleSimilarityThreshold = normalizeThreshold(options.similarityThreshold, DEFAULT_SIMILARITY_THRESHOLD);
   // Las versiones de una misma noticia se publican casi a la vez; más separadas suelen ser otra entrega de una serie.
@@ -345,7 +326,7 @@ function groupEntries(entries: GroupingEntry[], groupingOptions: GroupingOptions
     return true;
   };
   const excluded = new Set(excludedWords.flatMap((word) => normalizeTitle(word).split(" ")).filter(Boolean));
-  const titles = removeSourceSuffixes(entries);
+  const titles = removeTitleSuffixes(entries.map(({ item }) => String(item.title || "")), titleSuffixes);
   const titleKeys = titles.map((title) => normalizeTitle(title).split(" ").filter((word) => !excluded.has(word)).join(" "));
   const entryOrder = new Map<GroupingEntry, number>(entries.map((entry, index) => [entry, index]));
   const collectGroups = () => {

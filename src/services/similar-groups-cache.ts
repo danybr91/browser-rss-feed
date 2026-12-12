@@ -19,6 +19,7 @@ export interface GroupingSettings {
   percent?: number;
   windowHours?: number;
   excludedWords: string[];
+  titleSuffixes?: string[];
 }
 
 type FeedEntry = { feed: RSSFeed; item: RSSFeedItem };
@@ -36,15 +37,17 @@ export function getGroupingSettings(preferences: RSSPreferences): GroupingSettin
     level: preferences.similarityLevel || DEFAULT_SIMILARITY_LEVEL,
     percent: preferences.similarityThresholdPercent,
     windowHours: preferences.similarityWindowHours,
-    excludedWords: Array.isArray(preferences.similarityExcludedWords) ? preferences.similarityExcludedWords.filter((word) => typeof word === "string") : []
+    excludedWords: Array.isArray(preferences.similarityExcludedWords) ? preferences.similarityExcludedWords.filter((word) => typeof word === "string") : [],
+    titleSuffixes: Array.isArray(preferences.similarityTitleSuffixes) ? preferences.similarityTitleSuffixes.filter((suffix) => typeof suffix === "string") : []
   };
 }
 
 /** Reglas efectivas para el agrupador: cada nivel solo recibe los ajustes del usuario que le afectan. */
-function getGroupingOptions({ level = DEFAULT_SIMILARITY_LEVEL, percent, windowHours, excludedWords = [] }: GroupingSettings) {
+function getGroupingOptions({ level = DEFAULT_SIMILARITY_LEVEL, percent, windowHours, excludedWords = [], titleSuffixes = [] }: GroupingSettings) {
   return {
     level,
     excludedWords,
+    titleSuffixes,
     similarityThreshold: getEffectiveSimilarityThreshold(level, percent),
     maxTimeDifferenceHours: getEffectiveWindowHours(level, windowHours)
   };

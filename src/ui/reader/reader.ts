@@ -1302,6 +1302,7 @@ async function restoreReaderState(state) {
   $("group-similar-entries").checked = appState.preferences.groupSimilarEntries;
   $("similar-threshold").value = String(getSimilarityLevelIndex());
   $("similarity-excluded-words").value = appState.preferences.similarityExcludedWords.join(", ");
+  $("similarity-title-suffixes").value = appState.preferences.similarityTitleSuffixes.join("\n");
   updateThresholdDisplay();
   await restoreSelectedEntry(state);
   delete appState.preferences.view;
@@ -1416,6 +1417,7 @@ function restorePreferences(storedPreferences, storedFeeds, { categorySpecialAct
     similarityLevel,
     similarityThresholdPercent,
     similarityWindowHours: normalizeSimilarityWindowHours(storedPreferences.similarityWindowHours),
+    similarityTitleSuffixes: Array.isArray(storedPreferences.similarityTitleSuffixes) ? storedPreferences.similarityTitleSuffixes.filter((suffix) => typeof suffix === "string") : [],
     similarityExcludedWords: Array.isArray(storedPreferences.similarityExcludedWords) ? storedPreferences.similarityExcludedWords.filter((word) => typeof word === "string") : [],
     entryDateFormat: ["short", "long", "iso"].includes(storedPreferences.entryDateFormat) ? storedPreferences.entryDateFormat : "short",
     refreshIntervalMinutes: hasRefreshInterval ? storedPreferences.refreshIntervalMinutes : 30,

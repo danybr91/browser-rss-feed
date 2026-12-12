@@ -113,6 +113,7 @@ function applyImportedPreferences(preferences: RSSPreferences, incomingPreferenc
   preferences.similarityLevel = normalizeSimilarityLevel(incomingPreferences.similarityLevel, getSimilarityLevelFromPercent(incomingPreferences.similarityThresholdPercent, preferences.similarityLevel || DEFAULT_SIMILARITY_LEVEL));
   preferences.similarityThresholdPercent = normalizeSimilarityThresholdPercent(incomingPreferences.similarityThresholdPercent);
   preferences.similarityWindowHours = normalizeSimilarityWindowHours(incomingPreferences.similarityWindowHours);
+  preferences.similarityTitleSuffixes = Array.isArray(incomingPreferences.similarityTitleSuffixes) ? incomingPreferences.similarityTitleSuffixes.filter((suffix): suffix is string => typeof suffix === "string" && suffix.trim() !== "") : [];
   preferences.similarityExcludedWords = Array.isArray(incomingPreferences.similarityExcludedWords) ? incomingPreferences.similarityExcludedWords.filter((word): word is string => typeof word === "string") : [];
   preferences.entryDateFormat = ["short", "long", "iso"].includes(incomingPreferences.entryDateFormat) ? incomingPreferences.entryDateFormat : preferences.entryDateFormat;
   preferences.refreshIntervalMinutes = Number.isSafeInteger(incomingPreferences.refreshIntervalMinutes) && incomingPreferences.refreshIntervalMinutes >= 1
