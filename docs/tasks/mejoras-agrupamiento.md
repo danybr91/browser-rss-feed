@@ -145,3 +145,29 @@ Archivos: `src/services/entry-grouping.ts`.
 - La tabla de métricas de la tarea 1 muestra, para cada fixture, precisión ≥ 0,9 en Idénticas y Similares y recall ≥ 0,8 en Parecidas y Relacionadas, o los mínimos que fije cada fixture.
 - `node scripts/test/prueba-agrupamiento-en-vivo.js <nivel>` con feeds reales no muestra grupos absurdos en «related» (revisión manual).
 - Tiempo de agrupación con 1 000 entradas en Similares dentro del ±20 % del valor documentado en `entry-grouping.ts`.
+
+## Resultado de la aplicación (12/12/2026)
+
+| Tarea | Estado | Commit |
+|---|---|---|
+| 1. Medición de precisión y recall | Hecha: fixtures `portadas-es.json` (40 entradas) y `world-news-en.json` (40), `urda.json` etiquetado y `prueba-metricas-agrupacion.js` en `npm test`. | `f28b709` |
+| 2. Porcentaje solo para «mismo tema» | Hecha. Similares usa el mismo umbral que Parecidas (antes 0,60). | `057ef25` |
+| 3. Comparación por palabras | Hecha, con 2 palabras compartidas como mínimo. | `7247ac8` |
+| 4. Coletilla de la fuente | Hecha. | `871421d` |
+| 5. Relacionadas por anclas | Hecha. Las categorías RSS solo cuentan si son específicas (≤ 10 % del conjunto) y el grupo conserva una en común; las genéricas («News», «Tecnología») unían temas distintos. | `9af6292` |
+| 6. Anidamiento de niveles | Hecha; se cumple en los fixtures y en 721 entradas reales. | `281fd88` |
+| 7. Normalización de enlaces | Hecha. | `4775a44` |
+| 8. Ventana de Similares configurable | Hecha (1–168 h). Los ajustes de agrupación viajan en un solo objeto (`getGroupingSettings`). | `af3fb4a` |
+| 9. Vista previa en ajustes | Hecha. | `f0d488d` |
+| 10. Resumen como confirmación | Descartada: empeoraba todas las métricas (recall de Parecidas en español 0,13 → 0,03; precisión en inglés 0,89 → 0,80). | — |
+
+Métricas con los valores por defecto (precisión / recall):
+
+| Nivel | Antes en portadas-es | Después | Antes en world-news-en | Después |
+|---|---|---|---|---|
+| Idénticas | 1,00 / 1,00 | 1,00 / 1,00 | 1,00 / 1,00 | 1,00 / 1,00 |
+| Similares | 1,00 / 0,00 | 1,00 / 0,13 | 1,00 / 0,17 | 1,00 / 0,39 |
+| Parecidas | 1,00 / 0,06 | 1,00 / 0,13 | 1,00 / 0,21 | 0,89 / 0,42 |
+| Relacionadas | 0,62 / 0,32 | 1,00 / 0,65 | 0,34 / 0,26 | 0,96 / 0,75 |
+
+Pendiente: el recall de Parecidas y Similares no llega al 0,8 de la verificación final con el 50 % por defecto. Bajar el umbral lo sube (al 35 %: 0,47 en español y 0,68 en inglés) pero rompe `prueba-urda.js`, que exige no unir «Bulos sobre el accidente de Urda» con la muerte de Báñez; por eso el valor por defecto sigue en 50 % y el usuario puede bajarlo viendo el efecto en la vista previa. Mejorarlo de verdad requiere separar «mismo suceso» de «misma trama» con una señal distinta de los titulares.

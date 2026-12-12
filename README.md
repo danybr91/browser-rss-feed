@@ -20,6 +20,7 @@ Extensión de navegador basada en Manifest V3 para leer fuentes RSS y Atom desde
 - Organizar fuentes con categorías y filtrar la lista por una o varias.
 - Buscar por título, contenido y nombre de la fuente.
 - Filtrar por fecha, estado de lectura y similitud; ajustar el nivel de agrupamiento.
+- Agrupar entradas en cuatro niveles: «Relacionadas» (comparten protagonistas, lugares, cifras o categorías RSS específicas), «Parecidas» (el mismo tema con otro titular), «Similares» (el mismo tema dentro de una ventana de horas configurable) e «Idénticas» (el mismo enlace). El porcentaje de coincidencia ajusta «Parecidas» y «Similares», y los ajustes muestran cuántos grupos se forman.
 - Marcar entradas como leídas o no leídas, individualmente o junto con sus similares.
 - Guardar favoritos con una copia del contenido de la entrada.
 - Mostrar imágenes y vídeos del feed o usar enlaces de texto.
@@ -72,7 +73,7 @@ Sin argumento muestra la versión actual y el formato de cambio. Con argumento, 
 
 ## Pruebas
 
-`npm test` comprueba los tipos, genera el módulo de diagnóstico de Firefox y ejecuta las pruebas del parser y de agrupamiento:
+`npm test` comprueba los tipos, genera el módulo de diagnóstico de Firefox y ejecuta las pruebas del parser y de agrupamiento. Entre ellas, `scripts/test/prueba-metricas-agrupacion.js` mide la precisión y el recall de cada nivel con titulares reales etiquetados (`scripts/test/fixtures/`); añade `--verbose` para ver qué pares sobran o faltan:
 
 ```sh
 npm test

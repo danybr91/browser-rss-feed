@@ -9,13 +9,18 @@
  * 1. {@link normalizeUrl} normaliza dominio y ruta (sin www., m., amp., /amp, /index.* ni barra final) y conserva solo
  *    los parámetros que identifican el artículo; ignora protocolo, rastreo y fragmento. Todos los niveles agrupan
  *    enlaces normalizados coincidentes antes de aplicar sus reglas; «Idénticas» solo usa este criterio.
- * 2. Las reglas basadas en títulos normalizan los que cumplen {@link MIN_TITLE_LENGTH}, extraen trigramas y calculan
- *    Sørensen-Dice ponderado.
- * 3. Solo trigramas con frecuencia de hasta {@link MAX_CANDIDATE_GRAM_FREQUENCY} generan pares candidatos.
+ * 2. {@link removeSourceSuffixes} quita la coletilla de la fuente («… - EFE», «… | El País») y los titulares que cumplen
+ *    {@link MIN_TITLE_LENGTH} se comparan de dos formas: Sørensen-Dice ponderado de trigramas de caracteres y de palabras
+ *    significativas ({@link getMeaningfulWords}, con al menos {@link MIN_SHARED_WORDS} compartidas). Vale la mayor.
+ * 3. Solo trigramas y palabras con frecuencia de hasta {@link MAX_CANDIDATE_GRAM_FREQUENCY} generan pares candidatos.
  * 4. {@link getRarityWeight} reduce la influencia de trigramas frecuentes cuando {@link SimilarityRules.weightCommonFragments}
  *    está activo.
- * 5. Los niveles que comparan titulares definen su umbral mediante {@link SimilarityRules.similarityThreshold}; los niveles
- *    basados en categorías o URL no aplican Sørensen-Dice. {@link DEFAULT_SIMILARITY_THRESHOLD} es el valor de reserva.
+ * 5. Los niveles que comparan titulares definen su umbral mediante {@link SimilarityRules.similarityThreshold}; en
+ *    «Parecidas» y «Similares» lo sustituye el porcentaje del usuario. {@link DEFAULT_SIMILARITY_THRESHOLD} es el valor
+ *    de reserva. Con {@link SimilarityRules.anchorTerms}, dos entradas también se relacionan si comparten
+ *    {@link MIN_SHARED_ANCHORS} términos ancla ({@link getAnchorTerms}), o uno y un parecido de {@link RELATED_MIN_SIMILARITY};
+ *    con {@link SimilarityRules.includeCategories}, si comparten una categoría RSS específica ({@link getSpecificCategories})
+ *    que todo el grupo conserve.
  * 6. {@link SimilarityRules.maxTimeDifferenceHours} limita la distancia entre fechas cuando tiene un valor; `null` no
  *    impone límite. Las fechas ausentes no descartan pares y, al unir grupos, el límite se aplica a todo su rango.
  * 7. {@link SimilarityRules.differentFeedsOnly} restringe las coincidencias de título a fuentes distintas;
@@ -23,11 +28,12 @@
  *    La proporción mínima es {@link MIN_LINKED_PAIR_SHARE}.
  *
  * Niveles
- * - «Relacionadas» ({@link SIMILARITY_LEVELS.related}): aplica el criterio de titulares de «Parecidas» y agrega
- *   coincidencias de categorías RSS.
- * - «Parecidas» ({@link SIMILARITY_LEVELS.slightly-similar}): eleva el umbral; permite cualquier fecha y fuente.
- * - «Similares» ({@link SIMILARITY_LEVELS.somewhat-similar}): aplica el criterio de «Parecidas» con un límite de tiempo
- *   entre publicaciones; evita cadenas débiles.
+ * - «Relacionadas» ({@link SIMILARITY_LEVELS.related}): entradas que tienen que ver sin ser el mismo tema: términos
+ *   ancla o categorías RSS específicas compartidas, además de todo lo que agrupa «Parecidas» con su valor por defecto.
+ * - «Parecidas» ({@link SIMILARITY_LEVELS.slightly-similar}): el mismo tema con otro titular, según el porcentaje del
+ *   usuario y sin límite de tiempo.
+ * - «Similares» ({@link SIMILARITY_LEVELS.somewhat-similar}): el mismo criterio que «Parecidas», limitado a la ventana del
+ *   usuario (48 horas por defecto) entre publicaciones.
  * - «Idénticas» ({@link SIMILARITY_LEVELS.identical}): criterio exacto de dominio y ruta; esos enlaces también se agrupan
  *   en los niveles menos estrictos.
  *
@@ -50,6 +56,11 @@
  * 250         188 ms              144 ms
  * 500         645 ms              262 ms
  * 1000        2872 ms             468 ms
+ * Con las señales añadidas después (palabras, coletillas, anclas), 833 titulares reales de 16 feeds tardan unos 150 ms en
+ * «Parecidas», un 15 % más que antes con el mismo umbral; «Similares» tarda lo mismo al compartir ahora ese umbral.
+ *
+ * Calidad: scripts/test/prueba-metricas-agrupacion.js mide precisión, recall y F1 por nivel con fixtures etiquetados
+ * y falla si algún nivel baja de los mínimos de cada fixture.
  *
  * Casos de prueba: npm test
  * Diagnóstico con feeds reales: node scripts/test/prueba-agrupamiento-en-vivo.js [nivel], por ejemplo «related».
