@@ -218,7 +218,7 @@
   "unread": "unread",
   "groupingHintLevel": "The newest item appears first; the others are shown under “{0}”.",
   "groupingDisabled": "Entries will be shown separately.",
-  "similarityRelated": "Groups entries that have to do with each other even if they are not the same story: broadly similar titles or shared RSS categories. It does not use the match percentage.",
+  "similarityRelated": "Groups entries that have to do with each other even if they are not the same story: they share people, places or figures, or RSS categories. It does not use the match percentage.",
   "similarityBroad": "Groups the same story told with different titles, using the match percentage and with no time limit.",
   "similarityMedium": "Groups the same story using the match percentage, like Somewhat similar, but only for publications no more than 48 hours apart.",
   "similarityPercentNotApplicable": "The match percentage only applies to Somewhat similar and Similar.",

@@ -72,6 +72,16 @@ const MIN_LINKED_PAIR_SHARE = 0.5;
 const MAX_CANDIDATE_GRAM_FREQUENCY = 20;
 /** Palabras significativas compartidas necesarias para que cuente la similitud por palabras. @see {@link findSimilarPairs} */
 const MIN_SHARED_WORDS = 2;
+/** Parecido mínimo de titulares que, con un solo término ancla compartido, basta para relacionar dos entradas. */
+const RELATED_MIN_SIMILARITY = 0.3;
+/** Proporción máxima de entradas con una categoría RSS para tratarla como específica; las genéricas («Noticias») no relacionan. */
+const MAX_CATEGORY_SHARE = 0.1;
+/** Términos ancla compartidos que relacionan dos entradas sin más condiciones. */
+const MIN_SHARED_ANCHORS = 2;
+/** Apariciones máximas de una palabra significativa en el conjunto para tratarla como ancla. */
+const MAX_RARE_ANCHOR_FREQUENCY = 3;
+/** Proporción de palabras con mayúscula a partir de la cual un titular se considera escrito en «Title Case». */
+const TITLE_CASE_SHARE = 0.6;
 /** Longitud mínima de una palabra significativa. @see {@link getMeaningfulWords} */
 const MIN_WORD_LENGTH = 4;
 /** Palabras frecuentes en español e inglés que no indican tema. */
@@ -202,6 +212,45 @@ function removeSourceSuffixes(entries: GroupingEntry[]): string[] {
   });
 }
 
+/**
+ * Términos ancla de cada titular: nombres propios, cifras de tres o más dígitos que no son años y palabras significativas
+ * poco frecuentes en el conjunto. Un nombre propio se reconoce por aparecer con mayúscula en mitad de algún titular;
+ * después cuenta en cualquier posición, también al inicio. Los titulares en «Title Case» no aportan mayúsculas.
+ */
+function getAnchorTerms(titles: string[], titleKeys: string[], excluded: Set<string>): Set<string>[] {
+  const tokenPattern = /[\p{L}\p{N}][\p{L}\p{N}'’.]*/gu;
+  const isAnchorCandidate = (word: string) => word.length >= 3 && !STOP_WORDS.has(word) && !excluded.has(word);
+  const properNouns = new Set<string>();
+  for (const title of titles) {
+    const tokens = [...title.matchAll(tokenPattern)];
+    const longTokens = tokens.filter(([token]) => token.length >= MIN_WORD_LENGTH);
+    if (longTokens.length && longTokens.filter(([token]) => /^\p{Lu}/u.test(token)).length >= TITLE_CASE_SHARE * longTokens.length) continue;
+    for (const match of tokens) {
+      if (!/^\p{Lu}/u.test(match[0])) continue;
+      const before = title.slice(0, match.index).trimEnd();
+      if (!before || /[.:;?!¿¡«"“‘'(|–—-]$/.test(before)) continue;
+      for (const word of normalizeTitle(match[0]).split(' ')) if (isAnchorCandidate(word)) properNouns.add(word);
+    }
+  }
+  const wordFrequencies = new Map<string, number>();
+  for (const key of titleKeys) for (const word of getMeaningfulWords(key)) wordFrequencies.set(word, (wordFrequencies.get(word) || 0) + 1);
+  return titleKeys.map((key) => new Set(key.split(' ').filter((word) => isAnchorCandidate(word) && (
+    properNouns.has(word) ||
+    (/^\d{3,}$/.test(word) && !/^(19|20)\d{2}$/.test(word)) ||
+    (getMeaningfulWords(word).size > 0 && (wordFrequencies.get(word) || 0) <= MAX_RARE_ANCHOR_FREQUENCY)
+  ))));
+}
+
+/** Categorías RSS específicas de cada entrada: las que no aparecen en más del {@link MAX_CATEGORY_SHARE} del conjunto. */
+function getSpecificCategories(entries: GroupingEntry[]): Set<string>[] {
+  const categories = entries.map(({ item }) => new Set((Array.isArray(item.categories) ? item.categories : [])
+    .filter((category) => typeof category === 'string').map(normalizeTitle).filter(Boolean)));
+  const counts = new Map<string, number>();
+  for (const set of categories) for (const category of set) counts.set(category, (counts.get(category) || 0) + 1);
+  const maxCount = Math.max(2, Math.ceil(MAX_CATEGORY_SHARE * entries.length));
+  return categories.map((set) => new Set([...set].filter((category) => counts.get(category) <= maxCount)));
+}
+
 function getTitleSimilarity(left, right) {
   const leftTitle = normalizeTitle(left);
   const rightTitle = normalizeTitle(right);
@@ -252,7 +301,8 @@ function groupEntries(entries: GroupingEntry[], groupingOptions: GroupingOptions
     return true;
   };
   const excluded = new Set(excludedWords.flatMap((word) => normalizeTitle(word).split(" ")).filter(Boolean));
-  const titleKeys = removeSourceSuffixes(entries).map((title) => normalizeTitle(title).split(" ").filter((word) => !excluded.has(word)).join(" "));
+  const titles = removeSourceSuffixes(entries);
+  const titleKeys = titles.map((title) => normalizeTitle(title).split(" ").filter((word) => !excluded.has(word)).join(" "));
   const entryOrder = new Map<GroupingEntry, number>(entries.map((entry, index) => [entry, index]));
   const collectGroups = () => {
     const groups = new Map();
@@ -275,9 +325,10 @@ function groupEntries(entries: GroupingEntry[], groupingOptions: GroupingOptions
 
   groupExactMatches(entries, options, titleKeys, exactMatches, sourceKeys, union);
   if (options.urlOnly) return collectGroups();
-  groupByCategories(entries, options, collectGroups, union);
 
-  const similarPairs = findSimilarPairs(entries, titleKeys, options, { sourceKeys, timestamps, maxTimeDifferenceMs, titleSimilarityThreshold });
+  const anchors = options.anchorTerms ? getAnchorTerms(titles, titleKeys, excluded) : null;
+  const categories = options.includeCategories ? getSpecificCategories(entries) : null;
+  const similarPairs = findSimilarPairs(entries, titleKeys, options, { sourceKeys, timestamps, maxTimeDifferenceMs, titleSimilarityThreshold, anchors, categories });
   similarPairs.sort((left, right) => right.similarity - left.similarity);
   const exactRoots = entries.map((_, index) => find(index));
   const similarPairKeys = new Set(similarPairs.map(({ key }) => key));
@@ -289,18 +340,25 @@ function groupEntries(entries: GroupingEntry[], groupingOptions: GroupingOptions
     if (!members.has(root)) members.set(root, []);
     members.get(root).push(index);
   });
-  mergeSimilarGroups(similarPairs, { find, members, options, sourceKeys, sourceUrlKeys, isLinked, union });
+  // Categorías que comparten todos los miembros de cada grupo; un enlace debido solo a una categoría exige conservar alguna.
+  const commonCategories = categories ? new Map(entries.map((_, index) => [find(index), new Set(categories[index])])) : null;
+  mergeSimilarGroups(similarPairs, { find, members, options, sourceKeys, sourceUrlKeys, isLinked, union, commonCategories });
 
   return collectGroups();
 }
 //#endregion
 
-function mergeSimilarGroups(similarPairs, { find, members, options, sourceKeys, sourceUrlKeys, isLinked, union }) {
+function mergeSimilarGroups(similarPairs, { find, members, options, sourceKeys, sourceUrlKeys, isLinked, union, commonCategories }) {
   // Se une primero lo más parecido, y solo si los dos grupos están bien conectados entre sí.
-  for (const { left, right } of similarPairs) {
+  for (const { left, right, categoryOnly } of similarPairs) {
     const leftRoot = find(left);
     const rightRoot = find(right);
     if (leftRoot === rightRoot) continue;
+    const sharedCategories = commonCategories
+      ? new Set([...commonCategories.get(leftRoot)].filter((category) => commonCategories.get(rightRoot).has(category)))
+      : null;
+    // Una entrada con dos categorías no debe unir en cadena dos temas distintos.
+    if (categoryOnly && !sharedCategories?.size) continue;
     const leftMembers = members.get(leftRoot);
     const rightMembers = members.get(rightRoot);
     let linkedPairs = 0;
@@ -323,6 +381,10 @@ function mergeSimilarGroups(similarPairs, { find, members, options, sourceKeys, 
     if (!union(leftRoot, rightRoot, true)) continue;
     members.set(leftRoot, leftMembers.concat(rightMembers));
     members.delete(rightRoot);
+    if (commonCategories) {
+      commonCategories.set(leftRoot, sharedCategories);
+      commonCategories.delete(rightRoot);
+    }
   }
 
 }
@@ -350,35 +412,7 @@ function groupExactMatches(entries: GroupingEntry[], options: SimilarityRules, t
   }
 
 
-function groupByCategories(entries: GroupingEntry[], options: SimilarityRules, collectGroups, union) {
-  if (options.includeCategories) {
-    const categoryGroups = new Map();
-    const indexes = new Map(entries.map((entry, index) => [entry, index]));
-    for (const group of collectGroups()) {
-      const categories = new Set(group.flatMap(({ item }) => Array.isArray(item.categories) ? item.categories : [])
-        .filter((category) => typeof category === 'string')
-        .map(normalizeTitle).filter(Boolean));
-      if (!categories.size) continue;
-      const match = [...categories].map((category) => categoryGroups.get(category)).find(Boolean);
-      if (!match) {
-        const categoryGroup = { index: indexes.get(group[0]), categories };
-        for (const category of categories) categoryGroups.set(category, categoryGroup);
-        continue;
-      }
-      union(match.index, indexes.get(group[0]));
-      // Conserva una categoría común al grupo entero para evitar cadenas entre temas distintos.
-      for (const category of match.categories) {
-        if (!categories.has(category)) {
-          categoryGroups.delete(category);
-          match.categories.delete(category);
-        }
-      }
-    }
-  }
-}
-
-
-function findSimilarPairs(entries: GroupingEntry[], titleKeys: string[], options: SimilarityRules, { sourceKeys, timestamps, maxTimeDifferenceMs, titleSimilarityThreshold }) {
+function findSimilarPairs(entries: GroupingEntry[], titleKeys: string[], options: SimilarityRules, { sourceKeys, timestamps, maxTimeDifferenceMs, titleSimilarityThreshold, anchors, categories }) {
   const titleGrams: Set<string>[] = titleKeys.map((title) => title.length >= MIN_TITLE_LENGTH ? getTrigrams(title) : new Set<string>());
   const postings = new Map<string, number[]>();
   titleGrams.forEach((grams, index) => {
@@ -413,29 +447,47 @@ function findSimilarPairs(entries: GroupingEntry[], titleKeys: string[], options
     : () => 1;
   const wordTotals = titleWords.map((words) => [...words].reduce<number>((total, word) => total + wordWeight(word), 0));
   const sharedWordCounts = collectSharedRareWeights(wordPostings, entries.length, maxCommonGramFrequency, () => 1);
+  const sharedAnchorCounts = anchors ? collectSharedRareWeights(getPostings(anchors), entries.length, maxCommonGramFrequency, () => 1) : new Map<number, number>();
+  // Una categoría RSS específica compartida relaciona por sí sola.
+  const sharedCategoryCounts = categories ? collectSharedRareWeights(getPostings(categories), entries.length, maxCommonGramFrequency, () => 1) : new Map<number, number>();
 
   const similarPairs = [];
-  for (const key of new Set([...sharedRareWeights.keys(), ...sharedWordCounts.keys()])) {
+  for (const key of new Set([...sharedRareWeights.keys(), ...sharedWordCounts.keys(), ...sharedAnchorCounts.keys(), ...sharedCategoryCounts.keys()])) {
     const left = Math.floor(key / entries.length);
     const right = key - left * entries.length;
     if (options.differentFeedsOnly && sourceKeys[left] !== null && sourceKeys[left] === sourceKeys[right]) continue;
     if (Number.isFinite(timestamps[left]) && Number.isFinite(timestamps[right]) &&
       Math.abs(timestamps[left] - timestamps[right]) > maxTimeDifferenceMs) continue;
+    const sharedAnchors = sharedAnchorCounts.get(key) || 0;
+    // Con un ancla compartida basta un parecido menor; sin anclas hace falta el umbral de «mismo tema».
+    const requiredSimilarity = sharedAnchors ? Math.min(titleSimilarityThreshold, RELATED_MIN_SIMILARITY) : titleSimilarityThreshold;
     let similarity = 0;
     const gramTotal = gramTotals[left] + gramTotals[right];
     const sharedRareWeight = sharedRareWeights.get(key) || 0;
     const maxCharacterSimilarity = gramTotal ? (2 * (sharedRareWeight + Math.min(frequentGramTotals[left], frequentGramTotals[right]))) / gramTotal : 0;
-    if (maxCharacterSimilarity >= titleSimilarityThreshold) {
+    if (maxCharacterSimilarity >= requiredSimilarity) {
       similarity = getSharedWeight(titleGrams[left], titleGrams[right], weightOfGram) * 2 / gramTotal;
     }
     if (similarity < titleSimilarityThreshold && (sharedWordCounts.get(key) || 0) >= MIN_SHARED_WORDS) {
       const wordTotal = wordTotals[left] + wordTotals[right];
       if (wordTotal) similarity = Math.max(similarity, getSharedWeight(titleWords[left], titleWords[right], wordWeight) * 2 / wordTotal);
     }
-    if (similarity < titleSimilarityThreshold) continue;
-    similarPairs.push({ left, right, key, similarity });
+    const titleLinked = similarity >= requiredSimilarity || sharedAnchors >= MIN_SHARED_ANCHORS;
+    if (!titleLinked && !sharedCategoryCounts.has(key)) continue;
+    similarPairs.push({ left, right, key, similarity, categoryOnly: !titleLinked });
   }
   return similarPairs;
+}
+
+function getPostings(sets: Set<string>[]): Map<string, number[]> {
+  const postings = new Map<string, number[]>();
+  sets.forEach((values, index) => {
+    for (const value of values) {
+      if (!postings.has(value)) postings.set(value, []);
+      postings.get(value).push(index);
+    }
+  });
+  return postings;
 }
 
 function collectSharedRareWeights(postings: Map<string, number[]>, entryCount: number, maxCommonGramFrequency: number, weightOfGram: (gram: string) => number) {

@@ -4,6 +4,8 @@ export type SimilarityRules = {
   maxTimeDifferenceHours: number | null;
   urlOnly: boolean;
   includeCategories: boolean;
+  /** Relaciona entradas que comparten términos ancla (nombres propios, cifras, palabras raras) aunque no sean el mismo tema. */
+  anchorTerms: boolean;
   differentFeedsOnly: boolean;
   weightCommonFragments: boolean;
   avoidChains: boolean;
@@ -26,13 +28,14 @@ export const SIMILARITY_LEVELS = {
     labelKey: "related",
     label: "Relacionadas",
     descriptionKey: "similarityRelated",
-    description: "Agrupa entradas que tienen que ver entre sí aunque no traten el mismo tema: titulares con un parecido amplio o categorías RSS compartidas. No usa el porcentaje de coincidencia.",
+    description: "Agrupa entradas que tienen que ver entre sí aunque no traten el mismo tema: comparten protagonistas, lugares o cifras, o categorías RSS. No usa el porcentaje de coincidencia.",
     legacyThresholdMinimum: 0,
     rules: {
-      similarityThreshold: 0.3,
+      similarityThreshold: 0.5,
       maxTimeDifferenceHours: null,
       urlOnly: false,
       includeCategories: true,
+      anchorTerms: true,
       differentFeedsOnly: false,
       weightCommonFragments: true,
       avoidChains: true
@@ -49,6 +52,7 @@ export const SIMILARITY_LEVELS = {
       maxTimeDifferenceHours: null,
       urlOnly: false,
       includeCategories: false,
+      anchorTerms: false,
       differentFeedsOnly: false,
       weightCommonFragments: true,
       avoidChains: true
@@ -65,6 +69,7 @@ export const SIMILARITY_LEVELS = {
       maxTimeDifferenceHours: 48,
       urlOnly: false,
       includeCategories: false,
+      anchorTerms: false,
       differentFeedsOnly: false,
       weightCommonFragments: true,
       avoidChains: true
@@ -81,6 +86,7 @@ export const SIMILARITY_LEVELS = {
       maxTimeDifferenceHours: null,
       urlOnly: true,
       includeCategories: false,
+      anchorTerms: false,
       differentFeedsOnly: false,
       weightCommonFragments: false,
       avoidChains: false
