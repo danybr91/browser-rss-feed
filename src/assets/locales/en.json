@@ -221,6 +221,8 @@
   "similarityRelated": "Groups entries that have to do with each other even if they are not the same story: they share people, places or figures, or RSS categories. It does not use the match percentage.",
   "similarityBroad": "Groups the same story told with different titles, using the match percentage and with no time limit.",
   "similarityMedium": "Groups the same story using the match percentage, like Somewhat similar, but only for publications no more than 48 hours apart.",
+  "groupingPreview": "With these settings, {0} groups are formed with {1} entries.",
+  "groupingPreviewNone": "With these settings, no entries are grouped.",
   "similarityWindowHours": "Maximum hours between publications",
   "similarityPercentNotApplicable": "The match percentage only applies to Somewhat similar and Similar.",
   "similarityIdentical": "Groups only links with the same domain and path; protocol, query parameters, and fragments are ignored.",

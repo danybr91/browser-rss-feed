@@ -4,7 +4,8 @@
 // Preferencias generales y nivel de agrupación.
 import { appState } from "../../app-state";
 import { i18n } from "../../../services/localization";
-import { $, DEFAULT_SIMILARITY_LEVEL, getAvailableTags, refreshReader, save, SIMILARITY_LEVEL_OPTIONS } from "../../shared-context";
+import { $, DEFAULT_SIMILARITY_LEVEL, getAvailableTags, groupSimilarEntries, refreshReader, save, SIMILARITY_LEVEL_OPTIONS } from "../../shared-context";
+import { computeSimilarGroups, getFeedEntries, getGroupingSettings } from "../../../services/similar-groups-cache";
 import { getEffectiveWindowHours, levelUsesUserThreshold, MAX_SIMILARITY_WINDOW_HOURS, normalizeSimilarityThresholdPercent, normalizeSimilarityWindowHours, SIMILARITY_LEVELS as SIMILARITY_LEVEL_DEFINITIONS } from "../../../models/similarity-level";
 import type { RSSPreferences } from "../../../models/preferences";
 import { initializeShortcutCapture, type ShortcutKey } from "./action-shortcut";
@@ -100,6 +101,39 @@ function getSimilarityLevelIndex() {
   return SIMILARITY_LEVEL_OPTIONS.findIndex((level) => level.id === (appState.preferences.similarityLevel || DEFAULT_SIMILARITY_LEVEL));
 }
 
+// Vista previa del efecto de los controles, sin guardarlos; se calcula en diferido para no bloquear el deslizador.
+let groupingPreviewTimer: ReturnType<typeof setTimeout> | undefined;
+function scheduleGroupingPreview() {
+  clearTimeout(groupingPreviewTimer);
+  const output = $("similarity-preview");
+  output.hidden = !appState.preferences.groupSimilarEntries;
+  if (output.hidden) return;
+  groupingPreviewTimer = setTimeout(() => {
+    const run = () => {
+      const saved = getGroupingSettings(appState.preferences);
+      const settings = {
+        ...saved,
+        level: SIMILARITY_LEVEL_OPTIONS[Number($("similar-threshold").value)]?.id || saved.level,
+        percent: Number($("similarity-percent").value),
+        windowHours: Number($("similarity-window").value)
+      };
+      const entries = getFeedEntries(appState.feeds);
+      // Con los ajustes guardados se reutiliza la agrupación en caché.
+      const unchanged = settings.level === saved.level
+        && settings.percent === normalizeSimilarityThresholdPercent(saved.percent)
+        && settings.windowHours === normalizeSimilarityWindowHours(saved.windowHours);
+      const groupSizes = (unchanged ? groupSimilarEntries(entries, settings.level) : computeSimilarGroups(entries, settings).groups)
+        .map((group) => group.length).filter((size) => size > 1);
+      const groupedEntries = groupSizes.reduce((total, size) => total + size, 0);
+      output.textContent = groupSizes.length
+        ? i18n("groupingPreview", "Con estos ajustes se forman {0} grupos con {1} entradas.", [String(groupSizes.length), String(groupedEntries)])
+        : i18n("groupingPreviewNone", "Con estos ajustes no se agrupa ninguna entrada.");
+    };
+    if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 1000 });
+    else run();
+  }, 250);
+}
+
 function updateThresholdDisplay() {
   const similarInput = $("similar-threshold");
   const index = Number(similarInput.value);
@@ -135,6 +169,7 @@ function updateThresholdDisplay() {
     ? i18n("timeLimit", "Hasta {0} horas entre publicaciones; si falta una fecha, se compara sin límite temporal. Los enlaces con el mismo dominio y ruta siempre se agrupan.", String(windowHours))
     : i18n("noTimeLimit", "Sin límite de tiempo entre publicaciones.");
   $("similarity-level-help").textContent = `${similarityRule} ${timeRule}`.trim();
+  scheduleGroupingPreview();
 }
 
 async function saveThresholdSettings() {
@@ -154,7 +189,11 @@ function updateSimilarityPercentDisplay() {
   $("similarity-percent-fill").style.width = `${percent}%`;
 }
 
-$("similarity-percent").oninput = updateSimilarityPercentDisplay;
+$("similarity-percent").oninput = () => {
+  updateSimilarityPercentDisplay();
+  scheduleGroupingPreview();
+};
+$("similarity-window").oninput = scheduleGroupingPreview;
 $("similarity-percent").onchange = async () => {
   const input = $("similarity-percent");
   const percent = Number(input.value);
