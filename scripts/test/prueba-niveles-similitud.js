@@ -99,9 +99,10 @@ const otherDomain = { ...exactB, item: { ...exactB.item, url: "https://otro.test
 const otherPath = { ...exactB, item: { ...exactB.item, url: "https://noticias.test/otro-articulo" } };
 const trailingSlash = { ...exactB, item: { ...exactB.item, url: "https://noticias.test/articulo/" } };
 const differentCase = { ...exactB, item: { ...exactB.item, url: "https://noticias.test/Articulo" } };
-for (const other of [otherDomain, otherPath, trailingSlash, differentCase]) {
+for (const other of [otherDomain, otherPath, differentCase]) {
   assert.ok(!isGrouped([exactA, other], "identical", exactA, other), "Idénticas distingue dominios y rutas distintos.");
 }
+assert.ok(isGrouped([exactA, trailingSlash], "identical", exactA, trailingSlash), "La barra final no distingue artículos.");
 assert.ok(isGrouped([exactA, exactB], "somewhat-similar", exactA, exactB), "El mismo enlace se agrupa aunque su fecha supere el plazo de comparación de titulares.");
 assert.ok(!isGrouped([repeatedA, repeatedB], "identical", repeatedA, repeatedB), "Idénticas no agrupa solo por tener el mismo título.");
 const invalidA = { ...exactA, item: { ...exactA.item, url: "sin-url" } };

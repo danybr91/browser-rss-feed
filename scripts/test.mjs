@@ -14,6 +14,7 @@ const commands = [
   "scripts/test/prueba-porcentaje-niveles.js",
   "scripts/test/prueba-coletillas.js",
   "scripts/test/prueba-anidamiento-niveles.js",
+  "scripts/test/prueba-enlaces.js",
   "scripts/test/prueba-metricas-agrupacion.js"
 ];
 

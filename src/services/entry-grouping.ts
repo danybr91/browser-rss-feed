@@ -6,7 +6,8 @@
  * establece un nivel predeterminado propio.
  *
  * Método
- * 1. {@link normalizeUrl} normaliza dominio y ruta, ignorando protocolo, query y fragmento. Todos los niveles agrupan
+ * 1. {@link normalizeUrl} normaliza dominio y ruta (sin www., m., amp., /amp, /index.* ni barra final) y conserva solo
+ *    los parámetros que identifican el artículo; ignora protocolo, rastreo y fragmento. Todos los niveles agrupan
  *    enlaces normalizados coincidentes antes de aplicar sus reglas; «Idénticas» solo usa este criterio.
  * 2. Las reglas basadas en títulos normalizan los que cumplen {@link MIN_TITLE_LENGTH}, extraen trigramas y calculan
  *    Sørensen-Dice ponderado.
@@ -91,7 +92,7 @@ const STOP_WORDS = new Set([
 ]);
 //#endregion
 
-export const RssEntryGrouping = { groupEntries, getTitleSimilarity, removeSourceSuffixes, SIMILARITY_LEVELS };
+export const RssEntryGrouping = { groupEntries, getTitleSimilarity, normalizeUrl, removeSourceSuffixes, SIMILARITY_LEVELS };
 
 //#region Normalización y comparación de títulos
 function normalizeThreshold(value, fallback) {
@@ -100,12 +101,44 @@ function normalizeThreshold(value, fallback) {
   return Number.isFinite(threshold) ? Math.min(1, Math.max(0, threshold)) : fallback;
 }
 
-function normalizeUrl(value) {
+/** Prefijos de subdominio que sirven la misma página en otra versión (escritorio, móvil, AMP). */
+const URL_HOST_PREFIX = /^(?:www\d*|m|amp)\./;
+/** Finales de ruta que no distinguen artículos. */
+const URL_PATH_SUFFIX = /(?:\/amp|\/index\.(?:html?|php))?\/*$/;
+/** Rutas genéricas cuyo artículo se identifica en la query. */
+const GENERIC_URL_PATH = /^\/(?:index\.[a-z]+|article|articles|news|noticia|noticias)?$/i;
+/** Parámetros de la query que identifican el artículo; el resto suele ser rastreo o sesión. */
+const URL_ID_PARAMETERS = new Set(['id', 'p', 'art', 'article', 'story', 'noticia']);
+const URL_TRACKING_PARAMETER = /^(?:utm_.+|fbclid|gclid|dclid|mc_[ce]id|igshid|_ga|ref|source|origin|cmpid|ocid)$/i;
+const REDIRECTOR_HOSTS = new Set(['news.google.com']);
+
+/**
+ * Clave de enlace: dominio sin www./m./amp., ruta decodificada sin /amp, /index.* ni barra final, y solo los
+ * parámetros que identifican el artículo. Los redirectores (Google News) usan el guid si es un enlace real.
+ */
+function normalizeUrl(value, guid?) {
   try {
-    const url = new URL(value);
+    let url = new URL(value);
     if (!['http:', 'https:'].includes(url.protocol)) return '';
-    // Los parámetros de consulta suelen ser rastreo o sesión; se comparan dominio y ruta.
-    return url.hostname + url.pathname;
+    if (REDIRECTOR_HOSTS.has(url.hostname) && guid) {
+      try {
+        const alternative = new URL(guid);
+        if (['http:', 'https:'].includes(alternative.protocol) && !REDIRECTOR_HOSTS.has(alternative.hostname)) url = alternative;
+      } catch { }
+    }
+    const host = url.hostname.toLowerCase().replace(URL_HOST_PREFIX, '');
+    let path = url.pathname;
+    try {
+      path = decodeURI(path);
+    } catch { }
+    path = path.replace(URL_PATH_SUFFIX, '') || '/';
+    // Con parámetros identificadores se conservan solo esos; en rutas genéricas sin ellos, la query sin rastreo.
+    const allParameters = [...url.searchParams];
+    const idParameters = allParameters.filter(([key]) => URL_ID_PARAMETERS.has(key.toLowerCase()));
+    const kept = idParameters.length ? idParameters
+      : GENERIC_URL_PATH.test(path) ? allParameters.filter(([key]) => !URL_TRACKING_PARAMETER.test(key)) : [];
+    const query = kept.map(([key, parameterValue]) => `${key.toLowerCase()}=${parameterValue}`).sort().join('&');
+    return host + path + (query ? `?${query}` : '');
   } catch {
     return '';
   }
@@ -321,7 +354,7 @@ function groupEntries(entries: GroupingEntry[], groupingOptions: GroupingOptions
   };
   const exactMatches = new Map<string, number | number[]>();
   const sourceKeys = entries.map(({ feed }) => feed.id ?? feed.url ?? feed.title ?? null);
-  const sourceUrlKeys = entries.map(({ item }) => normalizeUrl(item.url));
+  const sourceUrlKeys = entries.map(({ item }) => normalizeUrl(item.url, item.id));
 
   groupExactMatches(entries, options, titleKeys, exactMatches, sourceKeys, union);
   if (options.urlOnly) return collectGroups();
@@ -392,7 +425,7 @@ function mergeSimilarGroups(similarPairs, { find, members, options, sourceKeys, 
 
 function groupExactMatches(entries: GroupingEntry[], options: SimilarityRules, titleKeys: string[], exactMatches: Map<string, number | number[]>, sourceKeys, union) {
     entries.forEach(({ item }, index) => {
-      const normalizedUrl = normalizeUrl(item.url);
+      const normalizedUrl = normalizeUrl(item.url, item.id);
       const titleKey = !options.urlOnly && titleKeys[index].length >= MIN_TITLE_LENGTH ? `title:${titleKeys[index]}` : '';
       const keys = [normalizedUrl && `url:${normalizedUrl}`, titleKey];
       for (const key of keys) {
