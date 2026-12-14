@@ -18,7 +18,7 @@ import {
   toggleFavorite, updateCategorySelection, updateLastUpdated, updateReaderHeader, updateToolbarState,
   showEntryUpdateToast
 } from "../shared-context";
-import { normalizeSimilarityThresholdPercent, normalizeSimilarityWindowHours } from "../../models/similarity-level";
+import { normalizeSimilarityWindowHours } from "../../models/similarity-level";
 import { getSimilarityLevelIndex, updateThresholdDisplay } from "../settings/general/general-settings";
 import { renderActionShortcut } from "../settings/general/action-shortcut";
 import { renderFeedList } from "../settings/sources/list/list";
@@ -1265,17 +1265,17 @@ async function restoreReaderState(state) {
   const migrateSpecialActions = needsSpecialActionMigration(storedPreferences, categorySpecialAction, entrySpecialAction, categoryActionShortcut, entryActionShortcut);
   const migrateSimilarGrouping = typeof storedPreferences.groupSimilarEntries !== "boolean";
   const similarityLevel = normalizeSimilarityLevel(storedPreferences.similarityLevel, getSimilarityLevelFromPercent(storedPreferences.similarityThresholdPercent, DEFAULT_SIMILARITY_LEVEL));
-  const similarityThresholdPercent = normalizeSimilarityThresholdPercent(storedPreferences.similarityThresholdPercent);
-  const migrateSimilarityThreshold = storedPreferences.similarityLevel !== similarityLevel || storedPreferences.similarityThresholdPercent !== similarityThresholdPercent || "relatedThresholdPercent" in storedPreferences;
+  const migrateSimilaritySettings = storedPreferences.similarityLevel !== similarityLevel || "similarityThresholdPercent" in storedPreferences || "relatedThresholdPercent" in storedPreferences;
   const hasRefreshInterval = Number.isSafeInteger(storedPreferences.refreshIntervalMinutes) && storedPreferences.refreshIntervalMinutes >= 1;
   appState.feeds = storedFeeds.map((feed) => {
     const source = { ...feed };
     delete source.notify;
     return { ...source, tags: Array.isArray(feed.tags) && feed.tags.length ? feed.tags : ["General"] };
   });
-  restorePreferences(storedPreferences, storedFeeds, { categorySpecialAction, entrySpecialAction, categoryActionShortcut, entryActionShortcut, similarityLevel, similarityThresholdPercent, hasRefreshInterval, migrateBadgeTags });
+  restorePreferences(storedPreferences, storedFeeds, { categorySpecialAction, entrySpecialAction, categoryActionShortcut, entryActionShortcut, similarityLevel, hasRefreshInterval, migrateBadgeTags });
   delete appState.preferences.desktopActionTrigger;
   delete appState.preferences.relatedThresholdPercent;
+  delete appState.preferences.similarityThresholdPercent;
   appState.selectedTags = migrateSelectedTags
     ? getAvailableTags()
     : [...new Set<string>(storedPreferences.selectedTags.filter((tag): tag is string => typeof tag === "string"))];
@@ -1308,7 +1308,7 @@ async function restoreReaderState(state) {
   delete appState.preferences.view;
   delete appState.preferences.size;
   delete appState.preferences.invertCategoryFilter;
-  if ([migrateBadgeTags, migrateSelectedTags, migrateCategorySelection, migrateCategorySize, migrateCategoryDisplay, migrateSpecialActions, migrateSimilarGrouping, migrateSimilarityThreshold, !hasRefreshInterval].some(Boolean) || storedFeeds.some((feed) => !feed.tags?.length || "notify" in feed) || "view" in storedPreferences || "size" in storedPreferences) {
+  if ([migrateBadgeTags, migrateSelectedTags, migrateCategorySelection, migrateCategorySize, migrateCategoryDisplay, migrateSpecialActions, migrateSimilarGrouping, migrateSimilaritySettings, !hasRefreshInterval].some(Boolean) || storedFeeds.some((feed) => !feed.tags?.length || "notify" in feed) || "view" in storedPreferences || "size" in storedPreferences) {
     await dataRepository.write({ feeds: appState.feeds, preferences: appState.preferences });
   }
 }
@@ -1396,7 +1396,7 @@ function renderCategoryPillContent(pill: HTMLButtonElement, category, isAll, not
   if (notificationsEnabled) pill.title += ` · ${i18n("notificationsEnabled", "notificaciones activadas")}`;
 }
 
-function restorePreferences(storedPreferences, storedFeeds, { categorySpecialAction, entrySpecialAction, categoryActionShortcut, entryActionShortcut, similarityLevel, similarityThresholdPercent, hasRefreshInterval, migrateBadgeTags }) {
+function restorePreferences(storedPreferences, storedFeeds, { categorySpecialAction, entrySpecialAction, categoryActionShortcut, entryActionShortcut, similarityLevel, hasRefreshInterval, migrateBadgeTags }) {
   appState.preferences = {
     ...storedPreferences,
     // Por defecto se ocultan las entradas leídas; solo se muestran si se desactiva explícitamente.
@@ -1415,7 +1415,6 @@ function restorePreferences(storedPreferences, storedFeeds, { categorySpecialAct
     allowMultipleCategories: storedPreferences.allowMultipleCategories === true,
     groupSimilarEntries: storedPreferences.groupSimilarEntries !== false,
     similarityLevel,
-    similarityThresholdPercent,
     similarityWindowHours: normalizeSimilarityWindowHours(storedPreferences.similarityWindowHours),
     similarityTitleSuffixes: Array.isArray(storedPreferences.similarityTitleSuffixes) ? storedPreferences.similarityTitleSuffixes.filter((suffix) => typeof suffix === "string") : [],
     similarityExcludedWords: Array.isArray(storedPreferences.similarityExcludedWords) ? storedPreferences.similarityExcludedWords.filter((word) => typeof word === "string") : [],

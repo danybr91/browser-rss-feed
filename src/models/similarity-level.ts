@@ -28,7 +28,7 @@ export const SIMILARITY_LEVELS = {
     labelKey: "related",
     label: "Relacionadas",
     descriptionKey: "similarityRelated",
-    description: "Agrupa entradas que tienen que ver entre sí aunque no traten el mismo tema: comparten protagonistas, lugares o cifras, o categorías RSS. No usa el porcentaje de coincidencia.",
+    description: "Agrupa noticias distintas que comparten protagonistas, lugares, cifras o categorías RSS específicas.",
     legacyThresholdMinimum: 0,
     rules: {
       similarityThreshold: 0.5,
@@ -45,10 +45,10 @@ export const SIMILARITY_LEVELS = {
     labelKey: "somewhatSimilar",
     label: "Parecidas",
     descriptionKey: "similarityBroad",
-    description: "Agrupa el mismo tema contado con otros titulares, según el porcentaje de coincidencia y sin límite de tiempo.",
+    description: "Agrupa la misma noticia contada con otros titulares, con un criterio permisivo y sin límite de tiempo.",
     legacyThresholdMinimum: 30,
     rules: {
-      similarityThreshold: 0.5,
+      similarityThreshold: 0.48,
       maxTimeDifferenceHours: null,
       urlOnly: false,
       includeCategories: false,
@@ -62,7 +62,7 @@ export const SIMILARITY_LEVELS = {
     labelKey: "similar",
     label: "Similares",
     descriptionKey: "similarityMedium",
-    description: "Agrupa el mismo tema según el porcentaje de coincidencia, como «Parecidas», pero solo entre publicaciones separadas un máximo de 48 horas.",
+    description: "Agrupa la misma noticia con un criterio más estricto, solo dentro de la ventana temporal elegida.",
     legacyThresholdMinimum: 35,
     rules: {
       similarityThreshold: 0.5,
@@ -116,19 +116,6 @@ export function getSimilarityLevelFromPercent(value: unknown, fallback: Similari
   return matchingLevels.at(-1)?.[0] as SimilarityLevel || Object.keys(SIMILARITY_LEVELS)[0] as SimilarityLevel;
 }
 
-/** Niveles que deciden «mismo tema» con el porcentaje del usuario; el resto usa su propio criterio. */
-const USER_THRESHOLD_LEVELS: readonly SimilarityLevel[] = ["slightly-similar", "somewhat-similar"];
-export const DEFAULT_SIMILARITY_PERCENT = Math.round(SIMILARITY_LEVELS["slightly-similar"].rules.similarityThreshold * 100);
-
-export function levelUsesUserThreshold(level: SimilarityLevel): boolean {
-  return USER_THRESHOLD_LEVELS.includes(level);
-}
-
-/** Valida el porcentaje guardado; es independiente del nivel para que cambiar de nivel no lo pierda. */
-export function normalizeSimilarityThresholdPercent(value: unknown): number {
-  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 100 ? value : DEFAULT_SIMILARITY_PERCENT;
-}
-
 export const DEFAULT_SIMILARITY_WINDOW_HOURS = SIMILARITY_LEVELS["somewhat-similar"].rules.maxTimeDifferenceHours;
 export const MAX_SIMILARITY_WINDOW_HOURS = 168;
 
@@ -142,9 +129,7 @@ export function getEffectiveWindowHours(level: SimilarityLevel, windowHours: unk
   return level === "somewhat-similar" ? normalizeSimilarityWindowHours(windowHours) : SIMILARITY_LEVELS[level].rules.maxTimeDifferenceHours;
 }
 
-/** Umbral de titulares (0–1) que aplica un nivel: el porcentaje del usuario o el criterio propio del nivel. */
-export function getEffectiveSimilarityThreshold(level: SimilarityLevel, percent: unknown): number | null {
-  return levelUsesUserThreshold(level)
-    ? normalizeSimilarityThresholdPercent(percent) / 100
-    : SIMILARITY_LEVELS[level].rules.similarityThreshold;
+/** Umbral de titulares (0–1) definido por cada nivel. */
+export function getEffectiveSimilarityThreshold(level: SimilarityLevel): number | null {
+  return SIMILARITY_LEVELS[level].rules.similarityThreshold;
 }

@@ -15,9 +15,8 @@
  * 3. Solo trigramas y palabras con frecuencia de hasta {@link MAX_CANDIDATE_GRAM_FREQUENCY} generan pares candidatos.
  * 4. {@link getRarityWeight} reduce la influencia de trigramas frecuentes cuando {@link SimilarityRules.weightCommonFragments}
  *    está activo.
- * 5. Los niveles que comparan titulares definen su umbral mediante {@link SimilarityRules.similarityThreshold}; en
- *    «Parecidas» y «Similares» lo sustituye el porcentaje del usuario. {@link DEFAULT_SIMILARITY_THRESHOLD} es el valor
- *    de reserva. Con {@link SimilarityRules.anchorTerms}, dos entradas también se relacionan si comparten
+ * 5. Cada nivel define su umbral mediante {@link SimilarityRules.similarityThreshold}; {@link DEFAULT_SIMILARITY_THRESHOLD}
+ *    es el valor de reserva. Con {@link SimilarityRules.anchorTerms}, dos entradas también se relacionan si comparten
  *    {@link MIN_SHARED_ANCHORS} términos ancla ({@link getAnchorTerms}), o uno y un parecido de {@link RELATED_MIN_SIMILARITY};
  *    con {@link SimilarityRules.includeCategories}, si comparten una categoría RSS específica ({@link getSpecificCategories})
  *    que todo el grupo conserve.
@@ -28,12 +27,12 @@
  *    La proporción mínima es {@link MIN_LINKED_PAIR_SHARE}.
  *
  * Niveles
- * - «Relacionadas» ({@link SIMILARITY_LEVELS.related}): entradas que tienen que ver sin ser el mismo tema: términos
- *   ancla o categorías RSS específicas compartidas, además de todo lo que agrupa «Parecidas» con su valor por defecto.
- * - «Parecidas» ({@link SIMILARITY_LEVELS.slightly-similar}): el mismo tema con otro titular, según el porcentaje del
- *   usuario y sin límite de tiempo.
- * - «Similares» ({@link SIMILARITY_LEVELS.somewhat-similar}): el mismo criterio que «Parecidas», limitado a la ventana del
- *   usuario (48 horas por defecto) entre publicaciones.
+ * - «Relacionadas» ({@link SIMILARITY_LEVELS.related}): noticias distintas que comparten términos ancla o categorías RSS
+ *   específicas.
+ * - «Parecidas» ({@link SIMILARITY_LEVELS.slightly-similar}): la misma noticia con otro titular, con criterio permisivo y
+ *   sin límite de tiempo.
+ * - «Similares» ({@link SIMILARITY_LEVELS.somewhat-similar}): la misma noticia con criterio más estricto, limitada a la
+ *   ventana configurable entre publicaciones.
  * - «Idénticas» ({@link SIMILARITY_LEVELS.identical}): criterio exacto de dominio y ruta; esos enlaces también se agrupan
  *   en los niveles menos estrictos.
  *

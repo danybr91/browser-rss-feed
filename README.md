@@ -20,7 +20,7 @@ Extensión de navegador basada en Manifest V3 para leer fuentes RSS y Atom desde
 - Organizar fuentes con categorías y filtrar la lista por una o varias.
 - Buscar por título, contenido y nombre de la fuente.
 - Filtrar por fecha, estado de lectura y similitud; ajustar el nivel de agrupamiento.
-- Agrupar entradas en cuatro niveles: «Relacionadas» (comparten protagonistas, lugares, cifras o categorías RSS específicas), «Parecidas» (el mismo tema con otro titular), «Similares» (el mismo tema dentro de una ventana de horas configurable) e «Idénticas» (el mismo enlace). El porcentaje de coincidencia ajusta «Parecidas» y «Similares», y los ajustes muestran cuántos grupos se forman.
+- Agrupar entradas en cuatro niveles: «Relacionadas» (comparten protagonistas, lugares, cifras o categorías RSS específicas), «Parecidas» (la misma noticia con otro titular, con un criterio permisivo), «Similares» (un criterio más estricto dentro de una ventana de horas configurable) e «Idénticas» (el mismo dominio y ruta). Los ajustes muestran cuántos grupos se forman.
 - Marcar entradas como leídas o no leídas, individualmente o junto con sus similares.
 - Guardar favoritos con una copia del contenido de la entrada.
 - Mostrar imágenes y vídeos del feed o usar enlaces de texto.

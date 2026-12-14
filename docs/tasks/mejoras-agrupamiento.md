@@ -2,6 +2,8 @@
 
 Instrucciones para un agente que trabaje en este repositorio. Cada tarea termina en un commit propio que compila y pasa `npm test`.
 
+Nota (14/12/2026): este plan documenta el diseño anterior. La interfaz actual usa cuatro niveles con umbrales fijos (48 % para «Parecidas», 50 % para «Similares»); se retiró el porcentaje editable y «Similares» mantiene su ventana temporal configurable.
+
 ## Criterio que deben cumplir los niveles
 
 | Nivel | `SimilarityLevel` | Qué agrupa |

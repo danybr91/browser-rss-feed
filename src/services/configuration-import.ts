@@ -6,7 +6,6 @@ import {
   DEFAULT_SIMILARITY_LEVEL,
   getSimilarityLevelFromPercent,
   normalizeSimilarityLevel,
-  normalizeSimilarityThresholdPercent,
   normalizeSimilarityWindowHours
 } from "../models/similarity-level";
 import type { RSSFeed } from "../models/feed";
@@ -111,7 +110,7 @@ function applyImportedPreferences(preferences: RSSPreferences, incomingPreferenc
   preferences.allowMultipleCategories = incomingPreferences.allowMultipleCategories === true;
   preferences.groupSimilarEntries = typeof incomingPreferences.groupSimilarEntries === "boolean" ? incomingPreferences.groupSimilarEntries : currentGrouping !== false;
   preferences.similarityLevel = normalizeSimilarityLevel(incomingPreferences.similarityLevel, getSimilarityLevelFromPercent(incomingPreferences.similarityThresholdPercent, preferences.similarityLevel || DEFAULT_SIMILARITY_LEVEL));
-  preferences.similarityThresholdPercent = normalizeSimilarityThresholdPercent(incomingPreferences.similarityThresholdPercent);
+  delete preferences.similarityThresholdPercent;
   preferences.similarityWindowHours = normalizeSimilarityWindowHours(incomingPreferences.similarityWindowHours);
   preferences.similarityTitleSuffixes = Array.isArray(incomingPreferences.similarityTitleSuffixes) ? incomingPreferences.similarityTitleSuffixes.filter((suffix): suffix is string => typeof suffix === "string" && suffix.trim() !== "") : [];
   preferences.similarityExcludedWords = Array.isArray(incomingPreferences.similarityExcludedWords) ? incomingPreferences.similarityExcludedWords.filter((word): word is string => typeof word === "string") : [];

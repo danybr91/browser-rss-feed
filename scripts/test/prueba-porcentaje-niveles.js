@@ -1,5 +1,5 @@
 /*
- * Comprueba que el porcentaje del usuario solo afecta a «Parecidas» y «Similares», y que la caché lo tiene en cuenta.
+ * Comprueba que los niveles usan umbrales fijos y que el antiguo porcentaje ya no afecta a los grupos ni a la caché.
  */
 
 const assert = require("node:assert/strict");
@@ -11,13 +11,9 @@ async function main() {
   const { entries } = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/portadas-es.json"), "utf8"));
   const groupsWith = (level, percent) => JSON.stringify(computeSimilarGroups(entries, { level, percent, excludedWords: [] }).groups);
 
-  for (const level of ["related", "identical"]) {
+  for (const level of ["related", "slightly-similar", "somewhat-similar", "identical"]) {
     assert.equal(groupsWith(level, 20), groupsWith(level, 90), `«${level}» no depende del porcentaje.`);
     assert.equal(getSimilarGroupsSignature(entries, { level, percent: 20, excludedWords: [] }), getSimilarGroupsSignature(entries, { level, percent: 90, excludedWords: [] }), `La huella de «${level}» no cambia con el porcentaje.`);
-  }
-  for (const level of ["slightly-similar", "somewhat-similar"]) {
-    assert.notEqual(groupsWith(level, 20), groupsWith(level, 90), `«${level}» cambia con el porcentaje.`);
-    assert.notEqual(getSimilarGroupsSignature(entries, { level, percent: 20, excludedWords: [] }), getSimilarGroupsSignature(entries, { level, percent: 90, excludedWords: [] }), `La huella de «${level}» cambia con el porcentaje.`);
   }
   const withWindow = (level, windowHours) => JSON.stringify(computeSimilarGroups(entries, { level, windowHours, excludedWords: [] }).groups);
   const signatureWithWindow = (level, windowHours) => getSimilarGroupsSignature(entries, { level, windowHours, excludedWords: [] });
@@ -25,7 +21,7 @@ async function main() {
   assert.notEqual(signatureWithWindow("somewhat-similar", 1), signatureWithWindow("somewhat-similar", 168), "La huella de «Similares» cambia con la ventana.");
   assert.equal(signatureWithWindow("slightly-similar", 1), signatureWithWindow("slightly-similar", 168), "La ventana solo afecta a «Similares».");
   assert.equal(signatureWithWindow("somewhat-similar", undefined), signatureWithWindow("somewhat-similar", 48), "Sin ventana guardada se usan 48 horas.");
-  console.log("Porcentaje y ventana: solo afectan a los niveles que los usan.");
+  console.log("Los niveles ignoran el porcentaje legado y la ventana solo afecta a Similares.");
 }
 
 main().catch((error) => {

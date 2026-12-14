@@ -16,7 +16,6 @@ export interface SimilarGroupsCache {
 /** Preferencias que influyen en los grupos. */
 export interface GroupingSettings {
   level: RSSPreferences["similarityLevel"];
-  percent?: number;
   windowHours?: number;
   excludedWords: string[];
   titleSuffixes?: string[];
@@ -35,7 +34,6 @@ export function getFeedEntries(feeds: RSSFeed[]): FeedEntry[] {
 export function getGroupingSettings(preferences: RSSPreferences): GroupingSettings {
   return {
     level: preferences.similarityLevel || DEFAULT_SIMILARITY_LEVEL,
-    percent: preferences.similarityThresholdPercent,
     windowHours: preferences.similarityWindowHours,
     excludedWords: Array.isArray(preferences.similarityExcludedWords) ? preferences.similarityExcludedWords.filter((word) => typeof word === "string") : [],
     titleSuffixes: Array.isArray(preferences.similarityTitleSuffixes) ? preferences.similarityTitleSuffixes.filter((suffix) => typeof suffix === "string") : []
@@ -43,12 +41,12 @@ export function getGroupingSettings(preferences: RSSPreferences): GroupingSettin
 }
 
 /** Reglas efectivas para el agrupador: cada nivel solo recibe los ajustes del usuario que le afectan. */
-function getGroupingOptions({ level = DEFAULT_SIMILARITY_LEVEL, percent, windowHours, excludedWords = [], titleSuffixes = [] }: GroupingSettings) {
+function getGroupingOptions({ level = DEFAULT_SIMILARITY_LEVEL, windowHours, excludedWords = [], titleSuffixes = [] }: GroupingSettings) {
   return {
     level,
     excludedWords,
     titleSuffixes,
-    similarityThreshold: getEffectiveSimilarityThreshold(level, percent),
+    similarityThreshold: getEffectiveSimilarityThreshold(level),
     maxTimeDifferenceHours: getEffectiveWindowHours(level, windowHours)
   };
 }

@@ -6,7 +6,7 @@ import { appState } from "../../app-state";
 import { i18n } from "../../../services/localization";
 import { $, DEFAULT_SIMILARITY_LEVEL, getAvailableTags, groupSimilarEntries, refreshReader, save, SIMILARITY_LEVEL_OPTIONS } from "../../shared-context";
 import { computeSimilarGroups, getFeedEntries, getGroupingSettings } from "../../../services/similar-groups-cache";
-import { getEffectiveWindowHours, levelUsesUserThreshold, MAX_SIMILARITY_WINDOW_HOURS, normalizeSimilarityThresholdPercent, normalizeSimilarityWindowHours, SIMILARITY_LEVELS as SIMILARITY_LEVEL_DEFINITIONS } from "../../../models/similarity-level";
+import { getEffectiveWindowHours, MAX_SIMILARITY_WINDOW_HOURS, normalizeSimilarityWindowHours, SIMILARITY_LEVELS as SIMILARITY_LEVEL_DEFINITIONS } from "../../../models/similarity-level";
 import type { RSSPreferences } from "../../../models/preferences";
 import { initializeShortcutCapture, type ShortcutKey } from "./action-shortcut";
 
@@ -114,13 +114,11 @@ function scheduleGroupingPreview() {
       const settings = {
         ...saved,
         level: SIMILARITY_LEVEL_OPTIONS[Number($("similar-threshold").value)]?.id || saved.level,
-        percent: Number($("similarity-percent").value),
         windowHours: Number($("similarity-window").value)
       };
       const entries = getFeedEntries(appState.feeds);
       // Con los ajustes guardados se reutiliza la agrupación en caché.
       const unchanged = settings.level === saved.level
-        && settings.percent === normalizeSimilarityThresholdPercent(saved.percent)
         && settings.windowHours === normalizeSimilarityWindowHours(saved.windowHours);
       const groupSizes = (unchanged ? groupSimilarEntries(entries, settings.level) : computeSimilarGroups(entries, settings).groups)
         .map((group) => group.length).filter((size) => size > 1);
@@ -141,18 +139,8 @@ function updateThresholdDisplay() {
   const definition = SIMILARITY_LEVEL_DEFINITIONS[level.id];
   const criteria = definition.rules;
   $("similar-threshold-value").value = level.label;
-  $("similarity-percent-setting").hidden = criteria.urlOnly;
-  const usesPercent = levelUsesUserThreshold(level.id);
-  $("similarity-percent-label").hidden = !usesPercent;
-  $("similarity-percent-control").hidden = !usesPercent;
-  $("similarity-percent-not-applicable").hidden = usesPercent;
-  $("similarity-percent").disabled = !appState.preferences.groupSimilarEntries;
   $("similarity-excluded-words").disabled = !appState.preferences.groupSimilarEntries;
   $("similarity-title-suffixes").disabled = !appState.preferences.groupSimilarEntries;
-  $("similarity-percent").value = String(normalizeSimilarityThresholdPercent(appState.preferences.similarityThresholdPercent));
-  $("similarity-percent-label").classList.toggle("is-disabled", !appState.preferences.groupSimilarEntries);
-  $("similarity-percent-control").classList.toggle("is-disabled", !appState.preferences.groupSimilarEntries);
-  updateSimilarityPercentDisplay();
   similarInput.disabled = !appState.preferences.groupSimilarEntries;
   $("similarity-threshold-label").classList.toggle("is-disabled", !appState.preferences.groupSimilarEntries);
   $("similarity-threshold-control").classList.toggle("is-disabled", !appState.preferences.groupSimilarEntries);
@@ -184,29 +172,7 @@ export { getSimilarityLevelIndex, updateThresholdDisplay };
 $("similar-threshold").oninput = updateThresholdDisplay;
 $("similar-threshold").onchange = saveThresholdSettings;
 
-function updateSimilarityPercentDisplay() {
-  const percent = $("similarity-percent").value;
-  $("similarity-percent-value").value = `${percent}%`;
-  $("similarity-percent-fill").style.width = `${percent}%`;
-}
-
-$("similarity-percent").oninput = () => {
-  updateSimilarityPercentDisplay();
-  scheduleGroupingPreview();
-};
 $("similarity-window").oninput = scheduleGroupingPreview;
-$("similarity-percent").onchange = async () => {
-  const input = $("similarity-percent");
-  const percent = Number(input.value);
-  if (!input.value || !Number.isInteger(percent) || percent < 0 || percent > 100) {
-    updateThresholdDisplay();
-    return;
-  }
-  appState.preferences.similarityThresholdPercent = percent;
-  await save();
-  refreshReader();
-};
-
 $("similarity-window").onchange = async () => {
   const input = $("similarity-window");
   const hours = Number(input.value);
