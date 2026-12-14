@@ -20,8 +20,9 @@ const refreshService = RSSRefreshService.create({
   clearDismissedErrors: () => dataRepository.delete("dismissedFeedErrors"),
   fetchFeedItems: async (feed) => {
     const response = await fetch(feed.url, { credentials: "include", cache: "no-store" });
+    const body = await response.text();
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return parseFeedResponse(await response.text(), feed.url);
+    return parseFeedResponse(body, feed.url);
   },
   // Se guarda junto con la agrupación de similares para que el lector no tenga que calcularla al abrirse.
   saveRefreshResult: async (result) => {

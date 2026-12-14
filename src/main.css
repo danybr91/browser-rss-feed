@@ -479,6 +479,7 @@ input:not([type="checkbox"]), select, textarea { display: block; width: 100%; mi
 .feed-error-dismiss .icon { width: 14px; height: 14px; }
 .form-error, .form-status { margin: 10px 0; border-radius: 4px; padding: 8px 10px; font-size: 12px; line-height: 1.45; }
 .form-error { border-left: 3px solid var(--danger); background: var(--error-bg); color: var(--error-text); }
+.feed-error-verify { flex: none; padding: 3px 7px; font-size: 11px; white-space: nowrap; }
 .form-status { border-left: 3px solid var(--accent); background: var(--accent-soft); color: var(--accent-text); }
 
 .tag-input-wrap { position: relative; display: block; }

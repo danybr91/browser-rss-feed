@@ -1187,6 +1187,23 @@ function renderFeedErrors() {
     const message = document.createElement("span");
     message.className = "feed-error-message";
     message.textContent = `${i18n("updateFailed", "No se pudo actualizar")} ${feed.title}: ${feed.error}`;
+    if (feed.url) {
+      const verifyLink = document.createElement("button");
+      verifyLink.type = "button";
+      verifyLink.className = "feed-error-verify";
+      verifyLink.textContent = i18n("verifyLink", "Verificar enlace");
+      verifyLink.onclick = () => {
+        try {
+          const url = new URL(feed.url);
+          if (["http:", "https:"].includes(url.protocol)) {
+            void browser.tabs.create({ url: url.href }).catch((error) => {
+              showNotification(`${i18n("browserTabOpenError", "No se pudo abrir la pestaña:")} ${error instanceof Error ? error.message : String(error)}`);
+            });
+          }
+        } catch { }
+      };
+      error.append(message, verifyLink);
+    } else error.append(message);
     const dismiss = document.createElement("button");
     dismiss.type = "button";
     dismiss.className = "feed-error-dismiss";
@@ -1204,7 +1221,7 @@ function renderFeedErrors() {
       errorArea.hidden = !errorArea.childElementCount;
       await dataRepository.write({ dismissedFeedErrors: [...appState.dismissedFeedErrors] });
     };
-    error.append(message, dismiss);
+    error.append(dismiss);
     errorArea.append(error);
   }
   errorArea.hidden = !errorArea.childElementCount;

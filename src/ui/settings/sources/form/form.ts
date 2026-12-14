@@ -18,8 +18,9 @@ async function validateFeed(url) {
   } catch {
     throw new Error(i18n("feedAccessError", "No se pudo acceder al feed. Comprueba la URL, la conexión o la autenticación."));
   }
+  const body = await response.text();
   if (!response.ok) throw new Error(i18n("httpStatusError", "El servidor respondió con HTTP {0}.", String(response.status)));
-  return parseFeedItems(await response.text(), url, "")
+  return parseFeedItems(body, url, "")
     .filter((item) => item.title && item.id && isHttpUrl(item.url))
     .map((item) => ({ ...item, unread: true }))
     .slice(0, 150);
@@ -111,17 +112,6 @@ if (/Firefox\//.test(userAgent)) {
   sessionHelp.href = "https://support.mozilla.org/es/kb/limpiar-el-historial-de-navegacion-busquedas-y-des";
   sessionHelp.textContent = i18n("helpBrowser", "ayuda del navegador para administrar cookies");
 }
-$("login").onclick = () => {
-  let feedUrl;
-  try {
-    feedUrl = new URL($("feed-url").value.trim());
-  } catch {
-    return alert(i18n("enterFeedUrl", "Escribe primero una URL de feed válida."));
-  }
-  if (!["http:", "https:"].includes(feedUrl.protocol)) return alert(i18n("httpUrlProtocol", "La URL debe empezar por http:// o https://."));
-  browser.tabs.create({ url: feedUrl.origin });
-};
-
 function updateFeedSelection(previous, feed, id) {
   const existingTags = new Set(getAvailableTags());
   appState.feeds = previous ? appState.feeds.map((item) => item.id === id ? feed : item) : [...appState.feeds, feed];
