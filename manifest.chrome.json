@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "default_locale": "es",
-  "name": "Lector y Agregador RSS",
+  "name": "__MSG_extensionName__",
   "version": "2.6.0",
-  "description": "Lector y agregador RSS sencillo con contador de entradas sin leer.",
+  "description": "__MSG_extensionDescription__",
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'none'; img-src 'self' http: https:; media-src http: https:"
   },
@@ -17,7 +17,6 @@
     "storage",
     "alarms",
     "contextMenus",
-    "notifications",
     "offscreen"
   ],
   "host_permissions": [
@@ -26,7 +25,7 @@
   ],
   "minimum_chrome_version": "148",
   "action": {
-    "default_title": "Lector RSS",
+    "default_title": "__MSG_extensionName__",
     "default_popup": "src/main.html",
     "default_icon": {
       "16": "src/assets/icons/rss-16.png",

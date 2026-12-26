@@ -4,6 +4,7 @@
 
 import { build } from "esbuild";
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -21,6 +22,52 @@ function runNode(script, args = []) {
 runNode("scripts/clean.mjs");
 runNode("node_modules/typescript/bin/tsc", ["--noEmit"]);
 // #endregion
+
+// Algunos paquetes incluyen copias internas sin package.json; en ese caso cuenta el paquete que las contiene.
+function findPackageDirectory(file) {
+  const ends = [...file.matchAll(/node_modules\/(?:@[^/]+\/)?[^/]+/g)].map((match) => match.index + match[0].length);
+  return ends.reverse().map((end) => file.slice(0, end)).find((directory) => existsSync(`${directory}/package.json`));
+}
+
+const MIT_LICENSE_TEXT = `Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.`;
+
+// Reúne las licencias de los paquetes npm que acaban dentro de los bundles.
+async function writeThirdPartyLicenses(metafiles, directories) {
+  const packages = new Set(metafiles.flatMap((metafile) => Object.values(metafile.outputs))
+    .flatMap((output) => Object.entries(output.inputs))
+    .filter(([, { bytesInOutput }]) => bytesInOutput > 0)
+    .map(([file]) => findPackageDirectory(file))
+    .filter(Boolean));
+  const sections = await Promise.all([...packages].sort().map(async (directory) => {
+    const { name, version, license, author } = JSON.parse(await readFile(`${directory}/package.json`, "utf8"));
+    const licenseFile = (await readdir(directory)).find((file) => /^licen[sc]e(\.|$)/i.test(file));
+    const authorName = typeof author === "string" ? author : author?.name;
+    if (!licenseFile && (license !== "MIT" || !authorName)) throw new Error(`Falta el archivo de licencia de ${name}.`);
+    const text = licenseFile
+      ? (await readFile(`${directory}/${licenseFile}`, "utf8")).trim()
+      : `The package declares the MIT license but ships no license file. Standard text:\n\nCopyright (c) ${authorName}\n\n${MIT_LICENSE_TEXT}`;
+    return `${name} ${version} (${license})\n\n${text}\n`;
+  }));
+  if (!sections.length) throw new Error("No se encontraron licencias de terceros en los bundles.");
+  const content = sections.join(`\n${"-".repeat(72)}\n\n`);
+  await Promise.all(directories.map((directory) => writeFile(path.join(directory, "THIRD_PARTY_LICENSES.txt"), content)));
+}
 
 // #region Firefox
 const outputDirectory = "dist/firefox";
@@ -97,8 +144,9 @@ const buildInfoPlugin = {
 };
 
 // La UI carga como módulos después de montar sus vistas; los imports se parten en chunks locales.
-await build({
+const mainBuild = await build({
   entryPoints: ["src/main.ts"],
+  metafile: true,
   bundle: true,
   splitting: true,
   platform: "browser",
@@ -119,8 +167,9 @@ await build({
 });
 
 // Firefox analiza en su contexto de fondo; Chrome delega DOMParser al documento offscreen.
-await build({
+const backgroundBuild = await build({
   entryPoints: ["src/background/background.ts"],
+  metafile: true,
   bundle: true,
   platform: "browser",
   target: "es2022",
@@ -191,4 +240,5 @@ await build({
   outdir: path.join(chromeDirectory, "src/background"),
   define: { __FIREFOX_BUILD__: "false" }
 });
+await writeThirdPartyLicenses([mainBuild.metafile, backgroundBuild.metafile], [outputDirectory, chromeDirectory]);
 // #endregion

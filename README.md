@@ -28,13 +28,17 @@ Extensión de navegador basada en Manifest V3 para leer fuentes RSS y Atom desde
 - Actualizar las fuentes manualmente o con un intervalo configurable.
 - Usar la sesión del navegador para acceder a fuentes que requieren autenticación.
 - Exportar e importar en JSON las preferencias, filtros, fuentes y favoritos.
-- Mostrar notificaciones e indicadores de entradas sin leer.
+- Mostrar el número de entradas sin leer en el icono; en Firefox para Android, avisar con una notificación.
 
 ## Datos y privacidad
 
 Las preferencias de la extensión se guardan en el almacenamiento sincronizado del navegador. En Firefox de escritorio, Firefox Sync debe tener activada la sincronización de complementos; Firefox para Android no sincroniza estos datos. Para recuperar preferencias guardadas en un archivo, impórtalo desde la extensión. Las fuentes, el estado de lectura y los favoritos se guardan en el almacenamiento local y se pueden trasladar con la exportación JSON. La exportación no incluye el historial de entradas descargadas ni las credenciales o cookies administradas por el navegador. Los favoritos sí incluyen una copia del contenido guardado.
 
-La extensión solicita acceso a sitios HTTP y HTTPS para descargar las fuentes configuradas y, si se activa la visualización multimedia, sus imágenes y vídeos.
+La extensión solicita acceso a sitios HTTP y HTTPS para descargar las fuentes configuradas, que pueden estar en cualquier dominio. Las imágenes y vídeos se cargan desde los servidores que indique cada fuente, salvo que se elija mostrar solo texto.
+
+Antes del primer uso, la extensión muestra un aviso sobre estos datos y pide aceptarlo. El detalle está en la [política de privacidad](PRIVACY.md). Los textos para publicar en Chrome Web Store están en [docs/chrome-web-store.md](docs/chrome-web-store.md).
+
+Los paquetes incluyen `THIRD_PARTY_LICENSES.txt`, generado en el build con las licencias de las dependencias.
 
 ## Build
 

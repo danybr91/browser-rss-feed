@@ -1,5 +1,6 @@
 /* Arranque de la interfaz y sus controladores. */
 import { localizeDocument } from "./services/localization";
+import { requireDataNotice } from "./ui/data-notice";
 
 async function startPopup(): Promise<void> {
   localizeDocument();
@@ -13,6 +14,7 @@ async function startPopup(): Promise<void> {
     import("./ui/settings/experimental/experimental-settings"),
     import("./ui/importer/importer")
   ]);
+  await requireDataNotice();
   await syncRefreshState();
   await load();
   document.body.classList.replace("app-loading", "app-ready");

@@ -77,6 +77,10 @@ body {
 }
 
 body.app-loading { visibility: hidden; }
+body.data-notice-open > :not(#data-notice) { display: none !important; }
+#data-notice { width: 100%; max-width: 640px; margin: 0 auto; padding: 16px; overflow: auto; }
+#data-notice h2 { margin: 0 0 8px; font-size: 16px; }
+#data-notice p { margin: 0 0 10px; }
 
 body.standalone-dialog {
   width: 420px;

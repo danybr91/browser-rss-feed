@@ -30,6 +30,7 @@ export interface ExtensionData {
   dismissedFeedErrors: string[];
   importNotice: string;
   similarGroupsCache: SimilarGroupsCache;
+  dataNoticeAccepted: boolean;
   lastSettingsPage: "source-list" | "general-settings" | "experimental-settings" | "backup-settings";
 }
 

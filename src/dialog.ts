@@ -1,6 +1,7 @@
 /* Marco genérico: monta una vista registrada y arranca su controlador. */
 import { initializeImportView } from "./ui/importer/import-view";
 import { i18n, localizeDocument } from "./services/localization";
+import { requireDataNotice } from "./ui/data-notice";
 
 type DialogView = {
   templateId: string;
@@ -52,8 +53,10 @@ try {
   document.querySelectorAll<HTMLElement>("[data-icon]").forEach((icon) => {
     icon.style.setProperty("--icon-url", `url("assets/icons/lucide/${icon.dataset.icon}.svg")`);
   });
-  view.initialize();
-  document.body.classList.replace("app-loading", "app-ready");
+  void requireDataNotice().then(() => {
+    view.initialize();
+    document.body.classList.replace("app-loading", "app-ready");
+  }).catch(showError);
 } catch (error) {
   showError(error);
 }

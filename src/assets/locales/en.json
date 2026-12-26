@@ -49,7 +49,7 @@
   "openNewTab": "Open in new tab",
   "autoRefresh": "Automatic refresh",
   "intervalMinutes": "Interval in minutes",
-  "refreshHint": "Feeds are refreshed when Firefox starts and at this interval while it is open.",
+  "refreshHint": "Feeds are refreshed when the browser starts and at this interval while it is open.",
   "entryContent": "Entry content",
   "imagesVideos": "Images and videos",
   "showMedia": "Show images and other media",
@@ -267,5 +267,11 @@
   "untitled": "Untitled",
   "noOffscreenSupport": "This browser cannot parse feeds in the background process.",
   "edit": "Edit",
-  "delete": "Delete"
+  "delete": "Delete",
+  "dataNoticeTitle": "Your data in this extension",
+  "dataNoticeStorage": "Feeds, downloaded entries, read status and favorites are stored on this device. Preferences, including the names of selected categories and your last search, use the browser's synced storage.",
+  "dataNoticeRequests": "To read your feeds, the extension connects to the addresses you add and uses your session cookies for those sites. It does not read or store your passwords.",
+  "dataNoticeMedia": "Images and videos load from the servers each feed points to. You can turn this off in Settings → General.",
+  "dataNoticeSharing": "The developer receives no data. There are no ads or analytics.",
+  "dataNoticeAccept": "Accept and continue"
 }

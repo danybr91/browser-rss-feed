@@ -10,7 +10,7 @@
     "benchmark": "node scripts/benchmark.mjs"
   },
   "dependencies": {
-    "feedsmith": "3.0.1"
+    "feedsmith": "3.1.0"
   },
   "devDependencies": {
     "esbuild": "0.27.2",
