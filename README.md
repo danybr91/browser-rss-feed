@@ -3,14 +3,14 @@
 > [!NOTE]
 > **Desarrollo asistido por IA:** en el desarrollo de esta aplicación se han utilizado herramientas de inteligencia artificial como apoyo. Peso estimado de cada autor por área:
 
-| Área | Daniel Belén Del Río | Codex GPT 6 Luna | Claude Opus 5.5 | Claude Fable 5.1 |
-|------|-----:|-----:|-----:|-----:|
-| Requisitos e ideas de producto | 77 % | 15 % | 5 % | 3 % |
-| Diagnóstico de problemas | 35 % | 50 % | 10 % | 5 % |
-| Decisiones de diseño | 50 % | 37 % | 8 % | 5 % |
-| Código escrito | 10 % | 82 % | 8 % | 0 % |
-| Pruebas y detección de fallos | 45 % | 40 % | 15 % | 0 % |
-| Control del proceso (plan, commits, alcance) | 75 % | 20 % | 5 % | 0 % |
+| Área | Daniel Belén Del Río | Codex GPT 6 Luna | Claude Opus 5.5 | Claude Fable 5.1 | Claude Opus 5.6 |
+|------|-----:|-----:|-----:|-----:|-----:|
+| Requisitos e ideas de producto | 77 % | 15 % | 5 % | 3 % | 0 % |
+| Diagnóstico de problemas | 35 % | 49 % | 10 % | 5 % | 1 % |
+| Decisiones de diseño | 50 % | 36 % | 8 % | 5 % | 1 % |
+| Código escrito | 10 % | 80 % | 8 % | 0 % | 2 % |
+| Pruebas y detección de fallos | 45 % | 39 % | 15 % | 0 % | 1 % |
+| Control del proceso (plan, commits, alcance) | 75 % | 19 % | 5 % | 0 % | 1 % |
 
 Extensión de navegador basada en Manifest V3 para leer fuentes RSS y Atom desde una lista unificada. Permite organizar las fuentes con categorías, filtrar entradas y guardar favoritos en el dispositivo.
 
