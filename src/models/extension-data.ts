@@ -1,4 +1,5 @@
 import type { RSSFeed } from "./feed";
+import type { FeedExclusion } from "./feed";
 import type { RSSFeedItem } from "./feed-item";
 import type { RSSPreferences } from "./preferences";
 import type { SimilarGroupsCache } from "../services/similar-groups-cache";
@@ -13,6 +14,7 @@ export interface FeedDraft {
   title: string;
   url: string;
   tags: string;
+  exclusions?: FeedExclusion[];
   scrollTop: number;
 }
 

@@ -25,6 +25,9 @@ import { renderFeedList } from "../settings/sources/list/list";
 import { buildInfo } from "virtual:build-info";
 import type { RSSFeed } from "../../models/feed";
 import type { RSSFeedItem } from "../../models/feed-item";
+import { getVisibleFeedItems } from "../../services/feed-exclusions";
+import { getFeedBodyText } from "../../services/feed-text";
+import { setExclusionRows } from "../settings/sources/form/exclusions";
 
 let suppressCategoryClickUntil = 0;
 let suppressSpecialClickUntil = 0;
@@ -215,7 +218,7 @@ function renderCategoryCloud(availableTags, sourceFeeds) {
   const orderedTags = [...savedOrder, ...availableTags.filter((tag) => !savedOrder.includes(tag))];
   const categories = orderedTags.map((tag) => {
     const taggedFeeds = sourceFeeds.filter((feed) => (feed.tags || []).includes(tag));
-    const unread = taggedFeeds.reduce((sum, feed) => sum + (feed.items || []).filter((item) => item.unread).length, 0);
+    const unread = taggedFeeds.reduce((sum, feed) => sum + getVisibleFeedItems(feed).filter((item) => item.unread).length, 0);
     return { tag, unread };
   });
   const sizes = appState.preferences.scaleCategoriesByUnread
@@ -223,7 +226,7 @@ function renderCategoryCloud(availableTags, sourceFeeds) {
     : categories.map(() => CATEGORY_SIZE_MIN);
 
   if (!allowMultiple) {
-    const unreadCount = sourceFeeds.reduce((count, feed) => count + (feed.items || []).filter((item) => item.unread).length, 0);
+    const unreadCount = sourceFeeds.reduce((count, feed) => count + getVisibleFeedItems(feed).filter((item) => item.unread).length, 0);
     nav.append(createCategoryPill({ tag: "", unread: unreadCount }, 1, true));
   }
   categories.forEach((category, index) => {
@@ -339,7 +342,7 @@ function renderAllEntries(visibleFeeds = appState.feeds) {
   const items = getFilteredEntries(visibleFeeds);
   const visibleEntryKeys = new Set(items.map(getEntryKey));
   const entryOrder = new Map<string, number>(items.map((entry, index) => [getEntryKey(entry), index]));
-  const allEntries = appState.showingFavorites ? items : appState.feeds.flatMap((feed) => (feed.items || []).map((item) => ({ feed, item })));
+  const allEntries = appState.showingFavorites ? items : appState.feeds.flatMap((feed) => getVisibleFeedItems(feed).map((item) => ({ feed, item })));
   const allEntryOrder = new Map<string, number>(allEntries.map((entry, index) => [getEntryKey(entry), index]));
   const newestFirst = (left, right) => {
     const leftDate = getEntryTimestamp(left.item.date);
@@ -603,7 +606,7 @@ function createEntryButton(feed, item, onNavigate = null) {
 }
 
 function getFilteredEntries(visibleFeeds, ignoreDateRange = false) {
-  let items = visibleFeeds.flatMap((feed) => (feed.items || []).map((item) => ({ feed, item })));
+  let items = visibleFeeds.flatMap((feed) => (appState.showingFavorites ? feed.items || [] : getVisibleFeedItems(feed)).map((item) => ({ feed, item })));
   if (!ignoreDateRange && appState.preferences.entryDateRange === "12h") {
     const cutoff = Date.now() - 12 * 60 * 60 * 1000;
     items = items.filter(({ item }) => {
@@ -723,7 +726,7 @@ function renderEntryDetail(item) {
   $("detail-back").hidden = appState.detailNavigationStack.length === 0;
   const similarGroup = detailFeed && detailFeed.id !== FAVORITES_FEED_ID && appState.preferences.groupSimilarEntries
     ? groupSimilarEntries(
-      appState.feeds.flatMap((feed) => (feed.items || []).map((entry) => ({ feed, item: entry }))),
+      appState.feeds.flatMap((feed) => getVisibleFeedItems(feed).map((entry) => ({ feed, item: entry }))),
       appState.preferences.similarityLevel
     )
       .find((group) => group.some((entry) => entry.feed.id === detailFeed.id && entry.item.id === item.id))
@@ -767,7 +770,7 @@ function renderEntryDetail(item) {
 }
 
 function getEntryBodyText(description = "") {
-  return new DOMParser().parseFromString(description, "text/html").body.textContent.trim();
+  return getFeedBodyText(description);
 }
 
 
@@ -1338,6 +1341,7 @@ async function restoreReaderPage(state) {
     $("feed-title").value = draft?.title || state.pendingFeedLink?.title || "";
     $("feed-url").value = draft?.url || state.pendingFeedLink?.url || "";
     $("feed-tags").value = draft?.tags || "";
+    setExclusionRows(draft?.exclusions);
     renderTagSuggestions();
     $("reader").hidden = true;
     $("manager").hidden = false;

@@ -4,6 +4,7 @@
 import type { RSSPreferences } from "../models/preferences";
 import type { RSSFeed } from "../models/feed";
 import type { RSSFeedItem } from "../models/feed-item";
+import { getVisibleFeedItems, isExcluded } from "./feed-exclusions";
 import type {
   RSSRefreshDependencies,
   RSSRefreshServiceContract,
@@ -25,7 +26,7 @@ function getUnreadCount(feeds: RSSFeed[], preferences: RSSPreferences): number {
   const badgeTags = getBadgeTags(feeds, preferences);
   return feeds
     .filter((feed) => (feed.tags || []).some((tag) => badgeTags.has(tag)))
-    .reduce((total, feed) => total + (feed.items || []).filter((item) => item.unread).length, 0);
+    .reduce((total, feed) => total + getVisibleFeedItems(feed).filter((item) => item.unread).length, 0);
 }
 
 function getRefreshIntervalMinutes(preferences: RSSPreferences): number {
@@ -140,12 +141,14 @@ class RSSRefreshServiceImpl implements RSSRefreshServiceContract {
           return {
             ...item,
             date: refreshedItem?.date || item.date || "",
+            description: refreshedItem?.description ?? item.description,
+            descriptionText: refreshedItem?.descriptionText ?? item.descriptionText,
             categories: refreshedItem?.categories || item.categories || [],
             media: refreshedItem?.media || item.media || []
           };
         });
         feed.items = [...added, ...refreshedOld].slice(0, 150);
-        const unreadAddedCount = added.filter((item) => item.unread).length;
+        const unreadAddedCount = added.filter((item) => item.unread && !isExcluded(item, feed.exclusions)).length;
         newEntriesCount += unreadAddedCount;
         // La primera descarga de una fuente no son novedades, solo su contenido inicial.
         if (wasInitialized && unreadAddedCount) {

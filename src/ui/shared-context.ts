@@ -16,6 +16,8 @@ import {
 import type { RSSFeed } from "../models/feed";
 import type { RSSFeedItem } from "../models/feed-item";
 import type { RSSPreferences } from "../models/preferences";
+import { readExclusionRows } from "./settings/sources/form/exclusions";
+import { getVisibleFeedItems } from "../services/feed-exclusions";
 
 const $ = (id: string): AppElement => document.getElementById(id) as AppElement;
 type ReaderActions = {
@@ -160,10 +162,10 @@ function showEntryContextMenu(event, feed, item, element = event.currentTarget) 
   setIconLabel($("toggle-entry-read"), item.unread ? "check" : "mail", i18n(item.unread ? "markRead" : "markUnread", item.unread ? "Marcar como leída" : "Marcar como no leída"));
   const similarReadButton = $("mark-entry-and-similars-read");
   const similarGroup = feed.id === FAVORITES_FEED_ID || !appState.preferences.groupSimilarEntries ? [] : groupSimilarEntries(
-    appState.feeds.flatMap((sourceFeed) => (sourceFeed.items || []).map((sourceItem) => ({ feed: sourceFeed, item: sourceItem }))),
+    appState.feeds.flatMap((sourceFeed) => getVisibleFeedItems(sourceFeed).map((sourceItem) => ({ feed: sourceFeed, item: sourceItem }))),
     appState.preferences.similarityLevel
   ).find((group) => group.some((entry) => entry.feed.id === feed.id && entry.item.id === item.id)) || [];
-  const allEntries = appState.feeds.flatMap((sourceFeed) => (sourceFeed.items || []).map((sourceItem) => ({ feed: sourceFeed, item: sourceItem })));
+  const allEntries = appState.feeds.flatMap((sourceFeed) => getVisibleFeedItems(sourceFeed).map((sourceItem) => ({ feed: sourceFeed, item: sourceItem })));
   const allEntryOrder = new Map(allEntries.map((entry, index) => [readerActions.getEntryKey(entry), index]));
   const visibleFeeds = appState.feeds.filter(matchesCategorySelection);
   const visibleEntryKeys = new Set(readerActions.getFilteredEntries(visibleFeeds).map(readerActions.getEntryKey));
@@ -473,6 +475,7 @@ function persistFeedDraft() {
     title: $("feed-title").value,
     url: $("feed-url").value,
     tags: $("feed-tags").value,
+    exclusions: readExclusionRows(),
     scrollTop: $("manager").scrollTop
   } });
 }

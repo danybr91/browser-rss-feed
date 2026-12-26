@@ -8,6 +8,7 @@ import { getUILanguage, i18n } from "../../../../services/localization";
 import { $, getAvailableTags, parseFeedTags, persistFeedDraft, renderTagSuggestions, resizeTagInput, save, showManagerPage } from "../../../shared-context";
 import { isHttpUrl, parseFeedItems } from "../../../../services/feed-parser";
 import { renderFeedList } from "../list/list";
+import { readExclusionRows, validateExclusions } from "./exclusions";
 
 
 async function validateFeed(url) {
@@ -46,9 +47,11 @@ $("feed-form").onsubmit = async (event) => {
   statusBox.hidden = true;
   const url = $("feed-url").value.trim();
   const tags = parseFeedTags($("feed-tags").value);
+  const exclusions = readExclusionRows();
   submit.disabled = true;
   try {
     if (!tags.length) throw new Error(i18n("categoryRequired", "Añade al menos una categoría."));
+    validateExclusions(exclusions);
     const parsed = new URL(url);
     if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error(i18n("httpUrlRequired", "Usa una URL HTTP(S) sin credenciales incrustadas."));
     const currentId = $("feed-id").value;
@@ -61,7 +64,7 @@ $("feed-form").onsubmit = async (event) => {
     const previous = appState.feeds.find((feed) => feed.id === id);
     const sameUrl = previous?.url === url;
     const feed = {
-      id, title: $("feed-title").value.trim(), url, tags,
+      id, title: $("feed-title").value.trim(), url, tags, exclusions,
       items: sameUrl ? previous.items : checkedItems,
       visits: previous?.visits || 0,
       initialized: sameUrl ? previous.initialized : true,

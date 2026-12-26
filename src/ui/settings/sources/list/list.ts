@@ -5,6 +5,7 @@
 import { appState } from "../../../app-state";
 import { i18n } from "../../../../services/localization";
 import { $, clearSelectedEntry, createIcon, getAvailableTags, pushCurrentView, refreshReader, renderTagSuggestions, save, showManagerPage } from "../../../shared-context";
+import { setExclusionRows } from "../form/exclusions";
 
 
 function appendButtonIcon(button, iconName, label) {
@@ -58,6 +59,7 @@ async function editFeed(feedId) {
   $("feed-title").value = feed.title;
   $("feed-url").value = feed.url;
   $("feed-tags").value = (feed.tags || []).join(", ");
+  setExclusionRows(feed.exclusions);
   renderTagSuggestions();
   $("reader").hidden = true;
   $("manager").hidden = false;

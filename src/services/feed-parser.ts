@@ -3,6 +3,7 @@
  */
 import { parseFeed } from "feedsmith";
 import { i18n } from "./localization";
+import { getFeedBodyText } from "./feed-text";
 
 //#region Validación de URL
 export function isHttpUrl(value: string) {
@@ -82,6 +83,7 @@ function normalizeFeedItem(item, feedUrl, fallbackTitle) {
     url,
     date: feedText(item.pubDate || item.published || item.updated || item.date),
     description,
+    descriptionText: getFeedBodyText(description),
     categories,
     media: feedItemMedia(item, feedUrl, description)
   };

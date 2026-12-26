@@ -450,6 +450,19 @@ form label { display: block; margin: 12px 0; font-weight: 550; }
 input:not([type="checkbox"]), select, textarea { display: block; width: 100%; min-height: 36px; margin-top: 5px; border: 1px solid var(--control-border); border-radius: 5px; padding: 7px 9px; background: var(--surface); color: var(--text); font: inherit; }
 #source-form-page input:focus-visible, #source-form-page textarea:focus-visible { outline-offset: -2px; }
 #feed-tags { height: 36px; resize: none; overflow-y: hidden; line-height: 1.45; }
+.feed-exclusions { min-width: 0; margin: 12px 0; border: 1px solid var(--border); border-radius: 5px; padding: 8px; }
+.feed-exclusions legend { font-weight: 550; }
+.feed-exclusions table { width: 100%; margin: 6px 0; border-collapse: collapse; table-layout: fixed; }
+.feed-exclusions th { text-align: left; font-size: 11px; color: var(--muted); }
+.feed-exclusions th:first-child { width: 19%; }
+.feed-exclusions th:nth-child(3) { width: 29%; }
+.feed-exclusions th:last-child { width: 20%; }
+.feed-exclusions td { vertical-align: top; padding: 3px 3px 3px 0; }
+.feed-exclusions td input:not([type="checkbox"]), .feed-exclusions td select { min-width: 0; margin: 0; padding: 5px; }
+.feed-exclusions summary { min-height: 36px; border: 1px solid var(--control-border); border-radius: 5px; padding: 6px; cursor: pointer; overflow-wrap: anywhere; }
+.feed-exclusions details label { display: flex; align-items: center; gap: 4px; margin: 4px 0; font-size: 12px; font-weight: 400; }
+.feed-exclusions details input { margin: 0; accent-color: var(--accent); }
+.feed-exclusions td button { min-width: 0; padding: 5px; }
 .hint { margin: 5px 0; color: var(--muted); font-size: 11px; font-weight: 400; line-height: 1.45; }
 .threshold-label[hidden], .similarity-threshold-control[hidden] { display: none; }
 .threshold-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }

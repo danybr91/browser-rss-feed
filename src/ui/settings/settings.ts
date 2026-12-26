@@ -7,6 +7,7 @@ import { dataRepository } from "../../services/data-repository";
 import { i18n } from "../../services/localization";
 import { $, clearSelectedEntry, navigateBack, pushCurrentView, renderTagSuggestions, showManagerPage, showNotification } from "../shared-context";
 import { renderFeedList } from "./sources/list/list";
+import { setExclusionRows } from "./sources/form/exclusions";
 
 
 $("settings").onclick = async () => {
@@ -74,6 +75,7 @@ $("add-feed").onclick = async () => {
   $("reader").hidden = true;
   $("manager").hidden = false;
   $("feed-form").reset(); $("feed-id").value = "";
+  setExclusionRows([]);
   showManagerPage("source-form");
   renderTagSuggestions();
 };

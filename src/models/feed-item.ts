@@ -8,6 +8,7 @@ export interface RSSFeedItem {
   id: string;
   title?: string;
   description?: string;
+  descriptionText?: string;
   date?: string;
   link?: string;
   url?: string;

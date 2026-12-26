@@ -2,6 +2,7 @@
 import { dataRepository } from "./data-repository";
 import { i18n } from "./localization";
 import { normalizeActionShortcut } from "./action-shortcut";
+import { normalizeExclusions } from "./feed-exclusions";
 import {
   DEFAULT_SIMILARITY_LEVEL,
   getSimilarityLevelFromPercent,
@@ -154,6 +155,7 @@ function normalizeImportedFeeds(incomingFeeds: any[], backup: Record<string, any
         title: feed.title,
         url: feed.url,
         tags: tags.length ? tags : ["General"],
+        exclusions: normalizeExclusions(feed.exclusions),
         items: [],
         visits: 0,
         initialized: false

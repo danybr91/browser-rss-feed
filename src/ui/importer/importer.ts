@@ -15,7 +15,7 @@ function download(name, content, type) {
 }
 
 $("export-json").onclick = () => {
-  const feedSettings = appState.feeds.map(({ id, title, url, tags }) => ({ id, title, url, tags }));
+  const feedSettings = appState.feeds.map(({ id, title, url, tags, exclusions }) => ({ id, title, url, tags, exclusions }));
   const preferences = {
     ...appState.preferences,
     badgeTags: Array.isArray(appState.preferences.badgeTags) ? [...appState.preferences.badgeTags] : [],

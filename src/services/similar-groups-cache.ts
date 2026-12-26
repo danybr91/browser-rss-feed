@@ -7,6 +7,7 @@ import { RssEntryGrouping } from "./entry-grouping";
 import type { RSSFeed } from "../models/feed";
 import type { RSSFeedItem } from "../models/feed-item";
 import type { RSSPreferences } from "../models/preferences";
+import { getVisibleFeedItems } from "./feed-exclusions";
 
 export interface SimilarGroupsCache {
   signature: string;
@@ -28,7 +29,7 @@ export function getSimilarEntryKey(entry: FeedEntry): string {
 }
 
 export function getFeedEntries(feeds: RSSFeed[]): FeedEntry[] {
-  return feeds.flatMap((feed) => (feed.items || []).map((item) => ({ feed, item })));
+  return feeds.flatMap((feed) => getVisibleFeedItems(feed).map((item) => ({ feed, item })));
 }
 
 export function getGroupingSettings(preferences: RSSPreferences): GroupingSettings {

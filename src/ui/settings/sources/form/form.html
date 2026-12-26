@@ -4,6 +4,15 @@
         <label><span data-i18n="sourceName">Nombre</span><input id="feed-title" required></label>
         <label><span data-i18n="feedUrl">URL del feed</span><input id="feed-url" type="url" placeholder="https://example.com/rss" required></label>
           <label><span data-i18n="categories">Categorías</span><span class="tag-input-wrap"><textarea id="feed-tags" rows="1" autocomplete="off" placeholder="Ej.: ciencia, local" data-i18n-placeholder="categoryExample"></textarea><span id="tag-suggestions" class="autocomplete-list" role="listbox" hidden></span></span><span class="hint" data-i18n="categoriesRequiredHint">Obligatoria. Separa varias categorías con comas; puedes elegir una existente o escribir otra.</span></label>
+        <fieldset class="feed-exclusions">
+          <legend data-i18n="feedExclusions">Exclusiones</legend>
+          <p class="hint" data-i18n="feedExclusionsHint">Oculta las entradas que coincidan con alguna regla. Selecciona uno o varios campos por regla.</p>
+          <table>
+            <thead><tr><th data-i18n="exclusionType">Tipo</th><th data-i18n="exclusionValue">Texto o expresión</th><th data-i18n="exclusionFields">Buscar en</th><th></th></tr></thead>
+            <tbody id="exclusion-rows"></tbody>
+          </table>
+          <button id="add-exclusion" type="button" data-i18n="addExclusion">Añadir regla</button>
+        </fieldset>
         <p id="feed-status" class="form-status" role="status" aria-live="polite" hidden></p>
         <p id="feed-error" class="form-error" role="alert" hidden></p>
         <div class="form-actions"><button type="submit" data-i18n="saveFeed">Guardar fuente</button></div>
