@@ -19,7 +19,7 @@ import {
   showEntryUpdateToast
 } from "../shared-context";
 import { normalizeSimilarityWindowHours } from "../../models/similarity-level";
-import { getSimilarityLevelIndex, updateThresholdDisplay } from "../settings/general/general-settings";
+import { getSimilarityLevelIndex, updateThresholdDisplay } from "../settings/experimental/experimental-settings";
 import { renderActionShortcut } from "../settings/general/action-shortcut";
 import { renderFeedList } from "../settings/sources/list/list";
 import { buildInfo } from "virtual:build-info";

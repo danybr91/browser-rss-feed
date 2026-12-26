@@ -10,6 +10,7 @@ async function startPopup(): Promise<void> {
     import("./ui/settings/sources/list/list"),
     import("./ui/settings/sources/form/form"),
     import("./ui/settings/general/general-settings"),
+    import("./ui/settings/experimental/experimental-settings"),
     import("./ui/importer/importer")
   ]);
   await syncRefreshState();

@@ -30,7 +30,7 @@ export interface ExtensionData {
   dismissedFeedErrors: string[];
   importNotice: string;
   similarGroupsCache: SimilarGroupsCache;
-  lastSettingsPage: "source-list" | "general-settings" | "backup-settings";
+  lastSettingsPage: "source-list" | "general-settings" | "experimental-settings" | "backup-settings";
 }
 
 export type ExtensionDataKey = keyof ExtensionData;

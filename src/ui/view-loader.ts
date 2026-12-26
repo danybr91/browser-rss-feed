@@ -10,6 +10,7 @@ const viewFiles = [
   "ui/settings/settings.html",
   "ui/settings/sources/list/list.html",
   "ui/settings/general/general.html",
+  "ui/settings/experimental/experimental.html",
   "ui/settings/backup/backup.html",
   "ui/settings/sources/form/form.html"
 ];
@@ -22,8 +23,8 @@ async function loadViewFile(path: string): Promise<string> {
 }
 
 export async function loadViews(): Promise<void> {
-  const [reader, contextMenus, settingsShell, sourceList, generalSettings, backupSettings, sourceForm] =
+  const [reader, contextMenus, settingsShell, sourceList, generalSettings, experimentalSettings, backupSettings, sourceForm] =
     await Promise.all(viewFiles.map(loadViewFile));
-  const settings = settingsShell.replace("<!-- SETTINGS_PAGES -->", `${sourceList}${generalSettings}${backupSettings}${sourceForm}`);
+  const settings = settingsShell.replace("<!-- SETTINGS_PAGES -->", `${sourceList}${generalSettings}${experimentalSettings}${backupSettings}${sourceForm}`);
   document.body.insertAdjacentHTML("beforeend", `${reader}${contextMenus}${settings}`);
 }

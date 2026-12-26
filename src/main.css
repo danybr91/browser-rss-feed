@@ -178,7 +178,7 @@ h1 { margin: 0; font-size: 17px; line-height: 1.2; }
 .manager-page[hidden] { display: none; }
 body.source-form-visible { max-height: 700px; }
 body.source-form-visible #manager { max-height: 646px; }
-#general-settings-page { padding-right: 8px; }
+#general-settings-page, #experimental-settings-page { padding-right: 8px; }
 
 .category-area {
   position: relative;
@@ -434,6 +434,7 @@ body.source-form-visible #manager { max-height: 646px; }
 
 .options-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
 .options-section:first-child { margin-top: 4px; padding-top: 4px; border-top: 0; border-bottom: 0; padding-bottom: 12px; }
+.experimental-notice { margin: 4px 0 0; border: 1px solid var(--favorite-border); border-radius: 5px; padding: 8px 10px; background: var(--favorite-bg); color: var(--favorite-text); font-size: 12px; line-height: 1.45; }
 .form-actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 7px; margin: 12px 0; }
 .refresh-interval-label { display: block; margin: 10px 0; font-weight: 550; }
 .refresh-interval-label[hidden] { display: none; }

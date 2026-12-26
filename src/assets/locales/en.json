@@ -118,6 +118,8 @@
   "settings": "Settings",
   "sources": "Feeds",
   "general": "General",
+  "experimental": "Experimental",
+  "experimentalNotice": "The features in this tab are not fully tested and may make mistakes.",
   "backup": "Backup",
   "sourceName": "Name",
   "feedUrl": "Feed URL",

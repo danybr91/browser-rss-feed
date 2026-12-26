@@ -21,7 +21,7 @@ Extensión de navegador basada en Manifest V3 para leer fuentes RSS y Atom desde
 - Definir exclusiones por fuente mediante texto o expresiones regulares. Cada regla permite seleccionar título, cuerpo, URL y categorías. Las coincidencias ignoran mayúsculas y minúsculas. Las expresiones se escriben sin delimitadores, por ejemplo `deportes|fútbol`. Las entradas excluidas se conservan y vuelven a mostrarse al quitar la regla.
 - Buscar por título, contenido y nombre de la fuente.
 - Filtrar por fecha, estado de lectura y similitud; ajustar el nivel de agrupamiento.
-- Agrupar entradas en cuatro niveles: «Relacionadas» (comparten protagonistas, lugares, cifras o categorías RSS específicas), «Parecidas» (la misma noticia con otro titular, con un criterio permisivo), «Similares» (un criterio más estricto dentro de una ventana de horas configurable) e «Idénticas» (el mismo dominio y ruta). Los ajustes muestran cuántos grupos se forman.
+- Agrupar entradas en cuatro niveles: «Relacionadas» (comparten protagonistas, lugares, cifras o categorías RSS específicas), «Parecidas» (la misma noticia con otro titular, con un criterio permisivo), «Similares» (un criterio más estricto dentro de una ventana de horas configurable) e «Idénticas» (el mismo dominio y ruta). Es una función experimental: se configura en la pestaña «Experimental» de los ajustes, que muestra cuántos grupos se forman, y puede cometer errores.
 - Marcar entradas como leídas o no leídas, individualmente o junto con sus similares.
 - Guardar favoritos con una copia del contenido de la entrada.
 - Mostrar imágenes y vídeos del feed o usar enlaces de texto.

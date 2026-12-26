@@ -19,7 +19,7 @@ $("settings").onclick = async () => {
   pushCurrentView();
   appState.showingFavorites = false;
   const { lastSettingsPage } = await dataRepository.read("lastSettingsPage");
-  const page = lastSettingsPage === "general-settings" || lastSettingsPage === "backup-settings"
+  const page = lastSettingsPage === "general-settings" || lastSettingsPage === "experimental-settings" || lastSettingsPage === "backup-settings"
     ? lastSettingsPage
     : "source-list";
   $("reader").hidden = true; $("manager").hidden = false; showManagerPage(page);
@@ -35,7 +35,7 @@ $("open-reader-tab").onclick = async () => {
 };
 document.querySelectorAll("[data-settings-page]").forEach((tab) => {
   tab.onclick = async () => {
-    const page = tab.dataset.settingsPage as "source-list" | "general-settings" | "backup-settings";
+    const page = tab.dataset.settingsPage as "source-list" | "general-settings" | "experimental-settings" | "backup-settings";
     showManagerPage(page);
     await dataRepository.write({ lastSettingsPage: page });
   };

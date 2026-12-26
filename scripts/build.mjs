@@ -45,10 +45,11 @@ const viewFiles = [
   "src/ui/settings/settings.html",
   "src/ui/settings/sources/list/list.html",
   "src/ui/settings/general/general.html",
+  "src/ui/settings/experimental/experimental.html",
   "src/ui/settings/backup/backup.html",
   "src/ui/settings/sources/form/form.html"
 ];
-const [mainHtml, dialogHtml, importer, reader, contextMenus, settingsShell, sourceList, generalSettings, backupSettings, sourceForm] = await Promise.all([
+const [mainHtml, dialogHtml, importer, reader, contextMenus, settingsShell, sourceList, generalSettings, experimentalSettings, backupSettings, sourceForm] = await Promise.all([
   readFile("src/main.html", "utf8"),
   readFile("src/dialog.html", "utf8"),
   readFile("src/ui/importer/importer.html", "utf8"),
@@ -57,7 +58,7 @@ const [mainHtml, dialogHtml, importer, reader, contextMenus, settingsShell, sour
 if (!settingsShell.includes("<!-- SETTINGS_PAGES -->") || !mainHtml.includes("<!-- APP_VIEWS -->") || !dialogHtml.includes("<!-- DIALOG_IMPORT_VIEW -->")) {
   throw new Error("Falta un marcador necesario para ensamblar las vistas.");
 }
-const settings = settingsShell.replace("<!-- SETTINGS_PAGES -->", `${sourceList}${generalSettings}${backupSettings}${sourceForm}`);
+const settings = settingsShell.replace("<!-- SETTINGS_PAGES -->", `${sourceList}${generalSettings}${experimentalSettings}${backupSettings}${sourceForm}`);
 const assembledMainHtml = mainHtml.replace("<!-- APP_VIEWS -->", `${reader}${contextMenus}${settings}`);
 await writeFile(`${outputDirectory}/src/main.html`, assembledMainHtml);
 await writeFile(`${outputDirectory}/src/dialog.html`, dialogHtml.replace("<!-- DIALOG_IMPORT_VIEW -->", importer));

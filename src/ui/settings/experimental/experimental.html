@@ -1,0 +1,25 @@
+<section id="experimental-settings-page" class="manager-page" hidden>
+      <p class="experimental-notice" role="note" data-i18n="experimentalNotice">Las funciones de esta pestaña no están del todo probadas y pueden cometer errores.</p>
+      <section class="options-section">
+        <h3 id="similarity-options-title" data-i18n="groupEntries">Agrupación de entradas</h3>
+        <label class="menu-checkbox"><input id="group-similar-entries" type="checkbox"><span data-i18n="enableGrouping">Activar agrupación</span></label>
+        <p id="similarity-options-hint" class="hint" data-i18n="groupingHint">La más reciente aparece primero; las demás se muestran como «Similares».</p>
+        <div id="similarity-threshold-label" class="threshold-label"><label for="similar-threshold" data-i18n="groupingLevel">Nivel de agrupación</label><output id="similar-threshold-value" for="similar-threshold" data-i18n="similar">Similares</output></div>
+        <div id="similarity-threshold-control" class="similarity-threshold-control">
+          <div class="similarity-threshold-track">
+            <span id="similarity-threshold-fill"></span>
+          </div>
+          <input id="similar-threshold" type="range" min="0" step="1" aria-label="Agrupar entradas" aria-describedby="similarity-level-help" data-i18n-aria-label="groupEntries">
+        </div>
+        <div id="similarity-level-labels" class="similarity-level-labels" aria-hidden="true"></div>
+        <p id="similarity-level-help" class="hint"></p>
+        <div id="similarity-options">
+          <label id="similarity-window-setting" class="refresh-interval-label" for="similarity-window" hidden><span data-i18n="similarityWindowHours">Horas máximas entre publicaciones</span><input id="similarity-window" type="number" min="1" max="168" step="1" required></label>
+          <label for="similarity-excluded-words"><span data-i18n="similarityExcludedWords">Palabras excluidas de la comparación</span><textarea id="similarity-excluded-words" rows="2" aria-describedby="similarity-excluded-words-hint"></textarea></label>
+          <p id="similarity-excluded-words-hint" class="hint" data-i18n="similarityExcludedWordsHint">Separa las palabras con comas o espacios. Se ignoran al comparar titulares.</p>
+          <label for="similarity-title-suffixes"><span data-i18n="similarityTitleSuffixes">Coletillas que se quitan de los titulares</span><textarea id="similarity-title-suffixes" rows="3" aria-describedby="similarity-title-suffixes-hint"></textarea></label>
+          <p id="similarity-title-suffixes-hint" class="hint" data-i18n="similarityTitleSuffixesHint">Una por línea, por ejemplo «EFE» o «Agencia de noticias». Se quitan solo al final del titular, detrás de « - » o « | ».</p>
+        </div>
+        <p id="similarity-preview" class="hint" aria-live="polite" hidden></p>
+      </section>
+    </section>
